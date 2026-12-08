@@ -71,3 +71,15 @@ export function todaysMessage(s: Settings, now: Date): { text: string; custom: b
   if (!list.length) return { text: FALLBACK_MESSAGE, custom: false };
   return { text: list[dayNumber(now) % list.length].trim(), custom: false };
 }
+
+// 매주 안내: 그날은 "오늘", 낮 12시부터는 다음 수업일 것도 (금요일 오후엔 "월요일")
+export function weeklyNotes(s: Settings, now: Date): { label: string; text: string }[] {
+  const wd = now.getDay();
+  const out = s.weekly.filter(w => w.day === wd).map(w => ({ label: '오늘', text: w.text }));
+  if (now.getHours() >= 12) {
+    const next = wd === 5 ? 1 : (wd + 1) % 7;
+    const label = wd === 5 ? '월요일' : '내일';
+    out.push(...s.weekly.filter(w => w.day === next).map(w => ({ label, text: w.text })));
+  }
+  return out;
+}

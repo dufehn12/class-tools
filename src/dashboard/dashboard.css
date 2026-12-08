@@ -62,6 +62,8 @@
   font: inherit; font-size: calc(var(--u) * 3.2); font-weight: 800; line-height: 1.3; }
 .dash-msg-input::placeholder { color: #a89060; }
 .dash-msg-note { margin: 0; font-size: calc(var(--u) * 1.2); color: var(--butter-ink); }
+.dash-weekly { margin: 0; padding: 0; list-style: none; font-size: calc(var(--u) * 1.5); color: var(--butter-ink); }
+.dash-weekly li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-msg-actions { display: flex; justify-content: flex-end; gap: calc(var(--u) * 0.8); font-size: calc(var(--u) * 1.4); }
 
 /* 아래 줄: 시간표(왼쪽 구석) · 도구(가운데) · 급식(오른쪽 구석) */

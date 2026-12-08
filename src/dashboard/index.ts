@@ -4,7 +4,7 @@ import { h } from '../core/dom';
 import { translationsFor } from '../i18n/multi';
 import { iconEl, weatherIcon, dustFace } from '../ui/icons';
 import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
-import { dayState, todayRows, todaysMessage, ymd, type DayState } from './day';
+import { dayState, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
 import { backupState, resumeBackup, BACKUP_EVENT } from '../core/backup';
@@ -158,7 +158,8 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
       const text = h('button', { className: 'dash-msg-text', title: '눌러서 오늘의 한마디 쓰기', dataset: { action: 'edit-message' },
         onclick: () => { editing = true; renderMsg(); } }, m.text);
       const hint = h('span', { className: 'dash-msg-hint' }, iconEl('pencil'), m.custom ? '오늘 쓴 한마디 · 눌러서 고치기' : '눌러서 오늘의 한마디 쓰기');
-      msg.replaceChildren(title, text, hint);
+      const notes = weeklyNotes(s(), d);
+      msg.replaceChildren(title, text, hint, notes.length ? h('ul', { className: 'dash-weekly' }, ...notes.map(n => h('li', {}, h('b', {}, `${n.label}:`), ` ${n.text}`))) : '');
       return;
     }
     const area = h('textarea', { className: 'dash-msg-input', value: m.custom ? m.text : '', placeholder: m.text, rows: 3, maxLength: 80, dataset: { field: 'message' } });

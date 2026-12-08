@@ -1,5 +1,5 @@
 import { test, expect, vi } from 'vitest';
-import { dayState, todayRows, todaysMessage } from '../src/dashboard/day';
+import { dayState, todayRows, todaysMessage, weeklyNotes } from '../src/dashboard/day';
 import { parseMeal, dustGrade, cityFromAddress, weatherKind, parseEvents, weekdayWindows, upcoming } from '../src/dashboard/data';
 import { mountDashboard } from '../src/dashboard';
 import { defaultSettings } from '../src/core/storage';
@@ -158,4 +158,23 @@ test('dashboard shows D-day chips and click hides a school event', async () => {
   expect(ctx.store.get().hiddenEvents).toEqual(['학예회']);
   expect(el.querySelector('.dash-days')!.textContent).not.toContain('학예회');
   confirm.mockRestore(); stop();
+});
+
+test('weekly notes timing', () => {
+  const s = defaultSettings();
+  s.weekly = [{ day: 2, text: '체육복' }, { day: 3, text: '실내화' }, { day: 1, text: '우유 당번' }];
+  expect(weeklyNotes(s, new Date(2026, 11, 8, 10))).toEqual([{ label: '오늘', text: '체육복' }]);
+  expect(weeklyNotes(s, new Date(2026, 11, 8, 13))).toEqual([{ label: '오늘', text: '체육복' }, { label: '내일', text: '실내화' }]);
+  expect(weeklyNotes(s, new Date(2026, 11, 11, 13))).toEqual([{ label: '월요일', text: '우유 당번' }]);
+  expect(weeklyNotes(s, new Date(2026, 11, 12, 13))).toEqual([]);
+});
+
+test('dashboard shows weekly notes under the message', () => {
+  const ctx = makeCtx();
+  ctx.store.update(s => { s.weekly = [{ day: 2, text: '체육복' }]; });
+  const el = document.createElement('div');
+  document.body.append(el);
+  const stop = mountDashboard(el, ctx, [], { fetch: vi.fn(), now: () => at('10:00'), openBreak: vi.fn() });
+  expect(el.querySelector('.dash-weekly')?.textContent).toContain('오늘: 체육복');
+  stop(); el.remove();
 });
