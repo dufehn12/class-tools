@@ -1,5 +1,7 @@
 import type { AppContext, FeatureDef, FeatureModule } from './registry';
-import { renderHome, reloadPrompt } from './shell';
+import { reloadPrompt } from './shell';
+import { mountDashboard } from '../dashboard';
+import { iconEl } from '../ui/icons';
 
 export type Route = { name: 'home' } | { name: 'feature'; id: string } | { name: 'settings' };
 
@@ -20,8 +22,8 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
     const view = document.createElement('div');
     view.className = 'feature-view';
     const back = document.createElement('button');
-    back.className = 'back-btn';
-    back.textContent = '← 홈';
+    back.className = 'back-btn btn';
+    back.append(iconEl('home'), '처음 화면');
     back.onclick = () => ctx.goHome();
     const body = document.createElement('div');
     body.className = 'feature-body';
@@ -47,7 +49,8 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
     if (feature) return void show(() => feature.load());
     if (route.name === 'settings') return void show(() => import('../settings'));
     token++;
-    renderHome(root, ctx, features);
+    root.innerHTML = '';
+    unmount = mountDashboard(root, ctx, features);
   };
 
   window.addEventListener('hashchange', render);

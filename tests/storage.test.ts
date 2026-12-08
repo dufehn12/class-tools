@@ -8,7 +8,7 @@ beforeEach(() => localStorage.clear());
 test('returns defaults when empty', () => {
   const s = loadSettings();
   expect(s.languages).toEqual(['ru', 'vi']);
-  expect(s.noise).toEqual({ theme: 'house', thresholdDb: -35, showNumber: true });
+  expect(s.noise).toEqual({ theme: 'nap', thresholdDb: -35, showNumber: true });
   expect(s.break.chime).toBe(false);
   expect(s.timetable[1]).toHaveLength(6);
 });
@@ -49,4 +49,19 @@ test('import drops malformed list items', () => {
 });
 test('import of another version is refused, not silently reset', () => {
   expect(() => importSettings('{"app":"class-tools","version":2,"languages":["vi"]}')).toThrow(ImportError);
+});
+test('old saved subjects get the new grade 1~6 subjects once, keeping edits', () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, subjects: [
+    { id: 'math', ko: '셈하기', tr: { ru: 'a', vi: 'b' } },
+    { id: 'custom', ko: '독서', tr: { ru: 'c', vi: 'd' } },
+  ] }));
+  const s = loadSettings();
+  expect(s.subjects.find(x => x.id === 'math')?.ko).toBe('셈하기');
+  expect(s.subjects.find(x => x.id === 'custom')).toBeTruthy();
+  expect(s.subjects.some(x => x.id === 'science')).toBe(true);
+  expect(s.subjects.some(x => x.id === 'season')).toBe(true);
+  expect(s.subjectsRev).toBeGreaterThan(0);
+  // 이미 받은 뒤 선생님이 지운 과목은 다시 생기지 않는다
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...s, subjects: s.subjects.filter(x => x.id !== 'science') }));
+  expect(loadSettings().subjects.some(x => x.id === 'science')).toBe(false);
 });

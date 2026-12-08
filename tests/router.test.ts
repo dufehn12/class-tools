@@ -28,7 +28,7 @@ test('unknown feature id falls back to home', async () => {
   const root = document.createElement('div');
   location.hash = '#/f/nope';
   const stop = startRouter(root, makeCtx(), []);
-  await vi.waitFor(() => expect(root.querySelector('.home')).not.toBeNull());
+  await vi.waitFor(() => expect(root.querySelector('.dash')).not.toBeNull());
   stop();
 });
 

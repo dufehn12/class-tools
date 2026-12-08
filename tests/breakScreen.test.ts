@@ -50,3 +50,8 @@ test('close button ends the break', () => {
   (document.querySelector('[data-action="close"]') as HTMLElement).click();
   expect(document.querySelector('.break-overlay')).toBeNull();
 });
+
+test('no book task for 창체', () => {
+  showBreakScreen(makeCtx(), { endAt: at('10:40'), subjectId: 'activity', extras: [] }, now);
+  expect([...document.querySelectorAll('.task')].map(c => c.textContent).join()).not.toContain('책');
+});

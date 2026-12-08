@@ -1,0 +1,48 @@
+/* 손그림 그림책 화풍: 연하늘 바탕, 파스텔 면, 흔들리는 갈색 선. 그림자 없음. */
+:root {
+  --ink: #4a3b36;
+  --ink-soft: #75655e;
+  --ink-faint: #b3a7a1;
+  --ground: #f3f8fc;
+  --paper: #ffffff;
+  --pink: #ffd9e1;   --pink-deep: #f28fa8;  --pink-ink: #8a3f55;
+  --butter: #fff0b0; --butter-deep: #ffd75e; --butter-ink: #6e5200;
+  --sky: #cfe7f6;    --sky-deep: #6fb5e6;   --sky-ink: #1d5a87;
+  --mint: #d6f0dc;   --mint-deep: #7fcf95;  --mint-ink: #2c6a3e;
+  --peach: #ffe1c7;  --peach-ink: #8a4b12;
+  --line: 3px;
+  --r-hand: 30px 38px 34px 28px / 34px 28px 38px 30px;
+}
+
+html { color: var(--ink); background: var(--ground); }
+::selection { background: var(--pink); color: var(--ink); }
+* { scrollbar-width: thin; scrollbar-color: var(--ink-faint) transparent; }
+:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; border-radius: 12px; }
+input, select, textarea { caret-color: var(--pink-deep); accent-color: var(--pink-deep); }
+
+/* 손그림 테두리: 선만 흔들고 글자는 그대로 둔다 */
+.hand { position: relative; border-radius: var(--r-hand); }
+.hand::before { content: ""; position: absolute; inset: 0; border: var(--line) solid var(--ink); border-radius: inherit;
+  filter: url(#ct-wobble); pointer-events: none; }
+.hand.thin::before { border-width: 2px; }
+
+.icon { width: 1.4em; height: 1.4em; flex: none; }
+
+/* 버튼: 파스텔 알약 + 손그림 선 */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
+  border: 0; border-radius: 999px; padding: 0.5em 1.2em; font: inherit; font-weight: 800; color: var(--ink);
+  background: var(--paper); cursor: pointer; transition: transform 0.15s ease-out, background-color 0.15s; }
+.btn::before { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: inherit;
+  filter: url(#ct-wobble-sm); pointer-events: none; }
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--pink-deep); }
+.btn.quiet { background: transparent; font-weight: 400; color: var(--ink-soft); }
+.btn.quiet::before { border-color: transparent; }
+.btn.quiet:hover { background: var(--paper); color: var(--ink); }
+.btn.danger { color: #a3283c; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn:hover { transition: none; transform: none; }
+}

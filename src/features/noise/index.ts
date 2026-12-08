@@ -4,11 +4,13 @@ import { holdWakeLock } from '../../core/wakeLock';
 import { startMic as realStartMic, MicError, type MicErrorKind, type MicHandle } from './mic';
 import { Smoother, NOISE_SMOOTHING, stageFor, displayNumber } from './meter';
 import { themeById } from './themes';
+import { icon } from '../../ui/icons';
+import { mascotFor } from '../../ui/mascots';
 import './themes/themes.css';
 import './noise.css';
 
 const MESSAGES: Record<MicErrorKind, [string, string]> = {
-  denied: ['마이크를 허용해 주세요', '주소창 왼쪽의 🔒 아이콘을 눌러 마이크를 "허용"으로 바꿔 주세요.'],
+  denied: ['마이크를 허용해 주세요', '주소창 왼쪽의 자물쇠 아이콘을 눌러 마이크를 "허용"으로 바꿔 주세요.'],
   nomic: ['마이크를 찾을 수 없어요', '마이크가 연결되어 있는지 확인해 주세요.'],
   unsupported: ['이 브라우저에서는 마이크를 쓸 수 없어요', 'Chrome이나 Edge로 열어 주세요.'],
 };
@@ -21,7 +23,7 @@ export function mountNoise(el: HTMLElement, ctx: AppContext, deps = { startMic: 
 
   const root = document.createElement('div');
   root.className = 'noise';
-  const theme = themeById(ctx.store.get().noise.theme).create(root);
+  const theme = themeById(ctx.store.get().noise.theme).create(root, { mascot: mascotFor(ctx.store.get().mascot, new Date()) });
 
   const corner = document.createElement('div');
   corner.className = 'noise-corner';
@@ -43,7 +45,7 @@ export function mountNoise(el: HTMLElement, ctx: AppContext, deps = { startMic: 
 
   const showError = (kind: MicErrorKind) => {
     const [title, sub] = MESSAGES[kind];
-    msg.innerHTML = '<div class="noise-msg-icon">🎤</div><h2></h2><p></p><button>다시 시도</button>';
+    msg.innerHTML = `${icon('mic', 'noise-msg-icon')}<h2></h2><p></p><button class="btn primary">다시 시도</button>`;
     msg.querySelector('h2')!.textContent = title;
     msg.querySelector('p')!.textContent = sub;
     msg.querySelector('button')!.onclick = start;

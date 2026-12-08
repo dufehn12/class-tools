@@ -36,7 +36,7 @@ test('mic that resolves after unmount is stopped', async () => {
   await vi.waitFor(() => expect(stop).toHaveBeenCalledOnce());
 });
 
-test('themeById falls back to first theme', () => { expect(themeById('nope').id).toBe('house'); });
+test('themeById falls back to first theme', () => { expect(themeById('nope').id).toBe('nap'); });
 
 test('each theme sets data-stage', () => {
   for (const t of THEMES) {

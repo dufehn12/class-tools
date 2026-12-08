@@ -59,3 +59,19 @@ test('typed custom minutes are used without waiting for change event', async () 
   start.click();
   expect((await p)?.endAt).toEqual(at('14:48'));
 });
+
+test('shows only timetable subjects until 모든 과목 보기', () => {
+  openStartDialog(ctx, () => at('10:33'));
+  expect($('[data-subject="math"]')).not.toBeNull();
+  expect($('[data-subject="science"]')).toBeNull();
+  $('[data-action="all-subjects"]').click();
+  expect($('[data-subject="science"]')).not.toBeNull();
+  expect($('[data-subject="activity"]')).toBeNull(); // 책 없는 창체는 칩에 없다
+});
+
+test('창체 next period does not preselect a book', async () => {
+  ctx.store.update(s => { s.timetable[2][2] = 'activity'; });
+  const p = openStartDialog(ctx, () => at('10:33'));
+  $('[data-action="start"]').click();
+  expect((await p)?.subjectId).toBeNull();
+});

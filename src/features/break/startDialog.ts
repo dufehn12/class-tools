@@ -4,12 +4,17 @@ import { h } from '../../core/dom';
 import { LANGUAGES } from '../../i18n/languages';
 import { findNextPeriod, subjectIdFor, manualEnd } from './schedule';
 import type { BreakPlan } from './types';
+import { iconEl } from '../../ui/icons';
 import './break.css';
 
 export function openStartDialog(ctx: AppContext, now: () => Date = () => new Date()): Promise<BreakPlan | null> {
   const s = ctx.store.get();
   const next = findNextPeriod(now(), s.bellSchedule);
   let subjectId = next ? subjectIdFor(now(), next.index, s.timetable) : null;
+  if (s.subjects.find(x => x.id === subjectId)?.noBook) subjectId = null; // 창체처럼 책이 없는 시간
+  // 과목이 많아서, 이번 주 시간표에 있는 과목만 먼저 보여 준다
+  const used = new Set(Object.values(s.timetable).flat().filter(Boolean) as string[]);
+  let showAll = used.size === 0;
   const extras = s.lastExtras.filter(id => id !== 'toilet' && s.phrases.some(p => p.id === id));
   let minutes: number | null = null;
   let adding = false;
@@ -18,7 +23,10 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
   document.body.append(backdrop);
 
   return new Promise(resolve => {
-    const finish = (plan: BreakPlan | null) => { backdrop.remove(); resolve(plan); };
+    const finish = (plan: BreakPlan | null) => { backdrop.remove(); document.removeEventListener('keydown', onKey); resolve(plan); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(null); };
+    document.addEventListener('keydown', onKey);
+    backdrop.onclick = e => { if (e.target === backdrop) finish(null); };
 
     const render = () => {
       const st = ctx.store.get();
@@ -31,7 +39,10 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
 
       const subjects = h('div', { className: 'chips' },
         pick('책 없음', subjectId === null, { subject: '' }, () => { subjectId = null; }),
-        ...st.subjects.map(sub => pick(sub.ko, subjectId === sub.id, { subject: sub.id }, () => { subjectId = sub.id; })));
+        ...st.subjects.filter(sub => !sub.noBook && (showAll || used.has(sub.id) || sub.id === subjectId))
+          .map(sub => pick(sub.ko, subjectId === sub.id, { subject: sub.id }, () => { subjectId = sub.id; })),
+        ...(used.size ? [h('button', { className: 'chip add', dataset: { action: 'all-subjects' }, onclick: () => { showAll = !showAll; render(); } },
+          showAll ? '시간표 과목만' : '모든 과목 보기')] : []));
 
       const phrases = h('div', { className: 'chips' },
         ...st.phrases.filter(p => p.id !== 'toilet').map(p =>
@@ -58,15 +69,15 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
         ...[5, 10, 15].map(m => pick(`${m}분`, minutes === m, { minutes: String(m) }, () => { minutes = m; })),
         h('label', { className: 'chip' }, '직접 ', custMin, '분'));
 
-      const start = h('button', { className: 'primary', dataset: { action: 'start' }, disabled: !next && minutes === null,
-        onclick: () => finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] }) }, '시작');
-      const cancel = h('button', { dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
+      const start = h('button', { className: 'btn primary', dataset: { action: 'start' }, disabled: !next && minutes === null,
+        onclick: () => finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] }) }, iconEl('check'), '시작');
+      const cancel = h('button', { className: 'btn', dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
 
-      backdrop.replaceChildren(h('div', { className: 'dialog' },
-        h('h2', {}, '☕ 쉬는 시간 시작'),
+      backdrop.replaceChildren(h('div', { className: 'dialog hand', role: 'dialog', ariaModal: 'true', ariaLabel: '쉬는 시간 시작' },
+        h('h2', {}, iconEl('cup'), '쉬는 시간 시작'),
         h('p', { className: 'next' }, header),
         h('h3', {}, '다음 시간 책'), subjects,
-        h('h3', {}, '할 일 (🚻 화장실 다녀오기는 항상 포함)'), phrases, custom,
+        h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), phrases, custom,
         h('h3', {}, '시간'), times,
         h('div', { className: 'actions' }, cancel, start)));
     };
@@ -76,7 +87,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
       const icon = h('input', { placeholder: '📌', maxLength: 4, className: 'icon-input', dataset: { field: 'icon' } });
       const trs = ctx.langs().map(code => h('input', {
         placeholder: `${LANGUAGES.find(l => l.code === code)?.name ?? code} (선택)`, dataset: { field: `tr-${code}`, lang: code } }));
-      const save = h('button', { dataset: { action: 'save-custom' }, onclick: () => {
+      const save = h('button', { className: 'btn', dataset: { action: 'save-custom' }, onclick: () => {
         if (!ko.value.trim()) return ko.focus();
         const tr: Record<string, string> = {};
         for (const input of trs) if (input.value.trim()) tr[input.dataset.lang!] = input.value.trim();

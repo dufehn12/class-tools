@@ -1,0 +1,24 @@
+/* 글꼴 하나짜리는 font-weight를 100~900 전체로 잡아 가짜 굵게(뭉개짐)를 막는다 */
+/* unicode-range: 한글·영문·숫자만 이 글꼴로. 러시아어·베트남어 글자는 빈칸으로 나오는 글꼴이 있어서 기본 글꼴로 넘긴다 */
+@font-face { font-family: "CT NanumRound"; src: url("./assets/fonts/nanum-round-r.ttf") format("truetype"); font-weight: 100 599; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT NanumRound"; src: url("./assets/fonts/nanum-round-eb.ttf") format("truetype"); font-weight: 600 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Allimjang"; src: url("./assets/fonts/allimjang-r.ttf") format("truetype"); font-weight: 100 599; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Allimjang"; src: url("./assets/fonts/allimjang-b.ttf") format("truetype"); font-weight: 600 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Jua"; src: url("./assets/fonts/jua.ttf") format("truetype"); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Ssurround"; src: url("./assets/fonts/ssurround.ttf") format("truetype"); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Jalnan"; src: url("./assets/fonts/jalnan.otf") format("opentype"); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Chilpan"; src: url("./assets/fonts/chilpan-l.otf") format("opentype"); font-weight: 100 599; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Chilpan"; src: url("./assets/fonts/chilpan-b.otf") format("opentype"); font-weight: 600 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Hyunok"; src: url("./assets/fonts/hyunok.ttf") format("truetype"); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }
+@font-face { font-family: "CT Bandal"; src: url("./assets/fonts/bandal.otf") format("opentype"); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+3000-303F, U+3130-318F, U+AC00-D7A3, U+FF01-FF5E; }

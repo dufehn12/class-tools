@@ -18,7 +18,12 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      // 글꼴은 미리 받지 않고, 처음 쓸 때 받아 저장해 둔다(오프라인에서도 쓰이게)
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        runtimeCaching: [{ urlPattern: ({ request }) => request.destination === 'font', handler: 'CacheFirst',
+          options: { cacheName: 'fonts', expiration: { maxEntries: 30 } } }],
+      },
     }),
   ],
   test: { environment: 'jsdom' },

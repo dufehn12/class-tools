@@ -6,6 +6,11 @@ import { DEFAULT_BELL } from '../data/bell';
 import { LANGUAGES } from '../i18n/languages';
 import { THEMES } from '../features/noise/themes';
 import { sortedBell } from '../features/break/schedule';
+import { FONTS, DEFAULT_FONT, fontStack } from '../data/fonts';
+import { searchSchools, cityFromAddress, locate, type SchoolHit } from '../dashboard/data';
+import { MASCOTS, mascotSvg } from '../ui/mascots';
+import { iconEl } from '../ui/icons';
+import { DEFAULT_MESSAGES } from '../data/messages';
 import './settings.css';
 
 const DAYS: [Weekday, string][] = [[1, '월'], [2, '화'], [3, '수'], [4, '목'], [5, '금']];
@@ -15,10 +20,15 @@ const addMinutes = (hm: string, min: number) => {
   return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
 
-function mount(el: HTMLElement, ctx: AppContext): () => void {
+type Fetch = (url: string) => Promise<{ ok: boolean; json(): Promise<any> }>;
+
+function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u)): () => void {
   const page = h('div', { className: 'settings' });
   el.append(page);
   let importMsg = '';
+  let schoolQuery = '';
+  let schoolHits: SchoolHit[] | null = null;
+  let schoolMsg = '';
   const save = (fn: (s: Settings) => void) => ctx.store.update(fn);
 
   // 교시 수를 바꾸면 요일별 시간표 칸 수도 맞춘다
@@ -31,10 +41,86 @@ function mount(el: HTMLElement, ctx: AppContext): () => void {
     }
   };
 
-  const section = (title: string, ...kids: (Node | string)[]) => h('section', {}, h('h2', {}, title), ...kids);
+  const section = (title: string, ...kids: (Node | string)[]) => h('section', { className: 'hand thin' }, h('h2', {}, title), ...kids);
+
+  // 우리 반: 이름 + 학교(급식·날씨용)
+  const classroom = (s: Settings) => {
+    const name = h('input', { value: s.classroom.name, placeholder: '예: 2학년 3반', dataset: { field: 'class-name' },
+      onchange: () => save(st => { st.classroom.name = name.value.trim() || '우리 반'; }) });
+    const q = h('input', { value: schoolQuery, placeholder: '학교 이름 (예: 한빛초)', dataset: { field: 'school-query' } });
+    const run = async () => {
+      schoolQuery = q.value.trim();
+      if (!schoolQuery) return;
+      schoolMsg = '찾는 중…'; schoolHits = null; render();
+      try { schoolHits = await searchSchools(schoolQuery, fetchFn); schoolMsg = schoolHits.length ? '' : '그런 이름의 학교가 없어요.'; }
+      catch { schoolMsg = '학교를 찾지 못했어요. 인터넷 연결을 확인해 주세요.'; }
+      render();
+    };
+    q.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) run(); };
+    const pick = async (hit: SchoolHit) => {
+      schoolMsg = '위치 찾는 중…'; render();
+      const city = cityFromAddress(hit.address);
+      const pos = await locate(city, fetchFn).catch(() => null);
+      save(st => { st.school = { name: hit.name, office: hit.office, code: hit.code, city, lat: pos?.lat ?? 0, lon: pos?.lon ?? 0 }; });
+      schoolHits = null; schoolQuery = '';
+      schoolMsg = pos ? '' : '학교는 골랐지만 날씨 위치를 찾지 못했어요. 급식만 나와요.';
+      render();
+    };
+    const current = s.school.code
+      ? h('p', { className: 'school-now' }, iconEl('school'), h('b', {}, s.school.name), ` · 날씨 지역: ${s.school.city || '-'}`)
+      : h('p', { className: 'hint' }, '학교를 고르면 첫 화면에 그 학교 급식과 그 지역 날씨가 나와요.');
+    return section('우리 반',
+      h('label', { className: 'row' }, '반 이름 ', name),
+      current,
+      h('div', { className: 'row' }, q, h('button', { className: 'btn', dataset: { action: 'search-school' }, onclick: run }, iconEl('search'), '학교 찾기')),
+      schoolMsg ? h('p', { className: 'hint' }, schoolMsg) : '',
+      schoolHits?.length ? h('div', { className: 'school-hits' }, ...schoolHits.map(hit =>
+        h('button', { className: 'school-hit', dataset: { school: hit.code }, onclick: () => pick(hit) }, h('b', {}, hit.name), h('span', {}, hit.address)))) : '');
+  };
+
+  // 캐릭터: 날마다 바꾸기 또는 하나 고정
+  const mascots = (s: Settings) => {
+    const card = (id: string, label: string, art: string) => {
+      const b = h('button', { className: 'mascot-option' + (s.mascot === id ? ' selected' : ''), dataset: { mascot: id },
+        onclick: () => save(st => { st.mascot = id; }) });
+      b.setAttribute('aria-pressed', String(s.mascot === id));
+      b.innerHTML = art;
+      b.append(h('span', {}, label));
+      return b;
+    };
+    return section('캐릭터 (첫 화면·쉬는 시간·소음 화면)', h('div', { className: 'mascot-grid' },
+      card('daily', '날마다 바꾸기', '<span class="mascot-daily">' + MASCOTS.slice(0, 3).map(m => mascotSvg(m.id, {})).join('') + '</span>'),
+      ...MASCOTS.map(m => card(m.id, m.name, mascotSvg(m.id, {})))));
+  };
+
+  // 선생님 한마디 기본 문구: 한 줄에 하나
+  const messages = (s: Settings) => {
+    const area = h('textarea', { value: s.message.defaults.join('\n'), rows: 6, dataset: { field: 'default-messages' },
+      onchange: () => save(st => { st.message.defaults = area.value.split('\n').map(x => x.trim()).filter(Boolean); }) });
+    return section('선생님 한마디 기본 문구',
+      h('p', { className: 'hint' }, '그날 쓴 한마디가 없으면 이 문구들이 날마다 돌아가며 보여요. 한 줄에 하나씩 쓰세요. 오늘의 한마디는 첫 화면에서 눌러서 바로 써요.'),
+      area,
+      h('div', { className: 'row' }, h('button', { className: 'btn', onclick: () => confirm('기본 문구를 처음 것으로 되돌릴까요?') && save(st => { st.message.defaults = [...DEFAULT_MESSAGES]; }) }, '처음 문구로')));
+  };
+
+  // 글꼴: 각 카드를 그 글꼴로 미리 보여 준다
+  const fonts = (s: Settings) => {
+    const current = FONTS.some(f => f.id === s.font) ? s.font : DEFAULT_FONT;
+    return section('글꼴 (화면 전체 글씨)', h('div', { className: 'font-grid' },
+      ...FONTS.map(f => {
+        const btn = h('button', { className: 'font-option' + (f.id === current ? ' selected' : ''), dataset: { font: f.id },
+          onclick: () => save(st => { st.font = f.id; }) },
+          h('span', { className: 'font-sample' }, '가나다 123'),
+          h('span', { className: 'font-name' }, f.name),
+          h('span', { className: 'font-note' }, f.note));
+        btn.style.fontFamily = fontStack(f.id);
+        btn.setAttribute('aria-pressed', String(f.id === current));
+        return btn;
+      })));
+  };
 
   const languages = (s: Settings) => section('언어 (한국어 아래에 함께 표시)',
-    ...LANGUAGES.map(l => h('label', { className: 'check' },
+    ...LANGUAGES.map(l => h('label', { className: 'check', lang: l.code },
       h('input', { type: 'checkbox', checked: s.languages.includes(l.code), dataset: { lang: l.code },
         onchange: e => save(st => {
           const on = (e.target as HTMLInputElement).checked;
@@ -143,8 +229,8 @@ function mount(el: HTMLElement, ctx: AppContext): () => void {
   const render = () => {
     const s = ctx.store.get();
     const top = page.scrollTop;
-    page.replaceChildren(h('h1', {}, '⚙️ 설정'),
-      languages(s), bell(s), timetable(s),
+    page.replaceChildren(h('h1', {}, iconEl('gear'), '설정'),
+      classroom(s), messages(s), mascots(s), fonts(s), languages(s), bell(s), timetable(s),
       list('과목·책 목록', 'subject', s.subjects,
         (st, id) => { st.subjects = st.subjects.filter(x => x.id !== id); for (const [d] of DAYS) st.timetable[d] = st.timetable[d].map(v => (v === id ? null : v)); },
         ko => ({ id: `subj-${Date.now()}`, ko, tr: {} }), st => st.subjects),
@@ -152,6 +238,14 @@ function mount(el: HTMLElement, ctx: AppContext): () => void {
         (st, id) => { st.phrases = st.phrases.filter(x => x.id !== id); st.lastExtras = st.lastExtras.filter(x => x !== id); },
         ko => ({ id: `custom-${Date.now()}`, icon: '📌', ko, tr: {}, custom: true }), st => st.phrases),
       noise(s), brk(s), backup(s));
+    // 위쪽 바로가기: 설정이 길어서 원하는 칸으로 바로 간다
+    const nav = h('nav', { className: 'settings-nav', ariaLabel: '설정 바로가기' });
+    page.querySelectorAll('section').forEach((sec, i) => {
+      sec.id = `set-${i}`;
+      const title = sec.querySelector('h2')?.textContent?.replace(/\s*\(.*\)$/, '') ?? '';
+      nav.append(h('a', { href: `#set-${i}`, onclick: e => { e.preventDefault(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, title));
+    });
+    page.querySelector('h1')!.after(nav);
     page.scrollTop = top;
   };
 
@@ -160,3 +254,4 @@ function mount(el: HTMLElement, ctx: AppContext): () => void {
 }
 
 export default { mount } satisfies FeatureModule;
+export { mount as mountSettings };

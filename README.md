@@ -46,3 +46,21 @@ npm run build
 ```
 
 `main` 브랜치에 올리면 GitHub Actions가 테스트 후 GitHub Pages에 자동 배포합니다.
+
+## 글꼴
+
+설정 맨 위 **글꼴**에서 고릅니다(기본: 나눔스퀘어라운드). 고른 글꼴 파일만 내려받고, 한 번 받은 글꼴은 오프라인에서도 쓰입니다.
+
+| 글꼴 | 파일 | 만든 곳 |
+|---|---|---|
+| 나눔스퀘어라운드 | nanum-round-r/eb.ttf | 네이버 (SIL OFL) |
+| 학교안심 알림장 | allimjang-r/b.ttf | 학교안심 글꼴 |
+| 배민 주아 | jua.ttf | 우아한형제들 (SIL OFL) |
+| 카페24 써라운드 | ssurround.ttf | 카페24 |
+| 잘난체 | jalnan.otf | 여기어때 |
+| 학교안심 칠판지우개 | chilpan-l/b.otf | 학교안심 글꼴 |
+| 강원교육 현옥샘 | hyunok.ttf | 강원특별자치도교육청 |
+| 학교안심 반달 | bandal.otf | 학교안심 글꼴 |
+
+글꼴 추가: 파일을 `src/assets/fonts/`에 넣고 `src/fonts.css`에 `@font-face` 한 줄, `src/data/fonts.ts`의 `FONTS`에 한 줄.
+주의: 크롬이 거부하는 글꼴 파일이 있다(강원교육 튼튼·새음·모두는 불러오기 실패). 넣은 뒤 꼭 브라우저에서 확인할 것.

@@ -32,7 +32,7 @@ test('renderMulti falls back to a code badge for unknown flag', () => {
 });
 test('every default phrase and subject has ru and vi', () => {
   expect(DEFAULT_PHRASES.length).toBe(11);
-  expect(DEFAULT_SUBJECTS.length).toBe(12);
+  expect(DEFAULT_SUBJECTS.length).toBe(31);
   for (const p of [...DEFAULT_PHRASES, ...DEFAULT_SUBJECTS]) {
     expect(p.tr.ru, p.id).toBeTruthy(); expect(p.tr.vi, p.id).toBeTruthy();
   }

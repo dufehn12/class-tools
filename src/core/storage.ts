@@ -1,7 +1,9 @@
 import type { Settings } from './types';
 import { DEFAULT_BELL } from '../data/bell';
-import { DEFAULT_SUBJECTS } from '../data/subjects';
+import { DEFAULT_SUBJECTS, SUBJECTS_REV } from '../data/subjects';
 import { DEFAULT_PHRASES } from '../data/phrases';
+import { DEFAULT_FONT } from '../data/fonts';
+import { DEFAULT_MESSAGES } from '../data/messages';
 
 export const STORAGE_KEY = 'class-tools:settings';
 
@@ -17,8 +19,14 @@ export function defaultSettings(): Settings {
     subjects: DEFAULT_SUBJECTS,
     phrases: DEFAULT_PHRASES,
     lastExtras: [],
-    noise: { theme: 'house', thresholdDb: -35, showNumber: true },
+    noise: { theme: 'nap', thresholdDb: -35, showNumber: true },
     break: { chime: false },
+    font: DEFAULT_FONT,
+    classroom: { name: '우리 반' },
+    school: { name: '', office: '', code: '', city: '', lat: 0, lon: 0 },
+    message: { text: '', date: '', defaults: DEFAULT_MESSAGES },
+    mascot: 'daily',
+    subjectsRev: SUBJECTS_REV,
   });
 }
 
@@ -44,9 +52,21 @@ function merge(def: any, raw: any): any {
   return typeof raw === typeof def ? raw : def;
 }
 
+// 기본 과목이 늘어나면, 전에 저장한 설정에도 빠진 과목을 한 번 넣어 준다 (교사가 고친 이름·번역은 그대로)
+function addNewSubjects(s: Settings, rev: number): Settings {
+  if (rev >= SUBJECTS_REV) return s;
+  const have = new Set(s.subjects.map(x => x.id));
+  for (const sub of DEFAULT_SUBJECTS) if (!have.has(sub.id)) s.subjects.push(structuredClone(sub));
+  const order = new Map(DEFAULT_SUBJECTS.map((x, i) => [x.id, i]));
+  s.subjects.sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
+  s.subjectsRev = SUBJECTS_REV;
+  return s;
+}
+
 function fromRaw(raw: unknown): Settings {
   if (!isObj(raw) || raw.version !== 1) return defaultSettings();
-  return merge(defaultSettings(), raw) as Settings;
+  const rev = typeof raw.subjectsRev === 'number' ? raw.subjectsRev : 0;
+  return addNewSubjects(merge(defaultSettings(), raw) as Settings, rev);
 }
 
 export function loadSettings(store: Storage = localStorage): Settings {

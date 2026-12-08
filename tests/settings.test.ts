@@ -78,3 +78,37 @@ test('bad import shows message and keeps settings', async () => {
   await vi.waitFor(() => expect(el.textContent).toContain('수업 도구 설정 파일이 아니에요.'));
   expect(ctx.store.get().languages).toEqual(['ru', 'vi']);
 });
+
+test('font picker offers at least 5 fonts and saves the choice', () => {
+  const options = el.querySelectorAll('[data-font]');
+  expect(options.length).toBeGreaterThanOrEqual(5);
+  expect(ctx.store.get().font).toBe('nanum-round');
+  $('[data-font="jua"]').click();
+  expect(ctx.store.get().font).toBe('jua');
+  expect($('[data-font="jua"]').getAttribute('aria-pressed')).toBe('true');
+  expect($('[data-font="nanum-round"]').getAttribute('aria-pressed')).toBe('false');
+});
+
+test('school search: pick a result to save school and weather location', async () => {
+  const { mountSettings } = await import('../src/settings');
+  const fetchFn = vi.fn(async (url: string) => ({ ok: true, json: async () => url.includes('schoolInfo')
+    ? { schoolInfo: [{}, { row: [{ SCHUL_NM: '한빛초등학교', ATPT_OFCDC_SC_CODE: 'J10', SD_SCHUL_CODE: '1234567', ORG_RDNMA: '경기도 수원시 팔달구 예시로 1' }] }] }
+    : { results: [{ latitude: 37.27, longitude: 127.01 }] } }));
+  const box = document.createElement('div');
+  document.body.append(box);
+  mountSettings(box, ctx, fetchFn);
+  const q = box.querySelector('[data-field="school-query"]') as HTMLInputElement;
+  q.value = '한빛초';
+  (box.querySelector('[data-action="search-school"]') as HTMLButtonElement).click();
+  await vi.waitFor(() => expect(box.querySelector('[data-school="1234567"]')).not.toBeNull());
+  (box.querySelector('[data-school="1234567"]') as HTMLButtonElement).click();
+  await vi.waitFor(() => expect(ctx.store.get().school).toMatchObject({ name: '한빛초등학교', office: 'J10', code: '1234567', city: '수원시', lat: 37.27 }));
+  box.remove();
+});
+
+test('mascot picker saves a fixed character', () => {
+  $('button[data-mascot="frog"]').click();
+  expect(ctx.store.get().mascot).toBe('frog');
+  $('button[data-mascot="daily"]').click();
+  expect(ctx.store.get().mascot).toBe('daily');
+});
