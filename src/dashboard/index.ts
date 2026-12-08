@@ -15,7 +15,7 @@ export interface DashDeps { fetch: Fetch; now: () => Date; openBreak: (ctx: AppC
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 const html = (s: string) => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild!; };
-const FEATURE_ICON: Record<string, string> = { noise: 'noise' };
+const FEATURE_ICON: Record<string, string> = { noise: 'noise', notice: 'pencil' };
 
 const defaultDeps: DashDeps = {
   fetch: u => fetch(u),

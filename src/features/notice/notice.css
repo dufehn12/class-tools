@@ -1,0 +1,16 @@
+/* 알림장: 3~8m 밖에서 공책에 옮겨 적을 수 있는 크기 */
+.notice { --u: min(1vw, 1.7778vh); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.4) calc(var(--u) * 1.8) calc(var(--u) * 14); font-size: calc(var(--u) * 1.4); word-break: keep-all; }
+.notice-bar { display: flex; align-items: center; gap: calc(var(--u) * 0.8); flex-wrap: wrap; }
+.notice-title { margin: 0; font-size: calc(var(--u) * 2.6); font-weight: 800; }
+.notice-bar input[type="date"] { font: inherit; }
+.notice-gap { flex: 1; }
+.notice-lines { flex: 1; overflow: auto; margin: 0; padding-left: 1.6em; font-size: calc(var(--u) * (2.4 + var(--size, 3) * 0.9)); font-weight: 800; line-height: 1.35; }
+.notice-lines li { padding: 0.1em 0; }
+.notice-lines textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: transparent; border: 0;
+  border-bottom: 2px dashed var(--line, #ddd); resize: none; field-sizing: content; padding: 0; outline: none; }
+.notice-lines textarea:focus { border-bottom-color: var(--ink-soft); }
+.notice-locked { margin: 0; color: var(--ink-soft); }
+.notice-copies summary { cursor: pointer; color: var(--ink-soft); }
+.notice-copies pre { font: inherit; white-space: pre-wrap; margin: 0.2em 0 0.8em; }
+.notice-status { margin: 0; min-height: 1.4em; color: var(--ink-soft); } /* 오른쪽 아래는 쉬는 시간 버튼 자리 */
