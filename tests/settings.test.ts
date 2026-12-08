@@ -1,0 +1,80 @@
+import { test, expect, beforeEach, vi } from 'vitest';
+import settings from '../src/settings';
+import { makeCtx } from './helpers';
+
+let ctx: ReturnType<typeof makeCtx>;
+let el: HTMLElement;
+const $ = <T extends HTMLElement = HTMLButtonElement>(sel: string) => el.querySelector(sel) as T;
+const change = (input: HTMLInputElement | HTMLSelectElement, value: string) => {
+  input.value = value; input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+  ctx = makeCtx();
+  el = document.createElement('div');
+  document.body.append(el);
+  settings.mount(el, ctx);
+});
+
+test('adding a period extends every weekday row', () => {
+  $('[data-action="add-period"]').click();
+  const s = ctx.store.get();
+  expect(s.bellSchedule).toHaveLength(7);
+  for (const d of [1, 2, 3, 4, 5] as const) expect(s.timetable[d]).toHaveLength(7);
+});
+
+test('deleting a period removes its timetable column', () => {
+  ctx.store.update(s => { s.timetable[2][2] = 'math'; s.timetable[2][3] = 'korean'; });
+  $('[data-period-row="2"] [data-action="delete"]').click();
+  expect(ctx.store.get().timetable[2].slice(2, 3)).toEqual(['korean']);
+  expect(ctx.store.get().bellSchedule).toHaveLength(5);
+});
+
+test('invalid period (start >= end) is not saved', () => {
+  change($<HTMLInputElement>('[data-period-row="2"] [data-field="start"]'), '11:30');
+  expect(ctx.store.get().bellSchedule[2].start).toBe('10:40');
+  expect($('[data-period-row="2"]').classList).toContain('invalid');
+});
+
+test('timetable select stores subject id', () => {
+  change($<HTMLSelectElement>('select[data-day="3"][data-period="0"]'), 'math');
+  expect(ctx.store.get().timetable[3][0]).toBe('math');
+});
+
+test('deleting a subject clears it from timetable', () => {
+  ctx.store.update(s => { s.timetable[2][2] = 'math'; });
+  $('[data-subject-row="math"] [data-action="delete"]').click();
+  expect(ctx.store.get().subjects.some(s => s.id === 'math')).toBe(false);
+  expect(ctx.store.get().timetable[2][2]).toBeNull();
+});
+
+test('deleting a phrase removes it from last extras', () => {
+  ctx.store.update(s => { s.lastExtras = ['water']; });
+  $('[data-phrase-row="water"] [data-action="delete"]').click();
+  expect(ctx.store.get().lastExtras).toEqual([]);
+});
+
+test('toilet phrase cannot be deleted', () => {
+  expect($('[data-phrase-row="toilet"]')).not.toBeNull();
+  expect($('[data-phrase-row="toilet"] [data-action="delete"]')).toBeNull();
+});
+
+test('editing a translation saves it', () => {
+  change($<HTMLInputElement>('[data-phrase-row="water"] [data-field="tr-vi"]'), 'Uống nước nhé');
+  expect(ctx.store.get().phrases.find(p => p.id === 'water')!.tr.vi).toBe('Uống nước nhé');
+});
+
+test('language checkbox toggles', () => {
+  const box = $<HTMLInputElement>('input[data-lang="ru"]');
+  box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(ctx.store.get().languages).toEqual(['vi']);
+});
+
+test('bad import shows message and keeps settings', async () => {
+  const input = $<HTMLInputElement>('input[type="file"]');
+  Object.defineProperty(input, 'files', { value: [new File(['{"hello":1}'], 'x.json')] });
+  input.dispatchEvent(new Event('change'));
+  await vi.waitFor(() => expect(el.textContent).toContain('수업 도구 설정 파일이 아니에요.'));
+  expect(ctx.store.get().languages).toEqual(['ru', 'vi']);
+});
