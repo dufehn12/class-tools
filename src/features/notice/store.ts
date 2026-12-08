@@ -3,7 +3,9 @@
 import { ymd } from '../../dashboard/day';
 
 export interface Copy { at: string; text: string } // at = ISO 시각
-export interface Notice { lines: string[]; updatedAt: string; copies: Copy[] }
+export interface Version { updatedAt: string; lines: string[] }
+// history: 백업·가져오기로 합칠 때 밀려난 글 (버리지 않고 남김)
+export interface Notice { lines: string[]; updatedAt: string; copies: Copy[]; history?: Version[] }
 export type Notices = Record<string, Notice>;
 
 export const NOTICES_KEY = 'class-tools:notices';
@@ -24,12 +26,21 @@ export function cleanNotices(raw: unknown): Notices {
       copies: Array.isArray(n.copies) ? n.copies.filter((c: unknown) => isObj(c) && typeof c.at === 'string' && typeof c.text === 'string')
         .map((c: Copy) => ({ at: c.at, text: c.text })) : [],
     };
+    const history = Array.isArray(n.history) ? n.history.filter((v: unknown) => isObj(v) && typeof v.updatedAt === 'string' && Array.isArray(v.lines))
+      .map((v: Version) => ({ updatedAt: v.updatedAt, lines: v.lines.filter(l => typeof l === 'string') })) : [];
+    if (history.length) out[day].history = history;
   }
   return out;
 }
 
 export function loadNotices(): Notices {
-  try { return cleanNotices(JSON.parse(localStorage.getItem(NOTICES_KEY) ?? 'null')); } catch { return {}; }
+  const raw = localStorage.getItem(NOTICES_KEY);
+  try { return cleanNotices(JSON.parse(raw ?? 'null')); } catch {
+    // 깨진 기록은 다음 저장에 덮이지 않게 다른 이름으로 옮겨 둔다
+    localStorage.setItem(`${NOTICES_KEY}-corrupt-${Date.now()}`, raw!);
+    localStorage.removeItem(NOTICES_KEY);
+    return {};
+  }
 }
 
 export function writeNotices(n: Notices): void {
@@ -41,7 +52,7 @@ const changed = () => window.dispatchEvent(new Event(NOTICES_EVENT));
 export function saveDay(day: string, lines: string[], now: Date): boolean {
   if (day < ymd(now)) return false; // 지난 날짜는 잠금
   const all = loadNotices();
-  all[day] = { lines: [...lines], updatedAt: now.toISOString(), copies: all[day]?.copies ?? [] };
+  all[day] = { ...all[day], lines: [...lines], updatedAt: now.toISOString(), copies: all[day]?.copies ?? [] };
   writeNotices(all);
   changed();
   return true;
@@ -68,7 +79,8 @@ const hm = (iso: string) => { const d = new Date(iso); return `${String(d.getHou
 
 export function exportYear(n: Notices, year: number): string {
   return Object.keys(n).filter(day => schoolYear(day) === year).sort()
-    .map(day => [noticeText(day, n[day].lines), ...n[day].copies.map(c => `--- ${hm(c.at)} 복사 ---\n${c.text}`)].join('\n'))
+    .map(day => [noticeText(day, n[day].lines), ...n[day].copies.map(c => `--- ${hm(c.at)} 복사 ---\n${c.text}`),
+      ...(n[day].history ?? []).map(v => `--- 합치면서 바뀌기 전 글 ---\n${noticeText(day, v.lines)}`)].join('\n'))
     .join('\n\n\n');
 }
 
@@ -80,7 +92,13 @@ export function mergeNotices(a: Notices, b: Notices): Notices {
     if (!na) { out[day] = structuredClone(nb); continue; }
     const seen = new Set(na.copies.map(c => c.at + '\0' + c.text));
     const copies = [...na.copies, ...nb.copies.filter(c => !seen.has(c.at + '\0' + c.text))].sort((x, y) => x.at.localeCompare(y.at));
-    out[day] = nb.updatedAt > na.updatedAt ? { ...structuredClone(nb), copies } : { ...na, copies };
+    const [win, lose] = nb.updatedAt > na.updatedAt ? [nb, na] : [na, nb];
+    // 밀려난 글도 버리지 않는다 (PC 시계가 틀린 경우 대비)
+    const key = (v: Version) => v.updatedAt + '\0' + JSON.stringify(v.lines);
+    const history: Version[] = [];
+    for (const v of [...(na.history ?? []), ...(nb.history ?? []), { updatedAt: lose.updatedAt, lines: lose.lines }])
+      if (JSON.stringify(v.lines) !== JSON.stringify(win.lines) && !history.some(x => key(x) === key(v))) history.push(structuredClone(v));
+    out[day] = { lines: [...win.lines], updatedAt: win.updatedAt, copies, ...(history.length ? { history } : {}) };
   }
   return out;
 }

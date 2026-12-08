@@ -68,3 +68,24 @@ test('importNotices merges file notices into local without losing local days', (
   importNotices(JSON.stringify({ app: 'class-tools', version: 1 })); // 알림장 없는 예전 설정 파일
   expect(Object.keys(loadNotices())).toHaveLength(2);
 });
+
+// ── 리뷰 수정: I3, I4
+test('I3: corrupt local notices are kept aside, not silently wiped', () => {
+  localStorage.setItem('class-tools:notices', '{broken');
+  expect(loadNotices()).toEqual({});
+  const kept = Object.keys(localStorage).filter(k => k.startsWith('class-tools:notices-corrupt-'));
+  expect(kept).toHaveLength(1);
+  expect(localStorage.getItem(kept[0])).toBe('{broken');
+  saveDay('2026-12-08', ['새 글'], at('09:00'));
+  expect(localStorage.getItem(kept[0])).toBe('{broken');
+});
+
+test('I4: merge keeps the replaced lines in history and export shows them', () => {
+  const a: Notices = { '2026-12-08': { lines: ['처음 글'], updatedAt: '2026-12-08T01:00:00.000Z', copies: [] } };
+  const b: Notices = { '2026-12-08': { lines: ['나중 글'], updatedAt: '2026-12-08T05:00:00.000Z', copies: [] } };
+  const m = mergeNotices(a, b);
+  expect(m['2026-12-08'].lines).toEqual(['나중 글']);
+  expect(m['2026-12-08'].history).toEqual([{ updatedAt: '2026-12-08T01:00:00.000Z', lines: ['처음 글'] }]);
+  expect(mergeNotices(m, a)['2026-12-08'].history).toHaveLength(1); // 같은 글은 한 번만
+  expect(exportYear(m, 2026)).toContain('처음 글');
+});

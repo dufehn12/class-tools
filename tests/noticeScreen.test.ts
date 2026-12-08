@@ -101,3 +101,16 @@ test('font size buttons save 1..5', () => {
   $('[data-action="bigger"]').click();
   expect(ctx.store.get().notice.size).toBe(2);
 });
+
+test('I3: a failed save is shown, not reported as saved', () => {
+  mount();
+  const real = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+    if (k === 'class-tools:notices') throw new Error('QuotaExceeded');
+    return real.call(this, k, v);
+  });
+  type(0, '글');
+  vi.advanceTimersByTime(600);
+  expect(el.textContent).toContain('저장하지 못했어요');
+  expect(el.textContent).not.toContain('자동 저장됨');
+});

@@ -20,7 +20,13 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
 
   const save = () => {
     timer = 0;
-    if (saveDay(day, cur, now())) { status = `자동 저장됨 · ${hm(now())}`; return true; }
+    let ok: boolean;
+    try { ok = saveDay(day, cur, now()); } catch {
+      // 쓴 글은 화면에 그대로 두고 알린다 (다시 그리면 저장 안 된 글이 사라짐)
+      status = '저장하지 못했어요! 브라우저 저장 공간을 확인해 주세요.';
+      return false;
+    }
+    if (ok) { status = `자동 저장됨 · ${hm(now())}`; return true; }
     render(); // 자정이 지나 잠긴 날이 됨
     return false;
   };

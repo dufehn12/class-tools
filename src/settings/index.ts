@@ -11,7 +11,7 @@ import { searchSchools, cityFromAddress, locate, type SchoolHit } from '../dashb
 import { MASCOTS, mascotSvg } from '../ui/mascots';
 import { iconEl } from '../ui/icons';
 import { DEFAULT_MESSAGES } from '../data/messages';
-import { backupJson, backupState, pickBackupFile, resumeBackup, BACKUP_EVENT } from '../core/backup';
+import { backupJson, backupState, connectBackupFile, createBackupFile, resumeBackup, BACKUP_EVENT } from '../core/backup';
 import { loadNotices, importNotices } from '../features/notice/store';
 import './settings.css';
 
@@ -250,9 +250,11 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     const when = b.at ? new Date(b.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     const auto = b.state === 'unsupported' ? h('p', { className: 'hint' }, '이 브라우저는 자동 백업을 못 해요. Chrome이나 Edge에서 써 주세요.') : h('div', {},
       h('div', { className: 'row' },
-        h('button', { className: 'btn', dataset: { action: 'pick-backup' }, onclick: () => void pickBackupFile(ctx) }, b.state === 'none' ? '자동 백업 파일 고르기' : '자동 백업 파일 바꾸기'),
+        h('button', { className: 'btn', dataset: { action: 'connect-backup' }, onclick: () => void connectBackupFile(ctx) }, '이미 있는 백업 파일 연결'),
+        h('button', { className: 'btn', dataset: { action: 'create-backup' }, onclick: () => void createBackupFile(ctx) }, '새 백업 파일 만들기'),
         b.state === 'needs-permission' ? h('button', { className: 'btn primary', dataset: { action: 'resume-backup' }, onclick: () => void resumeBackup(ctx) }, '백업 이어 가기 (허용 누르기)') : ''),
-      h('p', { className: 'hint' }, b.state === 'none' ? 'MYBOX처럼 클라우드와 동기화되는 폴더에 파일을 만들어 두면, 바뀔 때마다 그 파일에 저장돼요.'
+      h('p', { className: 'hint' }, '처음에는 "새 백업 파일 만들기"로 MYBOX 폴더에 파일을 만들어요. 새 PC에서는 그 파일을 "연결"해요. (새로 만들기에서 이미 있는 파일을 고르면 그 파일이 비워져요)'),
+      h('p', { className: 'hint' }, b.state === 'none' ? '아직 자동 백업 파일이 없어요.'
         : b.state === 'error' ? b.message
         : b.state === 'needs-permission' ? '브라우저를 새로 켜서 백업이 멈췄어요. 위 버튼을 누르고 "방문할 때마다 허용"을 골라 주세요.'
         : `자동 백업 중 · 마지막 백업 ${when || '-'}`));

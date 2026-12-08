@@ -1,8 +1,9 @@
 // 자동 백업: 선생님이 고른 파일(MYBOX 같은 동기화 폴더)에 설정 + 알림장을 저장한다.
-// 쓰기 전에 항상 파일을 읽어 알림장을 합치므로, 새 PC나 여러 PC가 같은 파일을 써도 기록이 줄지 않는다.
+// 쓰기 전에 항상 파일을 읽어 알림장을 합치므로, 여러 PC가 같은 파일을 써도 기록이 줄지 않는다.
+// 단, 이미 있는 파일은 "연결"(열기 창)로만 고른다: 저장 창으로 고르면 브라우저가 파일을 먼저 비운다.
 import type { Settings } from './types';
 import type { AppContext } from './registry';
-import { exportSettings } from './storage';
+import { exportSettings, importSettings } from './storage';
 import { loadNotices, writeNotices, mergeNotices, cleanNotices, NOTICES_EVENT, type Notices } from '../features/notice/store';
 
 export interface FileLike {
@@ -30,7 +31,14 @@ export async function writeBackup(file: FileLike, s: Settings): Promise<void> {
     try { raw = JSON.parse(text); } catch { raw = null; }
     // 다른 파일을 잘못 골랐거나 깨진 파일이면 덮어쓰지 않는다
     if (!raw || raw.app !== 'class-tools') throw new BackupError('백업 파일을 읽을 수 없어요. 다른 파일을 골라 주세요.');
-    fromFile = cleanNotices(raw.notices);
+    // 다른 판의 파일이거나 알림장 모양이 낯설면, 모르는 기록을 지우지 않게 손대지 않는다
+    if (raw.version !== 1) throw new BackupError('이 프로그램과 판이 다른 백업 파일이에요. 프로그램을 새로고침해 주세요.');
+    if ('notices' in raw) {
+      fromFile = cleanNotices(raw.notices);
+      const ok = typeof raw.notices === 'object' && raw.notices !== null && !Array.isArray(raw.notices)
+        && Object.keys(raw.notices).length === Object.keys(fromFile).length;
+      if (!ok) throw new BackupError('백업 파일의 알림장 기록 모양이 이상해요. 파일을 확인해 주세요.');
+    }
   }
   const merged = mergeNotices(loadNotices(), fromFile);
   writeNotices(merged);
@@ -86,14 +94,35 @@ export function startAutoBackup(ctx: AppContext): () => void {
   return () => { clearTimeout(timer); unsub(); window.removeEventListener(NOTICES_EVENT, later); };
 }
 
-export async function pickBackupFile(ctx: AppContext): Promise<void> {
-  try {
-    const h: Handle = await (window as any).showSaveFilePicker({ suggestedName: '수업도구-백업.json',
-      types: [{ description: '수업 도구 백업', accept: { 'application/json': ['.json'] } }] });
-    handle = h;
-    await putHandle(h);
-  } catch { return; } // 고르기 취소
+const TYPES = [{ description: '수업 도구 백업', accept: { 'application/json': ['.json'] } }];
+
+// 고른 파일로 백업을 시작한다. 브라우저에 기억 못 하면(다시 켜면 다시 골라야 함) 알린다
+async function use(ctx: AppContext, h: Handle) {
+  handle = h;
+  const remembered = await putHandle(h).then(() => true, () => false);
   await run(ctx);
+  if (!remembered) setState('error', '백업 파일을 브라우저에 기억하지 못했어요. 브라우저를 다시 켜면 파일을 다시 연결해 주세요.');
+}
+
+// 이미 있는 백업 파일 연결 (새 PC 등). 저장 창(showSaveFilePicker)은 고른 파일을 비워 버리므로 여기서는 열기 창을 쓴다
+export async function connectBackupFile(ctx: AppContext): Promise<void> {
+  let h: Handle;
+  try { [h] = await (window as any).showOpenFilePicker({ types: TYPES }); } catch { return; } // 고르기 취소
+  if (h.requestPermission && (await h.requestPermission(RW)) !== 'granted') return;
+  // 새 PC라면 파일에 있는 시간표·과목·학교 설정을 되살릴 수 있게 묻는다 (알림장은 어느 쪽이든 합쳐짐)
+  try {
+    const text = await (await h.getFile()).text();
+    if (JSON.parse(text)?.app === 'class-tools' && confirm('백업 파일에 있는 설정(시간표·과목·학교 등)을 이 PC로 가져올까요?\n알림장 기록은 어느 쪽이든 합쳐져요.'))
+      ctx.store.replace(importSettings(text));
+  } catch { /* 읽을 수 없는 파일은 run()이 오류로 알린다 */ }
+  await use(ctx, h);
+}
+
+// 새 백업 파일 만들기 (처음 한 번)
+export async function createBackupFile(ctx: AppContext): Promise<void> {
+  let h: Handle;
+  try { h = await (window as any).showSaveFilePicker({ suggestedName: '수업도구-백업.json', types: TYPES }); } catch { return; }
+  await use(ctx, h);
 }
 
 // 브라우저를 새로 켜면 쓰기 허용이 풀릴 수 있다: 선생님이 누를 때 다시 묻는다
