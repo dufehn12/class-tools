@@ -1,0 +1,87 @@
+import type { AppContext } from '../../core/registry';
+import type { Phrase } from '../../core/types';
+import { h } from '../../core/dom';
+import { LANGUAGES } from '../../i18n/languages';
+import { findNextPeriod, subjectIdFor, manualEnd } from './schedule';
+import type { BreakPlan } from './types';
+import './break.css';
+
+export function openStartDialog(ctx: AppContext, now: () => Date = () => new Date()): Promise<BreakPlan | null> {
+  const s = ctx.store.get();
+  const next = findNextPeriod(now(), s.bellSchedule);
+  let subjectId = next ? subjectIdFor(now(), next.index, s.timetable) : null;
+  const extras = s.lastExtras.filter(id => id !== 'toilet' && s.phrases.some(p => p.id === id));
+  let minutes: number | null = null;
+  let adding = false;
+
+  const backdrop = h('div', { className: 'dialog-backdrop' });
+  document.body.append(backdrop);
+
+  return new Promise(resolve => {
+    const finish = (plan: BreakPlan | null) => { backdrop.remove(); resolve(plan); };
+
+    const render = () => {
+      const st = ctx.store.get();
+      const pick = (label: string, selected: boolean, data: Record<string, string>, onclick: () => void) =>
+        h('button', { className: selected ? 'chip selected' : 'chip', dataset: data, onclick: () => { onclick(); render(); } }, label);
+
+      const header = next
+        ? `다음 수업: ${next.period.label} ${next.period.start} 시작`
+        : '오늘 남은 수업이 없어요. 시간을 직접 정해 주세요.';
+
+      const subjects = h('div', { className: 'chips' },
+        pick('책 없음', subjectId === null, { subject: '' }, () => { subjectId = null; }),
+        ...st.subjects.map(sub => pick(sub.ko, subjectId === sub.id, { subject: sub.id }, () => { subjectId = sub.id; })));
+
+      const phrases = h('div', { className: 'chips' },
+        ...st.phrases.filter(p => p.id !== 'toilet').map(p =>
+          pick(`${p.icon} ${p.ko}`, extras.includes(p.id), { phrase: p.id }, () => {
+            const i = extras.indexOf(p.id);
+            i < 0 ? extras.push(p.id) : extras.splice(i, 1);
+          })),
+        h('button', { className: 'chip add', dataset: { action: 'add-custom' }, onclick: () => { adding = true; render(); } }, '+ 직접 입력'));
+
+      const custom = adding ? customForm() : '';
+
+      const custMin = h('input', { type: 'number', min: '1', max: '120', placeholder: '__', dataset: { field: 'minutes' },
+        value: minutes && ![5, 10, 15].includes(minutes) ? String(minutes) : '',
+        onchange: () => { const v = Number(custMin.value); minutes = v > 0 ? v : null; render(); } });
+      const times = h('div', { className: 'chips' },
+        ...(next ? [pick(`시정표대로 (${next.period.start})`, minutes === null, { minutes: '' }, () => { minutes = null; })] : []),
+        ...[5, 10, 15].map(m => pick(`${m}분`, minutes === m, { minutes: String(m) }, () => { minutes = m; })),
+        h('label', { className: 'chip' }, '직접 ', custMin, '분'));
+
+      const start = h('button', { className: 'primary', dataset: { action: 'start' }, disabled: !next && minutes === null,
+        onclick: () => finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] }) }, '시작');
+      const cancel = h('button', { dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
+
+      backdrop.replaceChildren(h('div', { className: 'dialog' },
+        h('h2', {}, '☕ 쉬는 시간 시작'),
+        h('p', { className: 'next' }, header),
+        h('h3', {}, '다음 시간 책'), subjects,
+        h('h3', {}, '할 일 (🚻 화장실 다녀오기는 항상 포함)'), phrases, custom,
+        h('h3', {}, '시간'), times,
+        h('div', { className: 'actions' }, cancel, start)));
+    };
+
+    const customForm = () => {
+      const ko = h('input', { placeholder: '할 일 (한국어)', dataset: { field: 'ko' } });
+      const icon = h('input', { placeholder: '📌', maxLength: 4, className: 'icon-input', dataset: { field: 'icon' } });
+      const trs = ctx.langs().map(code => h('input', {
+        placeholder: `${LANGUAGES.find(l => l.code === code)?.name ?? code} (선택)`, dataset: { field: `tr-${code}`, lang: code } }));
+      const save = h('button', { dataset: { action: 'save-custom' }, onclick: () => {
+        if (!ko.value.trim()) return ko.focus();
+        const tr: Record<string, string> = {};
+        for (const input of trs) if (input.value.trim()) tr[input.dataset.lang!] = input.value.trim();
+        const phrase: Phrase = { id: `custom-${Date.now()}`, icon: icon.value.trim() || '📌', ko: ko.value.trim(), tr, custom: true };
+        ctx.store.update(st => { st.phrases.push(phrase); });
+        extras.push(phrase.id);
+        adding = false;
+        render();
+      } }, '저장');
+      return h('div', { className: 'custom-form' }, icon, ko, ...trs, save);
+    };
+
+    render();
+  });
+}

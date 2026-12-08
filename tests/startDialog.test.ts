@@ -1,0 +1,51 @@
+import { test, expect, beforeEach } from 'vitest';
+import { openStartDialog } from '../src/features/break/startDialog';
+import { makeCtx } from './helpers';
+
+const at = (hm: string) => new Date(`2026-12-08T${hm}:00`); // 화요일
+const $ = <T extends HTMLElement = HTMLButtonElement>(sel: string) => document.querySelector(sel) as T;
+
+let ctx: ReturnType<typeof makeCtx>;
+beforeEach(() => {
+  document.body.innerHTML = '';
+  ctx = makeCtx();
+  ctx.store.update(s => { s.timetable[2][2] = 'math'; s.lastExtras = ['water']; });
+});
+
+test('preselects subject from timetable and last extras', async () => {
+  const p = openStartDialog(ctx, () => at('10:33'));
+  expect($('[data-subject="math"]').classList).toContain('selected');
+  expect($('[data-phrase="water"]').classList).toContain('selected');
+  expect($('[data-phrase="toilet"]')).toBeNull();
+  $('[data-action="start"]').click();
+  expect(await p).toEqual({ endAt: at('10:40'), subjectId: 'math', extras: ['water'] });
+});
+
+test('start disabled after last period until manual time chosen', async () => {
+  const p = openStartDialog(ctx, () => at('14:40'));
+  expect($('[data-action="start"]').disabled).toBe(true);
+  $('[data-minutes="10"]').click();
+  expect($('[data-action="start"]').disabled).toBe(false);
+  $('[data-action="start"]').click();
+  expect((await p)?.endAt).toEqual(at('14:50'));
+});
+
+test('cancel resolves null and removes dialog', async () => {
+  const p = openStartDialog(ctx, () => at('10:33'));
+  $('[data-action="cancel"]').click();
+  expect(await p).toBeNull();
+  expect(document.querySelector('.dialog')).toBeNull();
+});
+
+test('custom phrase is saved to settings and selected', async () => {
+  const p = openStartDialog(ctx, () => at('10:33'));
+  $('[data-action="add-custom"]').click();
+  $<HTMLInputElement>('[data-field="ko"]').value = '줄넘기 가져오기';
+  $<HTMLInputElement>('[data-field="tr-ru"]').value = 'Принеси скакалку';
+  $('[data-action="save-custom"]').click();
+  const added = ctx.store.get().phrases.find(ph => ph.ko === '줄넘기 가져오기')!;
+  expect(added).toMatchObject({ custom: true, tr: { ru: 'Принеси скакалку' } });
+  expect(added.tr.vi).toBeUndefined();
+  $('[data-action="start"]').click();
+  expect((await p)?.extras).toEqual(['water', added.id]);
+});
