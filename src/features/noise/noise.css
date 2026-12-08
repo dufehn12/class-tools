@@ -1,0 +1,13 @@
+.noise { position: absolute; inset: 0; overflow: hidden; }
+.noise-corner { position: absolute; right: 12px; bottom: 76px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; z-index: 5; }
+.noise-number { font-size: 14px; opacity: 0.35; color: #000; }
+.theme-bear ~ .noise-corner .noise-number { color: #fff; }
+.noise-corner input { opacity: 0; transition: opacity 0.3s; width: 160px; }
+.noise-corner:hover input { opacity: 1; }
+.noise-msg { position: absolute; inset: 0; z-index: 6; background: #fff8e7f2; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.noise-msg[hidden] { display: none; }
+.noise-msg-icon { font-size: 96px; }
+.noise-msg h2 { font-size: 40px; margin: 12px 0; }
+.noise-msg p { font-size: 20px; margin: 0 0 20px; }
+.noise-msg button { font-size: 22px; padding: 10px 28px; border: 0; border-radius: 999px; background: #ffb84d; }
