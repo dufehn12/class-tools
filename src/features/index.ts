@@ -1,0 +1,6 @@
+import type { FeatureDef } from '../core/registry';
+
+// 새 기능: src/features/<id>/index.ts (default export { mount }) 를 만들고 여기에 한 줄 추가
+export const FEATURES: FeatureDef[] = [
+  { id: 'noise', icon: '🤫', title: { ko: '조용히 해요', tr: { ru: 'Тише', vi: 'Giữ yên lặng' } }, load: () => import('./noise').then(m => m.default) },
+];

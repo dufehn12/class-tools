@@ -1,0 +1,49 @@
+import type { AppContext, FeatureDef, FeatureModule } from './registry';
+import { renderHome } from './shell';
+
+export type Route = { name: 'home' } | { name: 'feature'; id: string } | { name: 'settings' };
+
+export function parseRoute(hash: string): Route {
+  const m = hash.match(/^#\/f\/([\w-]+)$/);
+  if (m) return { name: 'feature', id: m[1] };
+  if (hash === '#/settings') return { name: 'settings' };
+  return { name: 'home' };
+}
+
+export function startRouter(root: HTMLElement, ctx: AppContext, features: FeatureDef[]): () => void {
+  let unmount: (() => void) | null = null;
+  let token = 0;
+
+  const show = async (load: () => Promise<{ default: FeatureModule } | FeatureModule>) => {
+    const my = ++token;
+    root.innerHTML = '';
+    const view = document.createElement('div');
+    view.className = 'feature-view';
+    const back = document.createElement('button');
+    back.className = 'back-btn';
+    back.textContent = '← 홈';
+    back.onclick = () => ctx.goHome();
+    const body = document.createElement('div');
+    body.className = 'feature-body';
+    view.append(body, back);
+    root.append(view);
+    const mod = await load();
+    if (my !== token) return; // 불러오는 사이에 다른 화면으로 이동함
+    unmount = ('default' in mod ? mod.default : mod).mount(body, ctx);
+  };
+
+  const render = () => {
+    unmount?.();
+    unmount = null;
+    const route = parseRoute(location.hash);
+    const feature = route.name === 'feature' ? features.find(f => f.id === route.id) : undefined;
+    if (feature) return void show(() => feature.load());
+    if (route.name === 'settings') return void show(() => import('../settings'));
+    token++;
+    renderHome(root, ctx, features);
+  };
+
+  window.addEventListener('hashchange', render);
+  render();
+  return () => { window.removeEventListener('hashchange', render); unmount?.(); };
+}

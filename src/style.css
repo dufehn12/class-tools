@@ -1,3 +1,26 @@
 html, body { margin: 0; height: 100%; }
-body { font-family: "Segoe UI", "Malgun Gothic", sans-serif; background: #fff8e7; color: #333; }
+body { font-family: "Segoe UI", "Malgun Gothic", sans-serif; background: #fff8e7; color: #333; overflow: hidden; }
 #app { height: 100%; }
+button { font: inherit; cursor: pointer; }
+
+.multi .ko { font-weight: 700; }
+.multi .tr { font-size: 0.6em; opacity: 0.8; display: flex; align-items: center; gap: 0.4em; justify-content: center; }
+.flag { height: 0.9em; border: 1px solid #0002; }
+.flag-code { font-size: 0.8em; padding: 0 0.3em; border: 1px solid currentColor; border-radius: 3px; }
+
+.home { height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+.gear { position: absolute; top: 16px; right: 20px; font-size: 28px; text-decoration: none; opacity: 0.5; }
+.tiles { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; padding: 40px; }
+.tile { width: 240px; height: 240px; border-radius: 32px; background: #fff; box-shadow: 0 6px 20px #0001;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  text-decoration: none; color: inherit; font-size: 28px; text-align: center; }
+.tile:hover { transform: translateY(-4px); }
+.tile-icon { font-size: 96px; line-height: 1; }
+
+.feature-view, .feature-body { height: 100%; position: relative; }
+.back-btn { position: absolute; top: 12px; left: 12px; z-index: 10; border: 0; border-radius: 999px;
+  padding: 6px 14px; background: #fff9; opacity: 0.6; }
+.back-btn:hover { opacity: 1; }
+
+.break-btn { position: fixed; right: 20px; bottom: 20px; z-index: 50; border: 0; border-radius: 999px;
+  padding: 12px 22px; font-size: 20px; background: #ffb84d; color: #4a2c00; box-shadow: 0 4px 12px #0002; }
