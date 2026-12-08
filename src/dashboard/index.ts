@@ -6,6 +6,7 @@ import { iconEl, weatherIcon, dustFace } from '../ui/icons';
 import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
 import { dayState, todayRows, todaysMessage, ymd, type DayState } from './day';
 import { getWeather, getMeal, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
+import { pageOf, parsePage } from '../data/subjects';
 import './dashboard.css';
 
 type Fetch = (url: string) => Promise<{ ok: boolean; json(): Promise<any> }>;
@@ -96,14 +97,30 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     }
   };
 
+  // 책 쪽수: 눌러서 바로 고친다 (쉬는 시간 창을 안 연 날을 위해)
+  const pageButton = (id: string, name: string, page: number | null) => h('button', {
+    className: 'dash-page' + (page === null ? ' empty' : ''), dataset: { action: 'page' }, title: '눌러서 쪽수 고치기',
+    onclick: () => {
+      const v = prompt(`${name} 몇 쪽부터 할까요? (비우면 지워요)`, page === null ? '' : String(page));
+      if (v === null) return;
+      const p = parsePage(v);
+      ctx.store.update(st => { const b = st.subjects.find(x => x.id === id); if (b) { if (p === null) delete b.page; else b.page = p; } });
+    } }, page === null ? '쪽' : `${page}쪽`);
+
   const renderNow = () => {
     const d = deps.now();
     const c = nowContent(dayState(d, s()), d);
     now.dataset.state = c.kind;
-    const kids: Node[] = [h('div', { className: 'dash-now-label' }, c.label), h('div', { className: 'dash-now-big', dataset: { len: c.big.length <= 3 ? 's' : c.big.length <= 5 ? 'm' : 'l' } }, c.big)];
+    const st = dayState(d, s());
+    const bookId = st.kind === 'class' ? st.slot.subjectId : st.kind === 'break' || st.kind === 'lunch' || st.kind === 'before' ? st.next.subjectId : null;
+    const book = subjectOf(bookId);
+    const pageBtn = book && !book.noBook ? pageButton(book.id, book.ko, pageOf(book)) : null;
+    const big = h('div', { className: 'dash-now-big', dataset: { len: c.big.length <= 3 ? 's' : c.big.length <= 5 ? 'm' : 'l' } }, c.big);
+    const kids: Node[] = [h('div', { className: 'dash-now-label' }, c.label), st.kind === 'class' && pageBtn ? h('div', { className: 'dash-now-bigrow' }, big, pageBtn) : big];
     if (c.tr) kids.push(h('div', { className: 'dash-now-tr', lang: ctx.langs()[0] ?? 'en' }, c.tr));
     const line = h('div', { className: 'dash-now-line' });
     if (c.sub) line.append(h('span', { className: 'dash-now-sub' }, c.sub));
+    if (st.kind !== 'class' && pageBtn) line.append(pageBtn);
     if (c.bar !== undefined) {
       const bar = h('span', { className: 'dash-bar', role: 'progressbar', ariaValueNow: String(Math.round(c.bar * 100)), ariaValueMin: '0', ariaValueMax: '100' });
       bar.append(h('i', { style: `width:${Math.min(100, Math.max(2, c.bar * 100))}%` } as any));

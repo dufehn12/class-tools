@@ -75,3 +75,30 @@ test('창체 next period does not preselect a book', async () => {
   $('[data-action="start"]').click();
   expect((await p)?.subjectId).toBeNull();
 });
+
+test('page field is prefilled per book and saved on start', async () => {
+  ctx.store.update(s => { s.subjects.find(x => x.id === 'math')!.page = 44; });
+  const p = openStartDialog(ctx, () => at('10:33'));
+  const page = $<HTMLInputElement>('[data-field="page"]');
+  expect(page.value).toBe('44');
+  page.value = '45'; page.dispatchEvent(new Event('input', { bubbles: true }));
+  $('[data-action="start"]').click();
+  await p;
+  expect(ctx.store.get().subjects.find(x => x.id === 'math')!.page).toBe(45);
+});
+
+test('empty page clears it; no page field when no book', async () => {
+  ctx.store.update(s => { s.subjects.find(x => x.id === 'math')!.page = 44; });
+  const p = openStartDialog(ctx, () => at('10:33'));
+  const page = $<HTMLInputElement>('[data-field="page"]');
+  page.value = ''; page.dispatchEvent(new Event('input', { bubbles: true }));
+  $('[data-subject=""]').click();
+  expect($('[data-field="page"]')).toBeNull();
+  $('[data-subject="math"]').click();
+  expect($<HTMLInputElement>('[data-field="page"]').value).toBe('44'); // 책을 다시 고르면 저장된 쪽수
+  $<HTMLInputElement>('[data-field="page"]').value = '';
+  $('[data-field="page"]').dispatchEvent(new Event('input', { bubbles: true }));
+  $('[data-action="start"]').click();
+  await p;
+  expect(ctx.store.get().subjects.find(x => x.id === 'math')!.page).toBeUndefined();
+});

@@ -5,6 +5,7 @@ import { LANGUAGES } from '../../i18n/languages';
 import { findNextPeriod, subjectIdFor, manualEnd } from './schedule';
 import type { BreakPlan } from './types';
 import { iconEl } from '../../ui/icons';
+import { pageOf, parsePage } from '../../data/subjects';
 import './break.css';
 
 export function openStartDialog(ctx: AppContext, now: () => Date = () => new Date()): Promise<BreakPlan | null> {
@@ -17,6 +18,8 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
   let showAll = used.size === 0;
   const extras = s.lastExtras.filter(id => id !== 'toilet' && s.phrases.some(p => p.id === id));
   let minutes: number | null = null;
+  const bookPage = (id: string | null) => pageOf(s.subjects.find(x => x.id === id));
+  let page = bookPage(subjectId);
   let adding = false;
 
   const backdrop = h('div', { className: 'dialog-backdrop' });
@@ -38,11 +41,16 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
         : '오늘 남은 수업이 없어요. 시간을 직접 정해 주세요.';
 
       const subjects = h('div', { className: 'chips' },
-        pick('책 없음', subjectId === null, { subject: '' }, () => { subjectId = null; }),
+        pick('책 없음', subjectId === null, { subject: '' }, () => { subjectId = null; page = null; }),
         ...st.subjects.filter(sub => !sub.noBook && (showAll || used.has(sub.id) || sub.id === subjectId))
-          .map(sub => pick(sub.ko, subjectId === sub.id, { subject: sub.id }, () => { subjectId = sub.id; })),
+          .map(sub => pick(sub.ko, subjectId === sub.id, { subject: sub.id }, () => { subjectId = sub.id; page = bookPage(sub.id); })),
         ...(used.size ? [h('button', { className: 'chip add', dataset: { action: 'all-subjects' }, onclick: () => { showAll = !showAll; render(); } },
           showAll ? '시간표 과목만' : '모든 과목 보기')] : []));
+
+      // 입력 중에는 다시 그리지 않는다 (아래 직접 입력 분과 같은 까닭)
+      const pageInput = subjectId === null ? '' : h('label', { className: 'chip page' }, h('input', { type: 'number', min: '1', max: '999', placeholder: '__',
+        dataset: { field: 'page' }, value: page === null ? '' : String(page),
+        oninput: e => { page = parsePage((e.target as HTMLInputElement).value); } }), '쪽부터');
 
       const phrases = h('div', { className: 'chips' },
         ...st.phrases.filter(p => p.id !== 'toilet').map(p =>
@@ -70,13 +78,16 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
         h('label', { className: 'chip' }, '직접 ', custMin, '분'));
 
       const start = h('button', { className: 'btn primary', dataset: { action: 'start' }, disabled: !next && minutes === null,
-        onclick: () => finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] }) }, iconEl('check'), '시작');
+        onclick: () => {
+          if (subjectId) ctx.store.update(st => { const b = st.subjects.find(x => x.id === subjectId); if (b) { if (page === null) delete b.page; else b.page = page; } });
+          finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] });
+        } }, iconEl('check'), '시작');
       const cancel = h('button', { className: 'btn', dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
 
       backdrop.replaceChildren(h('div', { className: 'dialog hand', role: 'dialog', ariaModal: 'true', ariaLabel: '쉬는 시간 시작' },
         h('h2', {}, iconEl('cup'), '쉬는 시간 시작'),
         h('p', { className: 'next' }, header),
-        h('h3', {}, '다음 시간 책'), subjects,
+        h('h3', {}, '다음 시간 책'), subjects, pageInput,
         h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), phrases, custom,
         h('h3', {}, '시간'), times,
         h('div', { className: 'actions' }, cancel, start)));

@@ -95,3 +95,21 @@ test('break button on the dashboard opens the break dialog', () => {
   expect(openBreak).toHaveBeenCalledOnce();
   stop();
 });
+
+test('now card shows page for next and current book', () => {
+  const ctx = makeCtx();
+  ctx.store.update(s => { s.timetable[2][2] = 'math'; s.timetable[2][3] = 'activity'; s.subjects.find(x => x.id === 'math')!.page = 45; });
+  let t = at('10:33');
+  const el = document.createElement('div');
+  const stop = mountDashboard(el, ctx, [], { fetch: vi.fn(), now: () => t, openBreak: vi.fn() });
+  expect(el.querySelector('.dash-now')?.textContent).toContain('45쪽');
+  t = at('10:45'); ctx.store.update(() => {});
+  expect(el.querySelector('[data-action="page"]')?.textContent).toBe('45쪽');
+  const prompt = vi.spyOn(window, 'prompt').mockReturnValue('50');
+  (el.querySelector('[data-action="page"]') as HTMLButtonElement).click();
+  expect(prompt).toHaveBeenCalled();
+  expect(ctx.store.get().subjects.find(x => x.id === 'math')!.page).toBe(50);
+  t = at('11:35'); ctx.store.update(() => {}); // 4교시 창체: 책 없음
+  expect(el.querySelector('[data-action="page"]')).toBeNull();
+  prompt.mockRestore(); stop();
+});

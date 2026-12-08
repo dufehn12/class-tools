@@ -55,3 +55,13 @@ test('no book task for 창체', () => {
   showBreakScreen(makeCtx(), { endAt: at('10:40'), subjectId: 'activity', extras: [] }, now);
   expect([...document.querySelectorAll('.task')].map(c => c.textContent).join()).not.toContain('책');
 });
+
+test('book task shows the page', () => {
+  const ctx = makeCtx();
+  ctx.store.update(s => { s.subjects.find(x => x.id === 'math')!.page = 45; });
+  showBreakScreen(ctx, { endAt: at('10:40'), subjectId: 'math', extras: [] }, now);
+  const first = document.querySelector('.task')?.textContent;
+  expect(first).toContain('수학 책 45쪽 펴 두기');
+  expect(first).toContain('стр. 45');
+  expect(first).toContain('trang 45');
+});

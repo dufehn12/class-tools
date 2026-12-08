@@ -49,3 +49,8 @@ export const SUBJECTS_REV = 1;
 // 책 없는 과목이거나 저장값이 이상하면 쪽수 없음
 export const pageOf = (s: Subject | undefined): number | null =>
   s && !s.noBook && Number.isInteger(s.page) && s.page! > 0 ? s.page! : null;
+// 입력칸 글자 → 쪽수 (1~999 정수가 아니면 null = 쪽수 지우기)
+export function parsePage(v: string): number | null {
+  const n = Number(v.trim());
+  return v.trim() && Number.isInteger(n) && n >= 1 && n <= 999 ? n : null;
+}

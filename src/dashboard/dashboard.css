@@ -92,3 +92,10 @@
   .dash-bottom { grid-template-columns: 1fr; }
   .dash-tools { order: 3; }
 }
+
+/* 책 쪽수 (지금 칸) */
+.dash-now-bigrow { display: flex; align-items: baseline; gap: calc(var(--u) * 1.4); flex-wrap: wrap; }
+.dash-page { border: 0; border-radius: 999px; background: var(--paper); color: inherit; font: inherit; font-weight: 800; cursor: pointer;
+  font-size: calc(var(--u) * 2.6); padding: 0.1em 0.6em; }
+.dash-now-line .dash-page { font-size: calc(var(--u) * 1.8); }
+.dash-page.empty { opacity: 0.45; font-size: calc(var(--u) * 1.4); }

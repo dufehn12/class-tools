@@ -8,6 +8,7 @@ import { formatRemaining } from './schedule';
 import { playChime } from './chime';
 import type { BreakPlan } from './types';
 import { iconEl } from '../../ui/icons';
+import { pageOf } from '../../data/subjects';
 import { mascotSvg, mascotFor } from '../../ui/mascots';
 import './break.css';
 
@@ -20,7 +21,11 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
 
   const tasks: { icon: string; text: Translatable }[] = [];
   const subject = s.subjects.find(x => x.id === plan.subjectId);
-  if (subject && !subject.noBook) tasks.push({ icon: 'book', text: fillTemplate(UI.bookTask, { subject }) });
+  const page = pageOf(subject);
+  if (page !== null) {
+    const n = String(page);
+    tasks.push({ icon: 'book', text: fillTemplate(UI.bookPageTask, { subject: subject!, page: { ko: n, tr: Object.fromEntries(langs.map(l => [l, n])) } }) });
+  } else if (subject && !subject.noBook) tasks.push({ icon: 'book', text: fillTemplate(UI.bookTask, { subject }) });
   for (const id of ['toilet', ...plan.extras]) {
     const p = s.phrases.find(x => x.id === id);
     if (p) tasks.push({ icon: p.icon, text: p });
