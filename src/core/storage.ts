@@ -1,0 +1,92 @@
+import type { Settings } from './types';
+import { DEFAULT_BELL } from '../data/bell';
+import { DEFAULT_SUBJECTS } from '../data/subjects';
+import { DEFAULT_PHRASES } from '../data/phrases';
+
+export const STORAGE_KEY = 'class-tools:settings';
+
+export class ImportError extends Error {}
+
+export function defaultSettings(): Settings {
+  const empty = () => DEFAULT_BELL.map(() => null);
+  return structuredClone({
+    version: 1,
+    languages: ['ru', 'vi'],
+    bellSchedule: DEFAULT_BELL,
+    timetable: { 1: empty(), 2: empty(), 3: empty(), 4: empty(), 5: empty() },
+    subjects: DEFAULT_SUBJECTS,
+    phrases: DEFAULT_PHRASES,
+    lastExtras: [],
+    noise: { theme: 'house', thresholdDb: -35, showNumber: true },
+    break: { chime: false },
+  });
+}
+
+const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+// 저장값·가져온 파일은 믿을 수 없으므로, 기본값과 모양(배열/객체/원시형)이 같은 필드만 받아들인다.
+// 목록 항목 검사: 기본 항목의 원시 필드는 같은 타입, 객체 필드는 객체여야 한다
+function sameShape(def: Record<string, any>, el: unknown): boolean {
+  return isObj(el) && Object.keys(def).every(k => (isObj(def[k]) ? isObj(el[k]) : typeof el[k] === typeof def[k]));
+}
+
+function merge(def: any, raw: any): any {
+  if (Array.isArray(def)) {
+    if (!Array.isArray(raw)) return def;
+    return isObj(def[0]) ? raw.filter(el => sameShape(def[0], el)) : raw;
+  }
+  if (isObj(def)) {
+    if (!isObj(raw)) return def;
+    const out: any = {};
+    for (const k of Object.keys(def)) out[k] = merge(def[k], raw[k]);
+    return out;
+  }
+  return typeof raw === typeof def ? raw : def;
+}
+
+function fromRaw(raw: unknown): Settings {
+  if (!isObj(raw) || raw.version !== 1) return defaultSettings();
+  return merge(defaultSettings(), raw) as Settings;
+}
+
+export function loadSettings(store: Storage = localStorage): Settings {
+  try {
+    return fromRaw(JSON.parse(store.getItem(STORAGE_KEY) ?? 'null'));
+  } catch {
+    return defaultSettings();
+  }
+}
+
+export function saveSettings(s: Settings, store: Storage = localStorage): void {
+  store.setItem(STORAGE_KEY, JSON.stringify(s));
+}
+
+export function exportSettings(s: Settings): string {
+  return JSON.stringify({ app: 'class-tools', ...s }, null, 2);
+}
+
+export function importSettings(json: string): Settings {
+  let raw: any;
+  try { raw = JSON.parse(json); } catch { raw = null; }
+  if (!isObj(raw) || raw.app !== 'class-tools') throw new ImportError('수업 도구 설정 파일이 아니에요.');
+  return fromRaw(raw);
+}
+
+export interface SettingsStore {
+  get(): Settings;
+  update(fn: (s: Settings) => void): void;
+  replace(s: Settings): void;
+  subscribe(cb: (s: Settings) => void): () => void;
+}
+
+export function createSettingsStore(store: Storage = localStorage): SettingsStore {
+  let current = loadSettings(store);
+  const subs = new Set<(s: Settings) => void>();
+  const commit = () => { saveSettings(current, store); subs.forEach(cb => cb(current)); };
+  return {
+    get: () => current,
+    update(fn) { fn(current); commit(); },
+    replace(s) { current = s; commit(); },
+    subscribe(cb) { subs.add(cb); return () => subs.delete(cb); },
+  };
+}
