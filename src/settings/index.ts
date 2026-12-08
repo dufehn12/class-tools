@@ -69,8 +69,11 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     const current = s.school.code
       ? h('p', { className: 'school-now' }, iconEl('school'), h('b', {}, s.school.name), ` · 날씨 지역: ${s.school.city || '-'}`)
       : h('p', { className: 'hint' }, '학교를 고르면 첫 화면에 그 학교 급식과 그 지역 날씨가 나와요.');
+    const grade = h('select', { dataset: { field: 'grade' }, onchange: () => save(st => { st.classroom.grade = Number(grade.value); }) },
+      ...[0, 1, 2, 3, 4, 5, 6].map(g => h('option', { value: String(g), selected: s.classroom.grade === g }, g ? `${g}학년` : '고르지 않음')));
     return section('우리 반',
       h('label', { className: 'row' }, '반 이름 ', name),
+      h('label', { className: 'row' }, '학년 (학사일정에서 우리 학년 행사만) ', grade),
       current,
       h('div', { className: 'row' }, q, h('button', { className: 'btn', dataset: { action: 'search-school' }, onclick: run }, iconEl('search'), '학교 찾기')),
       schoolMsg ? h('p', { className: 'hint' }, schoolMsg) : '',
@@ -198,6 +201,23 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.noise.showNumber,
       onchange: e => save(st => { st.noise.showNumber = (e.target as HTMLInputElement).checked; }) }), '구석에 소음 숫자 작게 보이기'));
 
+  // 다가오는 날: 선생님이 넣는 날 + 숨긴 학교 행사
+  const days = (s: Settings) => {
+    const name = h('input', { placeholder: '예: 현장체험학습', dataset: { field: 'event-name' } });
+    const date = h('input', { type: 'date', dataset: { field: 'event-date' } });
+    const add = h('button', { className: 'btn', dataset: { action: 'add-event' }, onclick: () => {
+      if (!name.value.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return name.focus();
+      save(st => { st.events.push({ name: name.value.trim(), date: date.value }); st.events.sort((a, b) => a.date.localeCompare(b.date)); });
+    } }, '추가');
+    return section('다가오는 날 (첫 화면 맨 위에 D-Day로)',
+      h('p', { className: 'hint' }, '학교를 고르면 나이스 학사일정이 자동으로 나와요. 여기에는 직접 넣을 날을 적어요.'),
+      ...s.events.map((e, i) => h('div', { className: 'row' }, `${e.date} · ${e.name}`,
+        h('button', { className: 'btn quiet', dataset: { action: 'remove-event' }, onclick: () => save(st => { st.events.splice(i, 1); }) }, '지우기'))),
+      h('div', { className: 'row' }, name, date, add),
+      ...(s.hiddenEvents.length ? [h('p', { className: 'hint' }, '숨긴 학교 행사'), ...s.hiddenEvents.map(n => h('div', { className: 'row' }, n,
+        h('button', { className: 'btn quiet', dataset: { action: 'unhide-event' }, onclick: () => save(st => { st.hiddenEvents = st.hiddenEvents.filter(x => x !== n); }) }, '다시 보이기')))] : []));
+  };
+
   const brk = (s: Settings) => section('쉬는 시간',
     h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.break.chime,
       onchange: e => save(st => { st.break.chime = (e.target as HTMLInputElement).checked; }) }), '끝날 때 알림음 (기본: 꺼짐)'));
@@ -230,7 +250,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     const s = ctx.store.get();
     const top = page.scrollTop;
     page.replaceChildren(h('h1', {}, iconEl('gear'), '설정'),
-      classroom(s), messages(s), mascots(s), fonts(s), languages(s), bell(s), timetable(s),
+      classroom(s), days(s), messages(s), mascots(s), fonts(s), languages(s), bell(s), timetable(s),
       list('과목·책 목록', 'subject', s.subjects,
         (st, id) => { st.subjects = st.subjects.filter(x => x.id !== id); for (const [d] of DAYS) st.timetable[d] = st.timetable[d].map(v => (v === id ? null : v)); },
         ko => ({ id: `subj-${Date.now()}`, ko, tr: {} }), st => st.subjects),

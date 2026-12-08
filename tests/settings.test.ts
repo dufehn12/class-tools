@@ -112,3 +112,17 @@ test('mascot picker saves a fixed character', () => {
   $('button[data-mascot="daily"]').click();
   expect(ctx.store.get().mascot).toBe('daily');
 });
+
+test('settings adds and removes my days, grade select saves', () => {
+  change($<HTMLSelectElement>('[data-field="grade"]'), '2');
+  expect(ctx.store.get().classroom.grade).toBe(2);
+  $<HTMLInputElement>('[data-field="event-name"]').value = '현장체험';
+  $<HTMLInputElement>('[data-field="event-date"]').value = '2026-12-13';
+  $('[data-action="add-event"]').click();
+  expect(ctx.store.get().events).toEqual([{ name: '현장체험', date: '2026-12-13' }]);
+  $('[data-action="remove-event"]').click();
+  expect(ctx.store.get().events).toEqual([]);
+  ctx.store.update(s => { s.hiddenEvents = ['학예회']; });
+  $('[data-action="unhide-event"]').click();
+  expect(ctx.store.get().hiddenEvents).toEqual([]);
+});

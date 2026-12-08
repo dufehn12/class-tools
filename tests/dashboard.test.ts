@@ -1,6 +1,6 @@
 import { test, expect, vi } from 'vitest';
 import { dayState, todayRows, todaysMessage } from '../src/dashboard/day';
-import { parseMeal, dustGrade, cityFromAddress, weatherKind } from '../src/dashboard/data';
+import { parseMeal, dustGrade, cityFromAddress, weatherKind, parseEvents, weekdayWindows, upcoming } from '../src/dashboard/data';
 import { mountDashboard } from '../src/dashboard';
 import { defaultSettings } from '../src/core/storage';
 import { mascotFor, MASCOTS } from '../src/ui/mascots';
@@ -112,4 +112,50 @@ test('now card shows page for next and current book', () => {
   t = at('11:35'); ctx.store.update(() => {}); // 4교시 창체: 책 없음
   expect(el.querySelector('[data-action="page"]')).toBeNull();
   prompt.mockRestore(); stop();
+});
+
+const row = (d: string, n: string, g = '') => ({ AA_YMD: d, EVENT_NM: n, ...(g ? { ONE_GRADE_EVENT_YN: g[0], TW_GRADE_EVENT_YN: g[1],
+  THREE_GRADE_EVENT_YN: g[2], FR_GRADE_EVENT_YN: g[3], FIV_GRADE_EVENT_YN: g[4], SIX_GRADE_EVENT_YN: g[5] } : {}) });
+
+test('event parser drops 토요휴업일 and other grades', () => {
+  const json = { SchoolSchedule: [{}, { row: [row('20261212', '토요휴업일', 'NNNNNN'), row('20270108', '졸업식', 'NNNNNY'),
+    row('20270108', '종업식', 'YYYYYN'), row('20261225', '성탄절')] }] };
+  expect(parseEvents(json, 2).map(e => e.name)).toEqual(['종업식', '성탄절']);
+  expect(parseEvents(json, 0).map(e => e.name)).toEqual(['졸업식', '종업식', '성탄절']);
+  expect(parseEvents(json, 0)[0].date).toBe('2027-01-08');
+  expect(parseEvents({ RESULT: { CODE: 'INFO-200' } }, 0)).toEqual([]);
+});
+
+test('weekday windows skip weekends', () => {
+  expect(weekdayWindows('2026-12-08', 14)).toEqual([['20261208', '20261211'], ['20261214', '20261218'], ['20261221', '20261221']]);
+});
+
+test('upcoming merges, hides, dedupes vacation days and limits', () => {
+  const list = [{ name: '겨울방학', date: '2026-12-26', school: true }, { name: '겨울방학', date: '2026-12-28', school: true },
+    { name: '현장체험', date: '2026-12-13' }, { name: '성탄절', date: '2026-12-25', school: true }, { name: '먼 날', date: '2027-02-01' },
+    { name: '지난 날', date: '2026-12-07' }];
+  expect(upcoming(list, ['성탄절'], '2026-12-08')).toEqual([
+    { name: '현장체험', date: '2026-12-13', days: 5, school: false }, { name: '겨울방학', date: '2026-12-26', days: 18, school: true }]);
+  expect(upcoming([{ name: '오늘 행사', date: '2026-12-08' }], [], '2026-12-08')[0].days).toBe(0);
+});
+
+test('dashboard shows D-day chips and click hides a school event', async () => {
+  const ctx = makeCtx();
+  ctx.store.update(s => {
+    s.school = { name: '한빛초', office: 'J10', code: '1', city: '수원시', lat: 37, lon: 127 };
+    s.events = [{ name: '현장체험', date: '2026-12-13' }];
+  });
+  const fetch = vi.fn(async (u: string) => ({ ok: true, json: async () =>
+    u.includes('SchoolSchedule') && u.includes('AA_FROM_YMD=20261214') ? { SchoolSchedule: [{}, { row: [row('20261216', '학예회')] }] } : {} }));
+  const el = document.createElement('div');
+  const stop = mountDashboard(el, ctx, [], { fetch, now: () => at('10:00'), openBreak: vi.fn() });
+  for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0));
+  const days = el.querySelector('.dash-days')!;
+  expect(days.textContent).toContain('현장체험 D-5');
+  expect(days.textContent).toContain('학예회 D-8');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  (days.querySelector('button') as HTMLButtonElement).click();
+  expect(ctx.store.get().hiddenEvents).toEqual(['학예회']);
+  expect(el.querySelector('.dash-days')!.textContent).not.toContain('학예회');
+  confirm.mockRestore(); stop();
 });

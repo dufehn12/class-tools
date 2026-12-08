@@ -5,7 +5,7 @@ import { translationsFor } from '../i18n/multi';
 import { iconEl, weatherIcon, dustFace } from '../ui/icons';
 import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
 import { dayState, todayRows, todaysMessage, ymd, type DayState } from './day';
-import { getWeather, getMeal, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
+import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
 import './dashboard.css';
 
@@ -38,6 +38,8 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   let weather: Weather | null | 'loading' | 'error' = 'loading';
   let mealData: Meal | null | 'loading' | 'error' = 'loading';
   let mealDay = '';
+  let schoolEvents: DayEvent[] = [];
+  let eventsDay = '';
   let editing = false;
   const s = () => ctx.store.get();
   const hasSchool = () => !!s().school.code;
@@ -49,7 +51,20 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
       h('span', { className: 'dash-class' }, s().classroom.name || '우리 반'),
       h('span', { className: 'dash-date' }, `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`),
       h('span', { className: 'dash-clock' }, d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })));
-    top.replaceChildren(when, renderWeather());
+    top.replaceChildren(when, renderDays(), renderWeather());
+  };
+
+  // 다가오는 날: 선생님이 넣은 날 + 나이스 학사일정. 학교 행사는 눌러서 숨길 수 있다
+  const renderDays = (): Node | string => {
+    const list = upcoming([...s().events, ...schoolEvents.map(e => ({ ...e, school: true }))], s().hiddenEvents, ymd(deps.now()));
+    if (!list.length) return '';
+    return h('div', { className: 'dash-days' }, ...list.map(e => {
+      const label = `${e.name} ${e.days === 0 ? 'D-DAY' : `D-${e.days}`}`;
+      if (!e.school) return h('span', { className: 'dash-day' }, iconEl('calendar'), label);
+      return h('button', { className: 'dash-day', title: '눌러서 첫 화면에서 숨기기',
+        onclick: () => { if (confirm(`"${e.name}"을(를) 첫 화면에서 숨길까요?`)) ctx.store.update(st => { st.hiddenEvents.push(e.name); }); } },
+        iconEl('calendar'), label);
+    }));
   };
 
   const renderWeather = (): HTMLElement => {
@@ -222,15 +237,28 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     renderMeal();
   };
 
+  const loadEvents = async () => {
+    const day = ymd(deps.now());
+    if (!hasSchool() || day === eventsDay) return;
+    eventsDay = day;
+    const r = await getSchoolEvents(s().school, s().classroom.grade, day, deps.fetch);
+    if (r === 'error') { eventsDay = ''; return; } // 다음 tick에 다시 시도
+    schoolEvents = r;
+    renderTop();
+  };
+
   const renderAll = () => { renderTop(); renderNow(); if (!editing) renderMsg(); renderTT(); renderMeal(); renderTools(); };
   renderAll();
   loadWeather();
   loadMeal();
+  loadEvents();
 
-  const tick = setInterval(() => { renderTop(); renderNow(); renderTT(); loadMeal(); }, 15e3);
+  const tick = setInterval(() => { renderTop(); renderNow(); renderTT(); loadMeal(); loadEvents(); }, 15e3);
   const wx = setInterval(loadWeather, 30 * 60e3);
   let lastSchool = s().school.code;
+  let lastGrade = s().classroom.grade;
   const unsub = ctx.store.subscribe((st: Settings) => {
+    if (st.school.code !== lastSchool || st.classroom.grade !== lastGrade) { lastGrade = st.classroom.grade; schoolEvents = []; eventsDay = ''; loadEvents(); }
     if (st.school.code !== lastSchool) { lastSchool = st.school.code; mealDay = ''; weather = 'loading'; mealData = 'loading'; loadWeather(); loadMeal(); }
     renderAll();
   });

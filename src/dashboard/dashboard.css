@@ -99,3 +99,9 @@
   font-size: calc(var(--u) * 2.6); padding: 0.1em 0.6em; }
 .dash-now-line .dash-page { font-size: calc(var(--u) * 1.8); }
 .dash-page.empty { opacity: 0.45; font-size: calc(var(--u) * 1.4); }
+
+/* 다가오는 날 (맨 위 줄) */
+.dash-days { display: flex; gap: calc(var(--u) * 0.8); flex-wrap: wrap; justify-content: center; min-width: 0; }
+.dash-day { display: inline-flex; align-items: center; gap: 0.35em; border: 0; border-radius: 999px; background: var(--paper); color: inherit;
+  font: inherit; font-weight: 800; font-size: calc(var(--u) * 1.6); padding: 0.2em 0.8em; white-space: nowrap; }
+button.dash-day { cursor: pointer; }
