@@ -4,7 +4,7 @@ export type MicErrorKind = 'denied' | 'nomic' | 'unsupported';
 export class MicError extends Error {
   constructor(public kind: MicErrorKind) { super(kind); }
 }
-export interface MicHandle { readDbfs(): number; stop(): void }
+export interface MicHandle { readDbfs(): number; stop(): void; onEnd?(cb: () => void): void }
 
 // 소리는 이 함수 안에서만 분석한다. 녹음·저장·전송하지 않는다.
 export async function startMic(): Promise<MicHandle> {
@@ -29,6 +29,8 @@ export async function startMic(): Promise<MicHandle> {
   const buf = new Float32Array(analyser.fftSize);
   return {
     readDbfs() { analyser.getFloatTimeDomainData(buf); return rmsToDbfs(buf); },
+    // 마이크가 빠지거나 권한이 취소되면 트랙이 끝난다
+    onEnd(cb) { stream.getAudioTracks().forEach(t => t.addEventListener('ended', cb)); },
     stop() {
       document.removeEventListener('pointerdown', wake);
       stream.getTracks().forEach(t => t.stop());

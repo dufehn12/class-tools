@@ -44,3 +44,11 @@ test('each theme sets data-stage', () => {
     expect(h.querySelector('[data-stage]')?.getAttribute('data-stage')).toBe('3'); i.destroy();
   }
 });
+
+test('mic unplugged mid-lesson shows message', async () => {
+  const el = document.createElement('div'); let ended!: () => void;
+  mountNoise(el, makeCtx(), { startMic: async () => ({ readDbfs: () => -60, stop() {}, onEnd(cb: () => void) { ended = cb; } }) });
+  await vi.waitFor(() => expect(ended).toBeTypeOf('function'));
+  ended();
+  expect(el.textContent).toContain('마이크를 찾을 수 없어요');
+});

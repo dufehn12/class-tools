@@ -31,3 +31,12 @@ test('unknown feature id falls back to home', async () => {
   await vi.waitFor(() => expect(root.querySelector('.home')).not.toBeNull());
   stop();
 });
+
+test('failed lazy load offers reload instead of blank screen', async () => {
+  const root = document.createElement('div');
+  location.hash = '#/f/x';
+  const stop = startRouter(root, makeCtx(), [{ id: 'x', icon: '⭐', title: { ko: 'X', tr: {} }, load: () => Promise.reject(new Error('chunk 404')) }]);
+  await vi.waitFor(() => expect(root.textContent).toContain('새 버전이 있어요'));
+  expect(root.querySelector('[data-action="reload"]')).not.toBeNull();
+  stop();
+});

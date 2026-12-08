@@ -69,6 +69,8 @@ export function importSettings(json: string): Settings {
   let raw: any;
   try { raw = JSON.parse(json); } catch { raw = null; }
   if (!isObj(raw) || raw.app !== 'class-tools') throw new ImportError('수업 도구 설정 파일이 아니에요.');
+  // 버전이 다르면 기본값으로 덮어쓰지 말고 거절한다 (지금 설정을 지키기 위해)
+  if (raw.version !== 1) throw new ImportError('이 프로그램과 버전이 다른 설정 파일이에요.');
   return fromRaw(raw);
 }
 

@@ -71,6 +71,13 @@ export function mountNoise(el: HTMLElement, ctx: AppContext, deps = { startMic: 
       const m = await deps.startMic();
       if (disposed) return m.stop();
       mic = m;
+      m.onEnd?.(() => {
+        if (disposed) return;
+        cancelAnimationFrame(raf);
+        m.stop();
+        mic = null;
+        showError('nomic');
+      });
       loop(m);
     } catch (e) {
       if (!disposed) showError(e instanceof MicError ? e.kind : 'unsupported');

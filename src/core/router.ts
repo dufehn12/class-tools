@@ -1,5 +1,5 @@
 import type { AppContext, FeatureDef, FeatureModule } from './registry';
-import { renderHome } from './shell';
+import { renderHome, reloadPrompt } from './shell';
 
 export type Route = { name: 'home' } | { name: 'feature'; id: string } | { name: 'settings' };
 
@@ -27,7 +27,14 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
     body.className = 'feature-body';
     view.append(body, back);
     root.append(view);
-    const mod = await load();
+    let mod;
+    try {
+      mod = await load();
+    } catch {
+      // 새 버전 배포 뒤 오래 켜 둔 화면은 옛 파일을 못 찾는다
+      if (my === token) body.replaceChildren(reloadPrompt());
+      return;
+    }
     if (my !== token) return; // 불러오는 사이에 다른 화면으로 이동함
     unmount = ('default' in mod ? mod.default : mod).mount(body, ctx);
   };

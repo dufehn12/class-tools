@@ -47,3 +47,6 @@ test('import drops malformed list items', () => {
   raw.bellSchedule = [{ label: '1교시', start: '09:00', end: '09:40' }, { label: 3 }, 'x'];
   expect(importSettings(JSON.stringify(raw)).bellSchedule).toEqual([{ label: '1교시', start: '09:00', end: '09:40' }]);
 });
+test('import of another version is refused, not silently reset', () => {
+  expect(() => importSettings('{"app":"class-tools","version":2,"languages":["vi"]}')).toThrow(ImportError);
+});

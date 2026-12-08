@@ -49,3 +49,13 @@ test('custom phrase is saved to settings and selected', async () => {
   $('[data-action="start"]').click();
   expect((await p)?.extras).toEqual(['water', added.id]);
 });
+
+test('typed custom minutes are used without waiting for change event', async () => {
+  const p = openStartDialog(ctx, () => at('14:40'));
+  const field = $<HTMLInputElement>('[data-field="minutes"]');
+  field.value = '8'; field.dispatchEvent(new Event('input', { bubbles: true }));
+  const start = $('[data-action="start"]');
+  expect(start.disabled).toBe(false);
+  start.click();
+  expect((await p)?.endAt).toEqual(at('14:48'));
+});

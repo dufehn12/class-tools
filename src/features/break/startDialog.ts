@@ -43,9 +43,16 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
 
       const custom = adding ? customForm() : '';
 
+      // 입력 중에는 다시 그리지 않는다: 다시 그리면 [시작] 첫 클릭이 사라진다
       const custMin = h('input', { type: 'number', min: '1', max: '120', placeholder: '__', dataset: { field: 'minutes' },
         value: minutes && ![5, 10, 15].includes(minutes) ? String(minutes) : '',
-        onchange: () => { const v = Number(custMin.value); minutes = v > 0 ? v : null; render(); } });
+        oninput: () => {
+          const v = Math.min(120, Math.floor(Number(custMin.value)));
+          minutes = v > 0 ? v : null;
+          start.disabled = !next && minutes === null;
+          times.querySelectorAll<HTMLElement>('[data-minutes]').forEach(b =>
+            b.classList.toggle('selected', b.dataset.minutes === (minutes === null ? '' : String(minutes))));
+        } });
       const times = h('div', { className: 'chips' },
         ...(next ? [pick(`시정표대로 (${next.period.start})`, minutes === null, { minutes: '' }, () => { minutes = null; })] : []),
         ...[5, 10, 15].map(m => pick(`${m}분`, minutes === m, { minutes: String(m) }, () => { minutes = m; })),
