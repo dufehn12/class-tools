@@ -7,6 +7,7 @@ import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
 import { dayState, todayRows, todaysMessage, ymd, type DayState } from './day';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
+import { backupState, resumeBackup, BACKUP_EVENT } from '../core/backup';
 import './dashboard.css';
 
 type Fetch = (url: string) => Promise<{ ok: boolean; json(): Promise<any> }>;
@@ -219,7 +220,18 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     tools.replaceChildren(
       ...features.map(f => h('a', { className: 'btn quiet dash-tool', href: `#/f/${f.id}` }, iconEl(FEATURE_ICON[f.id] ?? 'noise'), f.title.ko)),
       h('button', { className: 'btn quiet dash-tool', dataset: { action: 'break' }, onclick: () => deps.openBreak(ctx) }, iconEl('cup'), '쉬는 시간'),
-      h('a', { className: 'btn quiet dash-tool', href: '#/settings' }, iconEl('gear'), '설정'));
+      h('a', { className: 'btn quiet dash-tool', href: '#/settings' }, iconEl('gear'), '설정'),
+      backupNotice());
+  };
+
+  // 백업이 멈췄을 때만 작게 알린다 (알림장 기록 보호)
+  const backupNotice = (): Node | string => {
+    const b = backupState();
+    if (b.state === 'needs-permission')
+      return h('button', { className: 'btn quiet dash-tool warn', dataset: { action: 'resume-backup' }, onclick: () => void resumeBackup(ctx) }, '백업 이어 가기');
+    if (b.state === 'error' || (b.state === 'ok' && b.at !== null && deps.now().getTime() - b.at > 24 * 3600e3))
+      return h('a', { className: 'btn quiet dash-tool warn', href: '#/settings' }, '백업 확인');
+    return '';
   };
 
   const loadWeather = async () => {
@@ -263,6 +275,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     renderAll();
   });
 
-  return () => { clearInterval(tick); clearInterval(wx); unsub(); root.remove(); };
+  window.addEventListener(BACKUP_EVENT, renderTools);
+  return () => { clearInterval(tick); clearInterval(wx); unsub(); window.removeEventListener(BACKUP_EVENT, renderTools); root.remove(); };
 }
 

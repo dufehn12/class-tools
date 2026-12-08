@@ -1,6 +1,7 @@
 import { test, expect, beforeEach, vi } from 'vitest';
 import settings from '../src/settings';
 import { makeCtx } from './helpers';
+import { saveDay, loadNotices } from '../src/features/notice/store';
 
 let ctx: ReturnType<typeof makeCtx>;
 let el: HTMLElement;
@@ -125,4 +126,23 @@ test('settings adds and removes my days, grade select saves', () => {
   ctx.store.update(s => { s.hiddenEvents = ['학예회']; });
   $('[data-action="unhide-event"]').click();
   expect(ctx.store.get().hiddenEvents).toEqual([]);
+});
+
+test('import keeps local notices', async () => {
+  saveDay('2026-12-08', ['로컬 알림장'], new Date(2026, 11, 8, 9));
+  const input = $<HTMLInputElement>('input[type="file"]');
+  const old = JSON.stringify({ app: 'class-tools', version: 1, classroom: { name: '5학년 1반' } }); // 알림장 없는 예전 파일
+  Object.defineProperty(input, 'files', { value: [new File([old], 'x.json')] });
+  input.dispatchEvent(new Event('change'));
+  await vi.waitFor(() => expect(ctx.store.get().classroom.name).toBe('5학년 1반'));
+  expect(loadNotices()['2026-12-08'].lines).toEqual(['로컬 알림장']);
+});
+
+test('export button includes notices', async () => {
+  saveDay('2026-12-08', ['내보낼 글'], new Date(2026, 11, 8, 9));
+  let blob: Blob | null = null;
+  Object.assign(URL, { createObjectURL: (b: Blob) => { blob = b; return 'blob:x'; }, revokeObjectURL: () => {} });
+  $('[data-action="export-settings"]').click();
+  const out = JSON.parse(await blob!.text());
+  expect(out.notices['2026-12-08'].lines).toEqual(['내보낼 글']);
 });

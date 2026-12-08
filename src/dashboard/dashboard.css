@@ -105,3 +105,4 @@
 .dash-day { display: inline-flex; align-items: center; gap: 0.35em; border: 0; border-radius: 999px; background: var(--paper); color: inherit;
   font: inherit; font-weight: 800; font-size: calc(var(--u) * 1.6); padding: 0.2em 0.8em; white-space: nowrap; }
 button.dash-day { cursor: pointer; }
+.dash-tool.warn { color: var(--pink-ink); }

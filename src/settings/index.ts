@@ -1,7 +1,7 @@
 import type { AppContext, FeatureModule } from '../core/registry';
 import type { Settings, Subject, Phrase, Weekday } from '../core/types';
 import { h } from '../core/dom';
-import { defaultSettings, exportSettings, importSettings, ImportError } from '../core/storage';
+import { defaultSettings, importSettings, ImportError } from '../core/storage';
 import { DEFAULT_BELL } from '../data/bell';
 import { LANGUAGES } from '../i18n/languages';
 import { THEMES } from '../features/noise/themes';
@@ -11,6 +11,8 @@ import { searchSchools, cityFromAddress, locate, type SchoolHit } from '../dashb
 import { MASCOTS, mascotSvg } from '../ui/mascots';
 import { iconEl } from '../ui/icons';
 import { DEFAULT_MESSAGES } from '../data/messages';
+import { backupJson, backupState, pickBackupFile, resumeBackup, BACKUP_EVENT } from '../core/backup';
+import { loadNotices, importNotices } from '../features/notice/store';
 import './settings.css';
 
 const DAYS: [Weekday, string][] = [[1, '월'], [2, '화'], [3, '수'], [4, '목'], [5, '금']];
@@ -228,21 +230,34 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
       const f = file.files?.[0];
       if (!f) return;
       try {
-        ctx.store.replace(importSettings(await f.text()));
-        importMsg = '설정을 불러왔어요.';
+        const text = await f.text();
+        ctx.store.replace(importSettings(text));
+        importNotices(text); // 알림장은 합치기만 (지금 기록은 그대로)
+        importMsg = '설정과 알림장 기록을 불러왔어요.';
       } catch (e) {
         importMsg = e instanceof ImportError ? e.message : '파일을 읽지 못했어요.';
       }
       render();
     };
-    const exp = h('button', { onclick: () => {
-      const a = h('a', { href: URL.createObjectURL(new Blob([exportSettings(s)], { type: 'application/json' })),
-        download: `class-tools-settings-${new Date().toISOString().slice(0, 10)}.json` });
+    const exp = h('button', { dataset: { action: 'export-settings' }, onclick: () => {
+      const a = h('a', { href: URL.createObjectURL(new Blob([backupJson(s, loadNotices())], { type: 'application/json' })),
+        download: `수업도구-백업-${new Date().toISOString().slice(0, 10)}.json` });
       a.click();
       URL.revokeObjectURL(a.href);
-    } }, '설정 파일 내보내기');
-    const reset = h('button', { className: 'danger', onclick: () => confirm('모든 설정을 처음 상태로 되돌릴까요?') && ctx.store.replace(defaultSettings()) }, '모두 초기화');
-    return section('백업 (교실·PC를 옮길 때)', h('div', { className: 'row' }, exp, h('label', { className: 'file' }, '설정 파일 가져오기 ', file), reset),
+    } }, '백업 파일 내보내기');
+    const reset = h('button', { className: 'danger', onclick: () => confirm('모든 설정을 처음 상태로 되돌릴까요? (알림장 기록은 남아요)') && ctx.store.replace(defaultSettings()) }, '모두 초기화');
+    const b = backupState();
+    const when = b.at ? new Date(b.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const auto = b.state === 'unsupported' ? h('p', { className: 'hint' }, '이 브라우저는 자동 백업을 못 해요. Chrome이나 Edge에서 써 주세요.') : h('div', {},
+      h('div', { className: 'row' },
+        h('button', { className: 'btn', dataset: { action: 'pick-backup' }, onclick: () => void pickBackupFile(ctx) }, b.state === 'none' ? '자동 백업 파일 고르기' : '자동 백업 파일 바꾸기'),
+        b.state === 'needs-permission' ? h('button', { className: 'btn primary', dataset: { action: 'resume-backup' }, onclick: () => void resumeBackup(ctx) }, '백업 이어 가기 (허용 누르기)') : ''),
+      h('p', { className: 'hint' }, b.state === 'none' ? 'MYBOX처럼 클라우드와 동기화되는 폴더에 파일을 만들어 두면, 바뀔 때마다 그 파일에 저장돼요.'
+        : b.state === 'error' ? b.message
+        : b.state === 'needs-permission' ? '브라우저를 새로 켜서 백업이 멈췄어요. 위 버튼을 누르고 "방문할 때마다 허용"을 골라 주세요.'
+        : `자동 백업 중 · 마지막 백업 ${when || '-'}`));
+    return section('백업 (알림장 기록 포함)', auto,
+      h('div', { className: 'row' }, exp, h('label', { className: 'file' }, '백업 파일 가져오기 ', file), reset),
       importMsg ? h('p', { className: 'import-msg' }, importMsg) : '');
   };
 
@@ -270,7 +285,9 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   };
 
   render();
-  return ctx.store.subscribe(render);
+  const unsub = ctx.store.subscribe(render);
+  window.addEventListener(BACKUP_EVENT, render);
+  return () => { unsub(); window.removeEventListener(BACKUP_EVENT, render); };
 }
 
 export default { mount } satisfies FeatureModule;

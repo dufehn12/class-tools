@@ -9,6 +9,7 @@ import { FEATURES } from './features';
 import { LANGUAGES } from './i18n/languages';
 import { applyFont } from './data/fonts';
 import type { AppContext } from './core/registry';
+import { startAutoBackup } from './core/backup';
 
 installFilters();
 const store = createSettingsStore();
@@ -21,3 +22,4 @@ const ctx: AppContext = {
 };
 startRouter(document.getElementById('app')!, ctx, FEATURES);
 mountBreakButton(ctx);
+startAutoBackup(ctx);
