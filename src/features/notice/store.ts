@@ -1,0 +1,94 @@
+// 알림장 기록: 날짜(YYYY-MM-DD)별로 localStorage에 둔다. 학부모 분쟁에 대비한 기록이라
+// 지우는 코드가 없고, 오늘보다 이전 날짜는 고칠 수 없으며, 복사 기록은 쌓기만 한다.
+import { ymd } from '../../dashboard/day';
+
+export interface Copy { at: string; text: string } // at = ISO 시각
+export interface Notice { lines: string[]; updatedAt: string; copies: Copy[] }
+export type Notices = Record<string, Notice>;
+
+export const NOTICES_KEY = 'class-tools:notices';
+export const NOTICES_EVENT = 'class-tools:notices'; // 선생님이 고칠 때만 (자동 백업이 듣는다)
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const isDay = (k: string) => /^\d{4}-\d{2}-\d{2}$/.test(k);
+const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+// 저장값·백업 파일은 믿을 수 없으므로 모양이 맞는 것만 받는다
+export function cleanNotices(raw: unknown): Notices {
+  const out: Notices = {};
+  if (!isObj(raw)) return out;
+  for (const [day, n] of Object.entries(raw)) {
+    if (!isDay(day) || !isObj(n)) continue;
+    out[day] = {
+      lines: Array.isArray(n.lines) ? n.lines.filter((l: unknown) => typeof l === 'string') : [],
+      updatedAt: typeof n.updatedAt === 'string' ? n.updatedAt : '',
+      copies: Array.isArray(n.copies) ? n.copies.filter((c: unknown) => isObj(c) && typeof c.at === 'string' && typeof c.text === 'string')
+        .map((c: Copy) => ({ at: c.at, text: c.text })) : [],
+    };
+  }
+  return out;
+}
+
+export function loadNotices(): Notices {
+  try { return cleanNotices(JSON.parse(localStorage.getItem(NOTICES_KEY) ?? 'null')); } catch { return {}; }
+}
+
+export function writeNotices(n: Notices): void {
+  localStorage.setItem(NOTICES_KEY, JSON.stringify(n));
+}
+
+const changed = () => window.dispatchEvent(new Event(NOTICES_EVENT));
+
+export function saveDay(day: string, lines: string[], now: Date): boolean {
+  if (day < ymd(now)) return false; // 지난 날짜는 잠금
+  const all = loadNotices();
+  all[day] = { lines: [...lines], updatedAt: now.toISOString(), copies: all[day]?.copies ?? [] };
+  writeNotices(all);
+  changed();
+  return true;
+}
+
+export function addCopy(day: string, text: string, now: Date): void {
+  const all = loadNotices();
+  const n = all[day] ?? { lines: [], updatedAt: now.toISOString(), copies: [] };
+  n.copies.push({ at: now.toISOString(), text });
+  all[day] = n;
+  writeNotices(all);
+  changed();
+}
+
+export function noticeText(day: string, lines: string[]): string {
+  const d = new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
+  const items = lines.map(l => l.trim()).filter(Boolean).map((l, i) => `${i + 1}. ${l}`);
+  return [`${d.getMonth() + 1}월 ${d.getDate()}일(${DAYS[d.getDay()]}) 알림장`, ...items].join('\n');
+}
+
+export const schoolYear = (day: string) => Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) < 3 ? 1 : 0);
+
+const hm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+export function exportYear(n: Notices, year: number): string {
+  return Object.keys(n).filter(day => schoolYear(day) === year).sort()
+    .map(day => [noticeText(day, n[day].lines), ...n[day].copies.map(c => `--- ${hm(c.at)} 복사 ---\n${c.text}`)].join('\n'))
+    .join('\n\n\n');
+}
+
+// 날짜 합집합. 같은 날은 나중에 고친 글(지난 날은 더 못 고치니 그날의 마지막 글), 복사 기록은 둘 다
+export function mergeNotices(a: Notices, b: Notices): Notices {
+  const out: Notices = structuredClone(a);
+  for (const [day, nb] of Object.entries(b)) {
+    const na = out[day];
+    if (!na) { out[day] = structuredClone(nb); continue; }
+    const seen = new Set(na.copies.map(c => c.at + '\0' + c.text));
+    const copies = [...na.copies, ...nb.copies.filter(c => !seen.has(c.at + '\0' + c.text))].sort((x, y) => x.at.localeCompare(y.at));
+    out[day] = nb.updatedAt > na.updatedAt ? { ...structuredClone(nb), copies } : { ...na, copies };
+  }
+  return out;
+}
+
+// 설정·백업 파일 안의 알림장을 로컬 기록에 합친다 (로컬 기록은 줄지 않는다)
+export function importNotices(json: string): void {
+  let raw: any;
+  try { raw = JSON.parse(json); } catch { return; }
+  if (!isObj(raw) || raw.app !== 'class-tools' || !isObj(raw.notices)) return;
+  writeNotices(mergeNotices(loadNotices(), cleanNotices(raw.notices)));
+}
