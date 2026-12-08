@@ -22,7 +22,10 @@ export function defaultSettings(): Settings {
     noise: { theme: 'nap', thresholdDb: -35, showNumber: true },
     break: { chime: false },
     font: DEFAULT_FONT,
-    classroom: { name: '우리 반' },
+    classroom: { name: '우리 반', grade: 0 },
+    events: [],
+    hiddenEvents: [],
+    notice: { size: 3 },
     school: { name: '', office: '', code: '', city: '', lat: 0, lon: 0 },
     message: { text: '', date: '', defaults: DEFAULT_MESSAGES },
     mascot: 'daily',
@@ -66,7 +69,11 @@ function addNewSubjects(s: Settings, rev: number): Settings {
 function fromRaw(raw: unknown): Settings {
   if (!isObj(raw) || raw.version !== 1) return defaultSettings();
   const rev = typeof raw.subjectsRev === 'number' ? raw.subjectsRev : 0;
-  return addNewSubjects(merge(defaultSettings(), raw) as Settings, rev);
+  const s = merge(defaultSettings(), raw) as Settings;
+  // 기본값이 빈 배열이면 merge()가 원소를 검사하지 못한다
+  s.events = s.events.filter(e => isObj(e) && typeof e.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+  s.hiddenEvents = s.hiddenEvents.filter(x => typeof x === 'string');
+  return addNewSubjects(s, rev);
 }
 
 export function loadSettings(store: Storage = localStorage): Settings {

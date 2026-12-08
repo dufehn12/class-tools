@@ -1,6 +1,6 @@
 export type LangCode = string;
 export interface Translatable { ko: string; tr: Record<LangCode, string> }
-export interface Subject extends Translatable { id: string; noBook?: boolean } // noBook: 창체처럼 책 꺼낼 게 없는 시간
+export interface Subject extends Translatable { id: string; noBook?: boolean; page?: number } // noBook: 창체처럼 책 꺼낼 게 없는 시간, page: 마지막으로 적은 쪽
 export interface Phrase extends Translatable { id: string; icon: string; custom?: boolean }
 export interface Period { label: string; start: string; end: string } // "HH:MM"
 export type Weekday = 1 | 2 | 3 | 4 | 5;
@@ -17,7 +17,10 @@ export interface Settings {
   noise: { theme: string; thresholdDb: number; showNumber: boolean };
   break: { chime: boolean };
   font: string; // src/data/fonts.ts의 id
-  classroom: { name: string }; // 대시보드 맨 위 (예: 2학년 3반)
+  classroom: { name: string; grade: number }; // 대시보드 맨 위 (예: 2학년 3반), grade 0 = 안 고름
+  events: { name: string; date: string }[]; // 선생님이 넣은 다가오는 날 (date YYYY-MM-DD)
+  hiddenEvents: string[]; // 첫 화면에서 숨긴 나이스 행사 이름
+  notice: { size: number }; // 알림장 글씨 크기 1~5
   school: School; // code가 빈 문자열이면 아직 안 고름
   message: { text: string; date: string; defaults: string[] }; // text는 date(YYYY-MM-DD) 하루만
   mascot: string; // daily 또는 캐릭터 id

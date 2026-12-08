@@ -45,3 +45,7 @@ export const DEFAULT_SUBJECTS: Subject[] = [
 
 // 저장된 설정에 빠진 기본 과목을 넣을 때 쓰는 판 번호 (과목을 더 넣으면 1 올린다)
 export const SUBJECTS_REV = 1;
+
+// 책 없는 과목이거나 저장값이 이상하면 쪽수 없음
+export const pageOf = (s: Subject | undefined): number | null =>
+  s && !s.noBook && Number.isInteger(s.page) && s.page! > 0 ? s.page! : null;

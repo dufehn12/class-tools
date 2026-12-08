@@ -1,4 +1,5 @@
 import { test, expect, beforeEach } from 'vitest';
+import { pageOf } from '../src/data/subjects';
 import {
   STORAGE_KEY, loadSettings, defaultSettings, exportSettings, importSettings, ImportError, createSettingsStore,
 } from '../src/core/storage';
@@ -64,4 +65,26 @@ test('old saved subjects get the new grade 1~6 subjects once, keeping edits', ()
   // 이미 받은 뒤 선생님이 지운 과목은 다시 생기지 않는다
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...s, subjects: s.subjects.filter(x => x.id !== 'science') }));
   expect(loadSettings().subjects.some(x => x.id === 'science')).toBe(false);
+});
+
+test('old settings load with new defaults', () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, classroom: { name: '2학년 3반' } }));
+  const s = loadSettings();
+  expect(s.classroom).toEqual({ name: '2학년 3반', grade: 0 });
+  expect(s.events).toEqual([]);
+  expect(s.hiddenEvents).toEqual([]);
+  expect(s.notice).toEqual({ size: 3 });
+});
+
+test('invalid events and pages are dropped', () => {
+  const raw: any = { ...defaultSettings(), events: [{ name: '현장체험', date: '2026-12-13' }, { name: 'x', date: '12/13' }, 'junk'],
+    hiddenEvents: ['토요휴업일', 3] };
+  raw.subjects[0] = { ...raw.subjects[0], page: '45' };
+  raw.subjects[2] = { ...raw.subjects[2], page: 45 };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+  const s = loadSettings();
+  expect(s.events).toEqual([{ name: '현장체험', date: '2026-12-13' }]);
+  expect(s.hiddenEvents).toEqual(['토요휴업일']);
+  expect(pageOf(s.subjects[0])).toBeNull();
+  expect(pageOf(s.subjects[2])).toBe(45);
 });
