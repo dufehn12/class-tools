@@ -114,13 +114,19 @@ test('mascot picker saves a fixed character', () => {
   expect(ctx.store.get().mascot).toBe('daily');
 });
 
+const pasteDays = (text: string) => {
+  $<HTMLTextAreaElement>('[data-field="days-text"]').value = text;
+  $('[data-action="parse-days"]').click();
+};
+
 test('settings adds and removes my days, grade select saves', () => {
   change($<HTMLSelectElement>('[data-field="grade"]'), '2');
   expect(ctx.store.get().classroom.grade).toBe(2);
-  $<HTMLInputElement>('[data-field="event-name"]').value = '현장체험';
-  $<HTMLInputElement>('[data-field="event-date"]').value = '2026-12-13';
-  $('[data-action="add-event"]').click();
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 8, 9));
+  pasteDays('12.13 현장체험');
+  $('[data-action="add-days"]').click();
   expect(ctx.store.get().events).toEqual([{ name: '현장체험', date: '2026-12-13' }]);
+  vi.useRealTimers();
   $('[data-action="remove-event"]').click();
   expect(ctx.store.get().events).toEqual([]);
   ctx.store.update(s => { s.hiddenEvents = ['학예회']; });
@@ -145,4 +151,30 @@ test('export button includes notices', async () => {
   $('[data-action="export-settings"]').click();
   const out = JSON.parse(await blob!.text());
   expect(out.notices['2026-12-08'].lines).toEqual(['내보낼 글']);
+});
+
+test('paste adds checked days only, once', () => {
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 8, 9));
+  pasteDays('12월 월중계획\n13 금 현장체험학습\n24 목 방학식\n그냥 메모');
+  const rows = el.querySelectorAll<HTMLInputElement>('[data-day-pick]');
+  expect(rows).toHaveLength(2);
+  expect(el.textContent).toContain('못 알아들음');
+  expect(el.textContent).toContain('그냥 메모');
+  rows[1].checked = false; rows[1].dispatchEvent(new Event('change', { bubbles: true }));
+  $('[data-action="add-days"]').click();
+  expect(ctx.store.get().events).toEqual([{ name: '현장체험학습', date: '2026-12-13' }]);
+  pasteDays('12.13 현장체험학습');
+  $('[data-action="add-days"]').click();
+  expect(ctx.store.get().events).toHaveLength(1); // 같은 날·같은 이름은 한 번만
+  expect(el.querySelector('[data-day-pick]')).toBeNull(); // 넣은 뒤 미리보기 닫힘
+  vi.useRealTimers();
+});
+
+test('weekly add and remove', () => {
+  change($<HTMLSelectElement>('[data-field="weekly-day"]'), '3');
+  $<HTMLInputElement>('[data-field="weekly-text"]').value = '체육복 입는 날';
+  $('[data-action="add-weekly"]').click();
+  expect(ctx.store.get().weekly).toEqual([{ day: 3, text: '체육복 입는 날' }]);
+  $('[data-action="remove-weekly"]').click();
+  expect(ctx.store.get().weekly).toEqual([]);
 });

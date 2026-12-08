@@ -20,6 +20,7 @@ export interface Settings {
   classroom: { name: string; grade: number }; // 대시보드 맨 위 (예: 2학년 3반), grade 0 = 안 고름
   events: { name: string; date: string }[]; // 선생님이 넣은 다가오는 날 (date YYYY-MM-DD)
   hiddenEvents: string[]; // 첫 화면에서 숨긴 나이스 행사 이름
+  weekly: { day: Weekday; text: string }[]; // 매주 같은 요일 안내 (예: 수 · 체육복)
   notice: { size: number }; // 알림장 글씨 크기 1~5
   school: School; // code가 빈 문자열이면 아직 안 고름
   message: { text: string; date: string; defaults: string[] }; // text는 date(YYYY-MM-DD) 하루만

@@ -45,3 +45,5 @@
 .settings .font-sample { font-size: 30px; line-height: 1.2; }
 .settings .font-name { font-size: 17px; }
 .settings .font-note { font-size: 13px; color: var(--ink-soft); }
+
+.days-text { width: 100%; box-sizing: border-box; font: inherit; }

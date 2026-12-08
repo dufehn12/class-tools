@@ -25,6 +25,7 @@ export function defaultSettings(): Settings {
     classroom: { name: '우리 반', grade: 0 },
     events: [],
     hiddenEvents: [],
+    weekly: [],
     notice: { size: 3 },
     school: { name: '', office: '', code: '', city: '', lat: 0, lon: 0 },
     message: { text: '', date: '', defaults: DEFAULT_MESSAGES },
@@ -73,6 +74,7 @@ function fromRaw(raw: unknown): Settings {
   // 기본값이 빈 배열이면 merge()가 원소를 검사하지 못한다
   s.events = s.events.filter(e => isObj(e) && typeof e.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
   s.hiddenEvents = s.hiddenEvents.filter(x => typeof x === 'string');
+  s.weekly = s.weekly.filter(w => isObj(w) && [1, 2, 3, 4, 5].includes(w.day as number) && typeof w.text === 'string');
   return addNewSubjects(s, rev);
 }
 

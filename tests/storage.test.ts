@@ -88,3 +88,8 @@ test('invalid events and pages are dropped', () => {
   expect(pageOf(s.subjects[0])).toBeNull();
   expect(pageOf(s.subjects[2])).toBe(45);
 });
+
+test('invalid weekly dropped', () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, weekly: [{ day: 3, text: '체육복' }, { day: 6, text: 'x' }, { day: 2 }, 'junk'] }));
+  expect(loadSettings().weekly).toEqual([{ day: 3, text: '체육복' }]);
+});

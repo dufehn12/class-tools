@@ -8,6 +8,8 @@ import { THEMES } from '../features/noise/themes';
 import { sortedBell } from '../features/break/schedule';
 import { FONTS, DEFAULT_FONT, fontStack } from '../data/fonts';
 import { searchSchools, cityFromAddress, locate, type SchoolHit } from '../dashboard/data';
+import { parseDays, type ParsedDay } from '../dashboard/parseDays';
+import { ymd } from '../dashboard/day';
 import { MASCOTS, mascotSvg } from '../ui/mascots';
 import { iconEl } from '../ui/icons';
 import { DEFAULT_MESSAGES } from '../data/messages';
@@ -31,6 +33,8 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   let schoolQuery = '';
   let schoolHits: SchoolHit[] | null = null;
   let schoolMsg = '';
+  let dayText = ''; // 다가오는 날 넣기 칸 (알아보기 전까지)
+  let dayDraft: (ParsedDay & { pick: boolean })[] | null = null;
   const save = (fn: (s: Settings) => void) => ctx.store.update(fn);
 
   // 교시 수를 바꾸면 요일별 시간표 칸 수도 맞춘다
@@ -205,19 +209,50 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
 
   // 다가오는 날: 선생님이 넣는 날 + 숨긴 학교 행사
   const days = (s: Settings) => {
-    const name = h('input', { placeholder: '예: 현장체험학습', dataset: { field: 'event-name' } });
-    const date = h('input', { type: 'date', dataset: { field: 'event-date' } });
-    const add = h('button', { className: 'btn', dataset: { action: 'add-event' }, onclick: () => {
-      if (!name.value.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return name.focus();
-      save(st => { st.events.push({ name: name.value.trim(), date: date.value }); st.events.sort((a, b) => a.date.localeCompare(b.date)); });
-    } }, '추가');
+    const text = h('textarea', { value: dayText, rows: 4, className: 'days-text', dataset: { field: 'days-text' },
+      placeholder: '예: 12월 13일 현장체험학습\n학교 월중계획 표를 통째로 붙여 넣어도 돼요' });
+    const parse = h('button', { className: 'btn', dataset: { action: 'parse-days' }, onclick: () => {
+      dayText = text.value;
+      dayDraft = parseDays(dayText, ymd(new Date())).map(d => ({ ...d, pick: !!(d.date && d.name) }));
+      render();
+    } }, '알아보기');
+    const add = h('button', { className: 'btn', dataset: { action: 'add-days' }, onclick: () => {
+      const picked = (dayDraft ?? []).filter(d => d.pick);
+      dayDraft = null; dayText = '';
+      save(st => {
+        for (const d of picked) if (!st.events.some(e => e.name === d.name && e.date === d.date)) st.events.push({ name: d.name, date: d.date! });
+        st.events.sort((a, b) => a.date.localeCompare(b.date));
+      });
+    } }, '넣기');
+    const cancel = h('button', { className: 'btn quiet', onclick: () => { dayDraft = null; render(); } }, '그만두기');
+    const preview = dayDraft ? [h('p', { className: 'hint' }, '이렇게 알아들었어요. 넣을 것만 체크해 두세요.'),
+      ...dayDraft.map(d => (d.date && d.name
+        ? h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: d.pick, dataset: { dayPick: '' },
+            onchange: e => { d.pick = (e.target as HTMLInputElement).checked; } }), `${d.date} · ${d.name}`)
+        : h('p', { className: 'hint' }, `못 알아들음: ${d.line}`))),
+      h('div', { className: 'row' }, add, cancel)] : [];
     return section('다가오는 날 (첫 화면 맨 위에 D-Day로)',
       h('p', { className: 'hint' }, '학교를 고르면 나이스 학사일정이 자동으로 나와요. 여기에는 직접 넣을 날을 적어요.'),
       ...s.events.map((e, i) => h('div', { className: 'row' }, `${e.date} · ${e.name}`,
         h('button', { className: 'btn quiet', dataset: { action: 'remove-event' }, onclick: () => save(st => { st.events.splice(i, 1); }) }, '지우기'))),
-      h('div', { className: 'row' }, name, date, add),
+      text, h('div', { className: 'row' }, parse), ...preview,
       ...(s.hiddenEvents.length ? [h('p', { className: 'hint' }, '숨긴 학교 행사'), ...s.hiddenEvents.map(n => h('div', { className: 'row' }, n,
         h('button', { className: 'btn quiet', dataset: { action: 'unhide-event' }, onclick: () => save(st => { st.hiddenEvents = st.hiddenEvents.filter(x => x !== n); }) }, '다시 보이기')))] : []));
+  };
+
+  // 매주 같은 요일 안내: 첫 화면 선생님 한마디 아래에 그날·전날 나온다
+  const weekly = (s: Settings) => {
+    const day = h('select', { dataset: { field: 'weekly-day' } }, ...DAYS.map(([d, n]) => h('option', { value: String(d) }, `${n}요일`)));
+    const text = h('input', { placeholder: '예: 체육복 입는 날', dataset: { field: 'weekly-text' } });
+    const add = h('button', { className: 'btn', dataset: { action: 'add-weekly' }, onclick: () => {
+      if (!text.value.trim()) return text.focus();
+      save(st => { st.weekly.push({ day: Number(day.value) as Weekday, text: text.value.trim() }); st.weekly.sort((a, b) => a.day - b.day); });
+    } }, '추가');
+    return section('매주 안내 (첫 화면 선생님 한마디 아래에)',
+      h('p', { className: 'hint' }, '그날에는 "오늘:", 전날 낮 12시부터는 "내일:"로 나와요.'),
+      ...s.weekly.map((w, i) => h('div', { className: 'row' }, `${DAYS[w.day - 1][1]}요일 · ${w.text}`,
+        h('button', { className: 'btn quiet', dataset: { action: 'remove-weekly' }, onclick: () => save(st => { st.weekly.splice(i, 1); }) }, '지우기'))),
+      h('div', { className: 'row' }, day, text, add));
   };
 
   const brk = (s: Settings) => section('쉬는 시간',
@@ -267,7 +302,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     const s = ctx.store.get();
     const top = page.scrollTop;
     page.replaceChildren(h('h1', {}, iconEl('gear'), '설정'),
-      classroom(s), days(s), messages(s), mascots(s), fonts(s), languages(s), bell(s), timetable(s),
+      classroom(s), days(s), weekly(s), messages(s), mascots(s), fonts(s), languages(s), bell(s), timetable(s),
       list('과목·책 목록', 'subject', s.subjects,
         (st, id) => { st.subjects = st.subjects.filter(x => x.id !== id); for (const [d] of DAYS) st.timetable[d] = st.timetable[d].map(v => (v === id ? null : v)); },
         ko => ({ id: `subj-${Date.now()}`, ko, tr: {} }), st => st.subjects),
