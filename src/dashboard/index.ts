@@ -57,14 +57,15 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
 
   // 다가오는 날: 선생님이 넣은 날 + 나이스 학사일정. 학교 행사는 눌러서 숨길 수 있다
   const renderDays = (): Node | string => {
-    const list = upcoming([...s().events, ...schoolEvents.map(e => ({ ...e, school: true }))], s().hiddenEvents, ymd(deps.now()));
+    const list = upcoming([...s().events, ...schoolEvents.map(e => ({ ...e, school: true }))], s().hiddenEvents, ymd(deps.now()), 2); // 맨 위 줄이 두 줄로 넘치지 않게 2개
     if (!list.length) return '';
     return h('div', { className: 'dash-days' }, ...list.map(e => {
-      const label = `${e.name} ${e.days === 0 ? 'D-DAY' : `D-${e.days}`}`;
-      if (!e.school) return h('span', { className: 'dash-day' }, iconEl('calendar'), label);
+      // 이름이 길면 이름만 … 으로 줄이고 D-숫자는 늘 보이게
+      const label = () => [iconEl('calendar'), h('span', { className: 'dash-day-name', title: e.name }, e.name), ' ', h('b', {}, e.days === 0 ? 'D-DAY' : `D-${e.days}`)];
+      if (!e.school) return h('span', { className: 'dash-day' }, ...label());
       return h('button', { className: 'dash-day', title: '눌러서 첫 화면에서 숨기기',
         onclick: () => { if (confirm(`"${e.name}"을(를) 첫 화면에서 숨길까요?`)) ctx.store.update(st => { st.hiddenEvents.push(e.name); }); } },
-        iconEl('calendar'), label);
+        ...label());
     }));
   };
 
