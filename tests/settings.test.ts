@@ -108,8 +108,8 @@ test('school search: pick a result to save school and weather location', async (
 });
 
 test('mascot picker saves a fixed character', () => {
-  $('button[data-mascot="frog"]').click();
-  expect(ctx.store.get().mascot).toBe('frog');
+  $('button[data-mascot="usamaru"]').click();
+  expect(ctx.store.get().mascot).toBe('usamaru');
   $('button[data-mascot="daily"]').click();
   expect(ctx.store.get().mascot).toBe('daily');
 });

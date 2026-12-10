@@ -58,9 +58,9 @@ test('city and weather helpers', () => {
 });
 
 test('mascot of the day rotates, fixed choice sticks', () => {
-  const ids = new Set([0, 1, 2, 3, 4, 5].map(d => mascotFor('daily', at('10:00', 1 + d))));
+  const ids = new Set(MASCOTS.map((_, d) => mascotFor('daily', at('10:00', 1 + d))));
   expect(ids.size).toBe(MASCOTS.length);
-  expect(mascotFor('panda', at('10:00'))).toBe('panda');
+  expect(mascotFor('mofusand', at('10:00'))).toBe('mofusand');
 });
 
 test('dashboard without school asks to pick one and makes no requests', () => {

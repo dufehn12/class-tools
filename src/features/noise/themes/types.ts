@@ -8,7 +8,7 @@ export interface NoiseTheme { id: string; title: Translatable; create(host: HTML
 export function svgTheme(id: string, title: Translatable, svg: (o: ThemeOpts) => string): NoiseTheme {
   return {
     id, title,
-    create(host, opts = { mascot: 'chick' }) {
+    create(host, opts = { mascot: 'nagano' }) {
       const wrap = document.createElement('div');
       wrap.className = `theme theme-${id}`;
       wrap.dataset.stage = '0';
