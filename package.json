@@ -10,7 +10,8 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "set-password": "node scripts/set-password.mjs"
   },
   "keywords": [],
   "author": "",
