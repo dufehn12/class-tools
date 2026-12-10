@@ -5,7 +5,7 @@ import { LANGUAGES } from '../../i18n/languages';
 import { findNextPeriod, subjectIdFor, manualEnd } from './schedule';
 import type { BreakPlan } from './types';
 import { iconEl } from '../../ui/icons';
-import { pageOf, parsePage } from '../../data/subjects';
+import { hasPage, pageOf, parsePage } from '../../data/subjects';
 import './break.css';
 
 export function openStartDialog(ctx: AppContext, now: () => Date = () => new Date()): Promise<BreakPlan | null> {
@@ -48,7 +48,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
           showAll ? '시간표 과목만' : '모든 과목 보기')] : []));
 
       // 입력 중에는 다시 그리지 않는다 (아래 직접 입력 분과 같은 까닭)
-      const pageInput = subjectId === null ? '' : h('label', { className: 'chip page' }, h('input', { type: 'number', min: '1', max: '999', placeholder: '__',
+      const pageInput = !hasPage(st.subjects.find(x => x.id === subjectId)) ? '' : h('label', { className: 'chip page' }, h('input', { type: 'number', min: '1', max: '999', placeholder: '__',
         dataset: { field: 'page' }, value: page === null ? '' : String(page),
         oninput: e => { page = parsePage((e.target as HTMLInputElement).value); } }), '쪽부터');
 

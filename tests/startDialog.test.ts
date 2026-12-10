@@ -102,3 +102,10 @@ test('empty page clears it; no page field when no book', async () => {
   await p;
   expect(ctx.store.get().subjects.find(x => x.id === 'math')!.page).toBeUndefined();
 });
+
+test('통합교과는 쪽수 칸이 없다 (놀이·체육·안전 내용이 따로 돌아서)', async () => {
+  ctx.store.update(s => { s.timetable[2][2] = 'nature'; s.subjects.find(x => x.id === 'nature')!.page = 30; });
+  openStartDialog(ctx, () => at('10:33'));
+  expect($('[data-subject="nature"]').classList).toContain('selected');
+  expect($('[data-field="page"]')).toBeNull();
+});

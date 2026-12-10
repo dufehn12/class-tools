@@ -6,7 +6,7 @@ import { iconEl, weatherIcon, dustFace } from '../ui/icons';
 import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
 import { dayState, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
-import { pageOf, parsePage } from '../data/subjects';
+import { hasPage, pageOf, parsePage } from '../data/subjects';
 import { backupState, resumeBackup, BACKUP_EVENT } from '../core/backup';
 import './dashboard.css';
 
@@ -131,7 +131,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     const st = dayState(d, s());
     const bookId = st.kind === 'class' ? st.slot.subjectId : st.kind === 'break' || st.kind === 'lunch' || st.kind === 'before' ? st.next.subjectId : null;
     const book = subjectOf(bookId);
-    const pageBtn = book && !book.noBook ? pageButton(book.id, book.ko, pageOf(book)) : null;
+    const pageBtn = hasPage(book) ? pageButton(book.id, book.ko, pageOf(book)) : null;
     const big = h('div', { className: 'dash-now-big', dataset: { len: c.big.length <= 3 ? 's' : c.big.length <= 5 ? 'm' : 'l' } }, c.big);
     const kids: Node[] = [h('div', { className: 'dash-now-label' }, c.label), st.kind === 'class' && pageBtn ? h('div', { className: 'dash-now-bigrow' }, big, pageBtn) : big];
     if (c.tr) kids.push(h('div', { className: 'dash-now-tr', lang: ctx.langs()[0] ?? 'en' }, c.tr));

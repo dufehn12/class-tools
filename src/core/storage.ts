@@ -31,6 +31,7 @@ export function defaultSettings(): Settings {
     message: { text: '', date: '', defaults: DEFAULT_MESSAGES },
     mascot: 'daily',
     subjectsRev: SUBJECTS_REV,
+    lessonsDone: '',
   });
 }
 

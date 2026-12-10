@@ -1,6 +1,6 @@
 export type LangCode = string;
 export interface Translatable { ko: string; tr: Record<LangCode, string> }
-export interface Subject extends Translatable { id: string; noBook?: boolean; page?: number } // noBook: 창체처럼 책 꺼낼 게 없는 시간, page: 마지막으로 적은 쪽
+export interface Subject extends Translatable { id: string; noBook?: boolean; page?: number; lesson?: number } // noBook: 창체처럼 책 꺼낼 게 없는 시간, page: 마지막으로 적은 쪽, lesson: 지도서 표에서 지금 차시 (0부터)
 export interface Phrase extends Translatable { id: string; icon: string; custom?: boolean }
 export interface Period { label: string; start: string; end: string } // "HH:MM"
 export type Weekday = 1 | 2 | 3 | 4 | 5;
@@ -26,4 +26,5 @@ export interface Settings {
   message: { text: string; date: string; defaults: string[] }; // text는 date(YYYY-MM-DD) 하루만
   mascot: string; // daily 또는 캐릭터 id
   subjectsRev: number; // 기본 과목 목록을 어느 판까지 받았는지
+  lessonsDone: string; // 차시를 넘긴 마지막 교시 "YYYY-MM-DD#교시순서" (같은 교시를 두 번 세지 않게)
 }
