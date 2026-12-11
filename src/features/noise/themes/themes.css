@@ -1,24 +1,44 @@
-@property --amp { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
-
-.theme { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
-  transition: --amp 2.5s ease, background-color 2.5s; background: var(--sky); }
-.theme .scene { width: 100%; height: 100%; overflow: visible; }
+.theme { --tu: min(1vw, 1.7778vh); position: absolute; inset: 0; overflow: hidden; background: var(--sky); }
+.theme .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* data-show="0 1": 그 단계에서만 보임. 조용해질 때 천천히 바뀌도록 전환을 길게 둔다 */
 .theme [data-show] { opacity: 0; transition: opacity 0.8s; }
 .theme[data-stage="0"] [data-show~="0"], .theme[data-stage="1"] [data-show~="1"],
 .theme[data-stage="2"] [data-show~="2"], .theme[data-stage="3"] [data-show~="3"] { opacity: 1; }
-.theme[data-stage="1"] { --amp: 1.5deg; background: #fdf0d2; }
-.theme[data-stage="2"] { --amp: 4deg; background: #ffe2cc; transition-duration: 1s; }
-.theme[data-stage="3"] { --amp: 8deg; background: var(--pink); transition-duration: 0.6s; }
+.theme[data-stage="0"] [data-show] { transition-duration: 2.5s; }
 
-@keyframes ct-wobble { 0%, 100% { transform: rotate(calc(var(--amp) * -1)); } 50% { transform: rotate(var(--amp)); } }
-@keyframes ct-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.975); } }
-@keyframes ct-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+/* 아래 가운데 안내 글: 단계마다 한 줄 */
+.theme-caption { position: absolute; left: 50%; bottom: calc(var(--tu) * 3.4); translate: -50% 0; margin: 0; white-space: nowrap;
+  padding: 0.3em 1.1em 0.36em; border-radius: 999px; background: var(--paper); color: var(--ink);
+  font-size: calc(var(--tu) * 3.3); font-weight: 800; line-height: 1.25; word-break: keep-all; }
+.theme-caption::before { content: ""; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: inherit;
+  filter: url(#ct-wobble-sm); pointer-events: none; }
+.theme[data-stage="3"] .theme-caption[data-show="3"] { background: var(--pink); color: var(--pink-ink); }
+.theme-fireflies .theme-caption { background: #fff6cf; }
+.theme-fireflies .theme-caption::before { border-color: #1c2747; }
 
-/* 숨 쉬듯 천천히, 시끄러우면 흔들흔들 */
-.theme .nap-buddy, .theme .buddy { transform-box: fill-box; transform-origin: 50% 100%; }
-.theme[data-stage="0"] .nap-buddy, .theme[data-stage="0"] .buddy { animation: ct-breathe 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
-.theme:not([data-stage="0"]) .nap-buddy, .theme:not([data-stage="0"]) .buddy { animation: ct-wobble 0.5s ease-in-out infinite; animation-delay: var(--d, 0s); }
-.theme [data-show="0 1"] text, .theme [data-show="0"] text { animation: ct-float 3s ease-in-out infinite; }
+/* 거울 호수: 시끄러우면 구름이 해를 가리고 물고기가 숨는다 */
+.theme-lake .lake-fish { transition: opacity 2.5s; }
+.theme-lake[data-stage="2"] .lake-fish, .theme-lake[data-stage="3"] .lake-fish { opacity: 0; transition-duration: 0.6s; }
 
-@media (prefers-reduced-motion: reduce) { .theme * { animation-duration: 6s !important; } }
+/* 조용히 피는 꽃: 시끄러우면 구름, 아주 시끄러우면 비. 나비는 조용할 때만 */
+.theme-flower .fl-rays { transform-box: fill-box; transform-origin: center; animation: fl-spin 40s linear infinite; }
+.theme-flower .fl-cloud { transition: transform 3s cubic-bezier(.2, .8, .2, 1); transform: translateX(560px); }
+.theme-flower[data-stage="2"] .fl-cloud, .theme-flower[data-stage="3"] .fl-cloud { transform: translateX(0); transition-duration: 1.4s; }
+.theme-flower .fl-rain { opacity: 0; transition: opacity 1.5s; }
+.theme-flower[data-stage="3"] .fl-rain { opacity: 1; animation: fl-rain 0.7s linear infinite; transition-duration: 0.5s; }
+.theme-flower .fl-seed, .theme-flower .fl-fly { transition: opacity 1.5s; }
+.theme-flower[data-stage="2"] .fl-fly, .theme-flower[data-stage="3"] .fl-fly { opacity: 0; }
+@keyframes fl-spin { to { rotate: 360deg; } }
+@keyframes fl-rain { from { translate: 0 -120px; } to { translate: -40px 220px; } }
+
+/* 책 읽는 아이: 책장이 넘어간다 */
+.theme-reader .rd-page { transform-box: view-box; transform-origin: 800px 0; }
+.theme-reader .rd-page.flip { animation: rd-flip 1.3s cubic-bezier(.45, .05, .35, 1); }
+@keyframes rd-flip { 0% { transform: scaleX(1); } 60% { transform: scaleX(-1); opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-flower .fl-rays, .theme-flower[data-stage="3"] .fl-rain, .theme-reader .rd-page.flip { animation: none; }
+}
+.theme-reader .rd-dream { opacity: 0; scale: 0.9; transform-box: fill-box; transform-origin: 50% 100%;
+  transition: opacity 0.5s, scale 0.5s; }
+.theme-reader .rd-dream.on { opacity: 1; scale: 1; transition: opacity 1.2s, scale 1.2s cubic-bezier(.2, .8, .2, 1); }

@@ -9,7 +9,7 @@ beforeEach(() => localStorage.clear());
 test('returns defaults when empty', () => {
   const s = loadSettings();
   expect(s.languages).toEqual(['ru', 'vi']);
-  expect(s.noise).toEqual({ theme: 'nap', thresholdDb: -35, showNumber: true });
+  expect(s.noise).toEqual({ theme: 'reader', thresholdDb: -35, showNumber: true });
   expect(s.break.chime).toBe(false);
   expect(s.timetable[1]).toHaveLength(6);
 });

@@ -19,7 +19,7 @@ export function defaultSettings(): Settings {
     subjects: DEFAULT_SUBJECTS,
     phrases: DEFAULT_PHRASES,
     lastExtras: [],
-    noise: { theme: 'nap', thresholdDb: -35, showNumber: true },
+    noise: { theme: 'reader', thresholdDb: -35, showNumber: true },
     break: { chime: false },
     font: DEFAULT_FONT,
     classroom: { name: '우리 반', grade: 0 },

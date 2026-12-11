@@ -5,7 +5,6 @@ import { startMic as realStartMic, MicError, type MicErrorKind, type MicHandle }
 import { Smoother, NOISE_SMOOTHING, stageFor, displayNumber } from './meter';
 import { themeById } from './themes';
 import { icon } from '../../ui/icons';
-import { mascotFor } from '../../ui/mascots';
 import './themes/themes.css';
 import './noise.css';
 
@@ -23,7 +22,7 @@ export function mountNoise(el: HTMLElement, ctx: AppContext, deps = { startMic: 
 
   const root = document.createElement('div');
   root.className = 'noise';
-  const theme = themeById(ctx.store.get().noise.theme).create(root, { mascot: mascotFor(ctx.store.get().mascot, new Date()) });
+  const theme = themeById(ctx.store.get().noise.theme).create(root);
 
   const corner = document.createElement('div');
   corner.className = 'noise-corner';
