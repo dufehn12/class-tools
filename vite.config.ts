@@ -20,7 +20,7 @@ export default defineConfig({
       },
       // 글꼴은 미리 받지 않고, 처음 쓸 때 받아 저장해 둔다(오프라인에서도 쓰이게)
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp}'],
         runtimeCaching: [{ urlPattern: ({ request }) => request.destination === 'font', handler: 'CacheFirst',
           options: { cacheName: 'fonts', expiration: { maxEntries: 30 } } }],
       },
