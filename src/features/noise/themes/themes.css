@@ -300,18 +300,33 @@
 }
 .theme-flower .fl-drop {
   position: absolute;
-  top: -12%;
-  width: 3px;
-  height: 9%;
+  top: -15%;
+  width: max(4px, calc(var(--tu) * 0.28));
+  height: 12%;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(215, 234, 250, 0), rgba(210, 230, 246, 0.86));
+  background: linear-gradient(
+    180deg,
+    rgba(56, 86, 118, 0) 0%,
+    rgba(56, 86, 118, 0.52) 38%,
+    rgba(42, 68, 98, 0.82) 100%
+  );
   transform: rotate(12deg);
   animation: fl-rain-fall var(--dur, 1.05s) linear infinite;
   animation-delay: var(--delay, 0s);
 }
+.theme-flower .fl-drop-bold {
+  width: max(5px, calc(var(--tu) * 0.36));
+  height: 14.5%;
+  background: linear-gradient(
+    180deg,
+    rgba(48, 76, 108, 0) 0%,
+    rgba(48, 76, 108, 0.62) 36%,
+    rgba(34, 58, 86, 0.9) 100%
+  );
+}
 @keyframes fl-rain-fall {
   from { transform: translate3d(0, 0, 0) rotate(12deg); }
-  to { transform: translate3d(-8vw, 118vh, 0) rotate(12deg); }
+  to { transform: translate3d(-10vw, 122vh, 0) rotate(12deg); }
 }
 
 .theme-flower .fl-main-wrap {

@@ -48,11 +48,12 @@ export const flower = liveTheme(
   { ko: '조용히 피는 꽃', tr: { ru: 'Цветок тишины', vi: 'Bông hoa yên lặng' } },
   wrap => {
     const r = seeded(43);
-    const rainDrops = Array.from({ length: 28 }, (_, i) => {
-      const left = ((i + 0.5) / 28) * 108 - 4;
-      const dur = (0.78 + r() * 0.45).toFixed(2);
-      const delay = (-r() * 1.2).toFixed(2);
-      return `<span class="fl-drop" style="left:${left.toFixed(1)}%;--dur:${dur}s;--delay:${delay}s"></span>`;
+    const rainDrops = Array.from({ length: 38 }, (_, i) => {
+      const left = ((i + 0.5) / 38) * 112 - 4;
+      const dur = (0.82 + r() * 0.46).toFixed(2);
+      const delay = (-r() * 1.3).toFixed(2);
+      const bold = i % 3 === 0 ? ' fl-drop-bold' : '';
+      return `<span class="fl-drop${bold}" style="left:${left.toFixed(1)}%;--dur:${dur}s;--delay:${delay}s"></span>`;
     }).join('');
 
     const stageImgsHtml = STAGE_SPRITES.map(
