@@ -9,8 +9,8 @@ const RISE_MS = 2200;
 const RETURN_MS = 1100;
 
 // 책 위치(16:9 스테이지 기준 % 좌표)
-const BOOK_X = 59.0;
-const BOOK_Y = 70.0;
+const BOOK_X = 53.5;
+const BOOK_Y = 61.0;
 
 // 빛줄기 안쪽 호 모양 고정 자리(가로 6~94%, 세로 8~92% 안전 영역 내)
 const STORY_SLOTS: { file: string; x: number; y: number }[] = [

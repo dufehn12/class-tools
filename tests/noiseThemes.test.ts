@@ -3,6 +3,7 @@ import { grow, growth } from '../src/features/noise/themes/flower';
 import { fireflyTarget, MAX } from '../src/features/noise/themes/fireflies';
 import { liveTheme, STAGE_HOLD_MS } from '../src/features/noise/themes/types';
 import type { Stage } from '../src/core/types';
+import { themeById } from '../src/features/noise/themes';
 
 test('flower grows only when quiet and never shrinks', () => {
   expect(grow(10, 1000, 0)).toBe(11);
@@ -62,4 +63,12 @@ test('liveTheme applies first setStage immediately and holds subsequent changes 
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('dragon theme is registered and shows one picture per stage', () => {
+  const t = themeById('dragon');
+  expect(t.id).toBe('dragon');
+  const host = document.createElement('div');
+  t.create(host);
+  expect([...host.querySelectorAll('img[data-show]')].map(i => i.getAttribute('data-show'))).toEqual(['1', '2', '3']);
 });

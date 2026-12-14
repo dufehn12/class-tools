@@ -35,12 +35,12 @@ const WILDS: { x: number; y: number; w: number; file: string; flip: number }[] =
 
 // 본꽃 성장 단계 스프라이트(0 씨앗, 1 싹, 2 잎, 3 봉오리, 4 활짝, 5 빗속 오므림)
 const STAGE_SPRITES = [
-  { file: 'flower-stage-0.webp', w: 22 },
-  { file: 'flower-stage-1.webp', w: 34 },
-  { file: 'flower-stage-2.webp', w: 66 },
-  { file: 'flower-stage-3.webp', w: 84 },
-  { file: 'flower-stage-4.webp', w: 100 },
-  { file: 'flower-stage-closed.webp', w: 100 },
+  { file: 'flower-stage-0.webp', w: 23 },
+  { file: 'flower-stage-1.webp', w: 36 },
+  { file: 'flower-stage-2.webp', w: 49 },
+  { file: 'flower-stage-3.webp', w: 52 },
+  { file: 'flower-stage-4.webp', w: 75 },
+  { file: 'flower-stage-closed.webp', w: 67 },
 ];
 
 export const flower = liveTheme(
