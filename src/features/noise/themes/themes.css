@@ -384,12 +384,55 @@
   opacity: 0 !important;
 }
 
+/* 잠자는 용 부품 층: 바깥(.dr-part)은 단계별 자세, 안쪽(img)은 반복 움직임. 움직임 수치는 이 표 한 곳에 모은다 */
+.theme-dragon .dr-rig { position: absolute; inset: 0; }
+.theme-dragon:not(.dr-on) .dr-rig,
+.theme-dragon.dr-on .dr-old1 { display: none; }
+.theme-dragon .dr-part {
+  position: absolute;
+  transform-origin: var(--ox) var(--oy);
+  transform: rotate(var(--rot, 0deg));
+  transition: transform var(--stage-t) ease;
+}
+.theme-dragon .dr-part img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+  transform-origin: var(--ox) var(--oy);
+  animation: var(--loop, none) var(--loop-t, 4s) ease-in-out infinite;
+}
+/* 자세: 0 쿨쿨 / 1 뒤척임(고개 -10°, 날개 살짝 듦, 꼬리 살짝 휨). 2·3단계는 옛 그림이 위를 덮으므로 1단계 자세를 유지(덮이는 동안 튀지 않게) */
+.theme-dragon:not([data-stage="0"]) .dr-head { --rot: -10deg; }
+.theme-dragon:not([data-stage="0"]) .dr-wing { --rot: -7deg; }
+.theme-dragon:not([data-stage="0"]) .dr-tail { --rot: 3deg; }
+/* 2·3단계엔 부품 층이 가려지므로 반복 움직임을 멈춘다 */
+.theme-dragon[data-stage="2"] .dr-part img,
+.theme-dragon[data-stage="3"] .dr-part img { animation-play-state: paused; }
+/* 반복: 숨쉬기(몸통·머리), 꼬리 흔들, 날개 떨림. 3회/초 넘지 않게 천천히 */
+.theme-dragon .dr-body img { --loop: dr-breathe; --loop-t: 4.2s; }
+.theme-dragon .dr-head img { --loop: dr-bob; --loop-t: 4.2s; }
+.theme-dragon .dr-tail img { --loop: dr-sway; --loop-t: 6s; }
+.theme-dragon[data-stage="1"] .dr-body img,
+.theme-dragon[data-stage="1"] .dr-head img { --loop-t: 2.6s; }
+.theme-dragon[data-stage="1"] .dr-wing img { --loop: dr-flutter; --loop-t: 1.6s; }
+.theme-dragon.dr-paused .dr-part img { animation-play-state: paused; }
+.theme-dragon.dr-on:not(.dr-paused)[data-stage="0"] .dr-part img,
+.theme-dragon.dr-on:not(.dr-paused)[data-stage="1"] .dr-part img { will-change: transform; }
+@keyframes dr-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012, 1.02); } }
+@keyframes dr-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(0.8%); } }
+@keyframes dr-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+@keyframes dr-flutter { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.5deg); } }
+
 /* 모션 줄이기 설정 존중 */
 @media (prefers-reduced-motion: reduce) {
   .theme-reader .rd-page-turn.flip,
-  .theme-flower .fl-drop {
+  .theme-flower .fl-drop,
+  .theme-dragon .dr-part img {
     animation: none;
   }
+  .theme-dragon .dr-part { transition-duration: 0.01ms !important; }
   .theme,
   .theme [data-show],
   .theme-dim,

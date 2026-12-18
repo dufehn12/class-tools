@@ -72,3 +72,53 @@ test('dragon theme is registered and shows one picture per stage', () => {
   t.create(host);
   expect([...host.querySelectorAll('img[data-show]')].map(i => i.getAttribute('data-show'))).toEqual(['1', '2', '3']);
 });
+
+// 부품 층: 그림 5장이 모두 불러와져야 켜지고, 하나라도 실패하면 옛 그림 방식 그대로
+const fakeImage = (ok: (src: string) => boolean) =>
+  class {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    set src(s: string) { queueMicrotask(() => (ok(s) ? this.onload : this.onerror)?.()); }
+  };
+
+test('dragon parts layer turns on only after every picture loads', async () => {
+  vi.stubGlobal('Image', fakeImage(() => true));
+  try {
+    const host = document.createElement('div');
+    const inst = themeById('dragon').create(host);
+    const wrap = host.querySelector('.theme')!;
+    expect(wrap.classList.contains('dr-on')).toBe(false);
+    expect(host.querySelectorAll('.dr-part').length).toBe(4);
+    await new Promise(r => setTimeout(r, 0));
+    expect(wrap.classList.contains('dr-on')).toBe(true);
+    expect(host.querySelector('.theme-caption-text[data-show="1"]')!.textContent).toBe('어? 용이 뒤척여요');
+    inst.destroy();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test('dragon keeps the old pictures when a part fails to load', async () => {
+  vi.stubGlobal('Image', fakeImage(src => !src.includes('dragon-tail')));
+  try {
+    const host = document.createElement('div');
+    const inst = themeById('dragon').create(host);
+    await new Promise(r => setTimeout(r, 0));
+    expect(host.querySelector('.theme')!.classList.contains('dr-on')).toBe(false);
+    expect(host.querySelector('.theme-caption-text[data-show="1"]')!.textContent).toBe('어? 용이 한쪽 눈을 떴어요');
+    inst.destroy();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test('dragon pauses its loops while the tab is hidden', () => {
+  const host = document.createElement('div');
+  const inst = themeById('dragon').create(host);
+  const wrap = host.querySelector('.theme')!;
+  const desc = Object.getOwnPropertyDescriptor(document, 'hidden');
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(wrap.classList.contains('dr-paused')).toBe(true);
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(wrap.classList.contains('dr-paused')).toBe(false);
+  inst.destroy();
+  if (desc) Object.defineProperty(document, 'hidden', desc); else delete (document as unknown as Record<string, unknown>).hidden;
+});
