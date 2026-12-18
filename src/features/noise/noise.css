@@ -3,6 +3,8 @@
 .noise-number { font-size: 14px; color: var(--ink-soft); opacity: 0.6; }
 .noise-corner input { opacity: 0; transition: opacity 0.3s; width: 160px; }
 .noise-corner:hover input, .noise-corner input:focus-visible { opacity: 1; }
+.noise-calib { opacity: 0; transition: opacity 0.3s; font-size: 14px; padding: 4px 10px; }
+.noise-corner:hover .noise-calib, .noise-calib:focus-visible { opacity: 1; }
 .noise-msg { position: absolute; inset: 0; z-index: 6; background: #f3f8fcf2; display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; padding: 20px; }
 .noise-msg[hidden] { display: none; }

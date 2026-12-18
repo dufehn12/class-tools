@@ -204,6 +204,8 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     h('label', { className: 'row' }, '시끄러움 기준 (왼쪽일수록 예민함) ',
       h('input', { type: 'range', min: '-60', max: '-10', step: '1', value: String(s.noise.thresholdDb),
         onchange: e => save(st => { st.noise.thresholdDb = Number((e.target as HTMLInputElement).value); }) })),
+    h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.noise.bandFilter,
+      onchange: e => save(st => { st.noise.bandFilter = (e.target as HTMLInputElement).checked; }) }), '말소리 소리만 재기 (에어컨·복도 잡음을 덜 듣습니다. 소음 화면을 다시 열면 적용)'),
     h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.noise.showNumber,
       onchange: e => save(st => { st.noise.showNumber = (e.target as HTMLInputElement).checked; }) }), '구석에 소음 숫자 작게 보이기'));
 

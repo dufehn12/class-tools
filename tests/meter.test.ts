@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { rmsToDbfs, Smoother, NOISE_SMOOTHING, stageFor, displayNumber } from '../src/features/noise/meter';
+import { rmsToDbfs, Smoother, NOISE_SMOOTHING, stageFor, displayNumber, calibrateThreshold } from '../src/features/noise/meter';
 
 test('rmsToDbfs', () => {
   expect(rmsToDbfs(new Float32Array(128))).toBe(-100);
@@ -27,4 +27,22 @@ test('stageFor boundaries', () => {
 });
 test('displayNumber clamps', () => {
   expect(displayNumber(-100)).toBe(0); expect(displayNumber(-35)).toBe(65); expect(displayNumber(50)).toBe(120);
+});
+
+const quiet = (db: number, n = 50) => Array.from({ length: n }, () => db);
+test('calibrateThreshold: threshold sits 20 dB above the quiet floor', () => {
+  expect(calibrateThreshold(quiet(-55))).toEqual({ ok: true, thresholdDb: -35 });
+});
+test('calibrateThreshold: a few coughs do not move the floor', () => {
+  const samples = [...quiet(-55, 45), -20, -20, -20, -20, -20];
+  expect(calibrateThreshold(samples)).toEqual({ ok: true, thresholdDb: -35 });
+});
+test('calibrateThreshold: stays inside the slider range', () => {
+  expect(calibrateThreshold(quiet(-80))).toEqual({ ok: true, thresholdDb: -60 });
+  expect(calibrateThreshold(quiet(-35))).toEqual({ ok: true, thresholdDb: -15 });
+});
+test('calibrateThreshold: no signal, already loud, or too few samples fail with a reason', () => {
+  expect(calibrateThreshold(quiet(-100))).toEqual({ ok: false, reason: 'silent' });
+  expect(calibrateThreshold(quiet(-20))).toEqual({ ok: false, reason: 'loud' });
+  expect(calibrateThreshold(quiet(-55, 5))).toEqual({ ok: false, reason: 'few' });
 });

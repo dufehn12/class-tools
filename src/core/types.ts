@@ -14,7 +14,7 @@ export interface Settings {
   subjects: Subject[];
   phrases: Phrase[];
   lastExtras: string[];
-  noise: { theme: string; thresholdDb: number; showNumber: boolean };
+  noise: { theme: string; thresholdDb: number; showNumber: boolean; bandFilter: boolean };
   break: { chime: boolean };
   font: string; // src/data/fonts.ts의 id
   classroom: { name: string; grade: number }; // 대시보드 맨 위 (예: 2학년 3반), grade 0 = 안 고름
