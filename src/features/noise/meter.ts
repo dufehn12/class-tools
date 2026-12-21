@@ -29,17 +29,32 @@ export function stageFor(db: number, thresholdDb: number): Stage {
 
 export const displayNumber = (dbfs: number) => Math.min(120, Math.max(0, Math.round(dbfs + 100)));
 
-// '조용 5초 맞추기': 조용할 때의 소리(가운뎃값이라 기침 몇 번은 무시)보다 20dB 위를 "시끄러움" 기준으로 삼는다.
+// '교실 소리 맞추기': 조용할 때의 소리(가운뎃값이라 기침 몇 번은 무시)를 잰다.
+// 평소 목소리도 쟀고 충분히 크면 둘의 가운데를, 아니면 조용할 때보다 20dB 위를 "시끄러움" 기준으로 삼는다.
 export const CALIB_MARGIN_DB = 20;
+export const VOICE_MIN_GAP_DB = 10; // 평소 목소리가 이만큼도 안 크면 말을 안 한 것으로 본다
 export const THRESHOLD_RANGE = { min: -60, max: -10 }; // 설정 슬라이더 범위와 같다
 export type Calibration = { ok: true; thresholdDb: number } | { ok: false; reason: 'silent' | 'loud' | 'few' };
 
-export function calibrateThreshold(samples: number[]): Calibration {
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+export function calibrateThreshold(samples: number[], voice: number[] = []): Calibration {
   if (samples.length < 20) return { ok: false, reason: 'few' };
-  const sorted = [...samples].sort((a, b) => a - b);
-  const floor = sorted[Math.floor(sorted.length / 2)];
+  const floor = median(samples);
   if (floor <= -90) return { ok: false, reason: 'silent' }; // 마이크가 꺼졌거나 소리가 안 들어옴
   if (floor >= -25) return { ok: false, reason: 'loud' };   // 이미 시끄러운 때 눌렀음
-  const thresholdDb = Math.min(THRESHOLD_RANGE.max, Math.max(THRESHOLD_RANGE.min, Math.round(floor + CALIB_MARGIN_DB)));
+  const v = voice.length >= 20 ? median(voice) : -Infinity;
+  const raw = v - floor >= VOICE_MIN_GAP_DB ? (floor + v) / 2 : floor + CALIB_MARGIN_DB;
+  const thresholdDb = Math.min(THRESHOLD_RANGE.max, Math.max(THRESHOLD_RANGE.min, Math.round(raw)));
   return { ok: true, thresholdDb };
 }
+
+// 목소리 단계: 활동에 맞게 고르면 0단계 기준에 이만큼 더한 곳이 "시끄러움" 기준이 된다
+export const VOICE_LEVELS = [
+  { name: '조용히', offsetDb: 0 },
+  { name: '속삭임', offsetDb: 6 },
+  { name: '모둠 이야기', offsetDb: 12 },
+  { name: '발표', offsetDb: 18 },
+] as const;
+export const clampLevel = (n: number) => (n >= 0 && n <= 3 ? Math.round(n) : 0);
+export const levelThreshold = (baseDb: number, level: number) => baseDb + VOICE_LEVELS[clampLevel(level)].offsetDb;

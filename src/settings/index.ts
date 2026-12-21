@@ -201,13 +201,25 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   const noise = (s: Settings) => section('소음 화면',
     h('label', { className: 'row' }, '테마 ', h('select', { onchange: e => save(st => { st.noise.theme = (e.target as HTMLSelectElement).value; }) },
       ...THEMES.map(t => h('option', { value: t.id, selected: s.noise.theme === t.id }, t.title.ko)))),
-    h('label', { className: 'row' }, '시끄러움 기준 (왼쪽일수록 예민함) ',
-      h('input', { type: 'range', min: '-60', max: '-10', step: '1', value: String(s.noise.thresholdDb),
-        onchange: e => save(st => { st.noise.thresholdDb = Number((e.target as HTMLInputElement).value); }) })),
+    h('label', { className: 'row' }, '소리 민감도 둔하게 ',
+      // 오른쪽일수록 민감하게: 값은 기준(dB)의 부호를 뒤집은 것
+      h('input', { type: 'range', min: '10', max: '60', step: '1', value: String(-s.noise.thresholdDb),
+        onchange: e => save(st => { st.noise.thresholdDb = -Number((e.target as HTMLInputElement).value); }) }), ' 민감하게'),
+    h('p', { className: 'hint' }, '막대가 너무 쉽게 차면 왼쪽, 잘 오르지 않으면 오른쪽으로. 소음 화면의 「교실 소리 맞추기」로 자동으로 맞출 수도 있어요. 화면의 0~3 목소리 단계(조용히·속삭임·모둠 이야기·발표)를 고르면 기준이 함께 올라가요.'),
     h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.noise.bandFilter,
       onchange: e => save(st => { st.noise.bandFilter = (e.target as HTMLInputElement).checked; }) }), '말소리 소리만 재기 (에어컨·복도 잡음을 덜 듣습니다. 소음 화면을 다시 열면 적용)'),
     h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.noise.showNumber,
-      onchange: e => save(st => { st.noise.showNumber = (e.target as HTMLInputElement).checked; }) }), '구석에 소음 숫자 작게 보이기'));
+      onchange: e => save(st => { st.noise.showNumber = (e.target as HTMLInputElement).checked; }) }), '구석에 소리 막대 보이기 (0~100은 우리 교실에 맞춘 소리 크기예요. 데시벨 값은 아니에요)'),
+    h('label', { className: 'row' }, '오늘의 목표: 조용히 ',
+      h('input', { type: 'number', min: '0', max: '300', step: '1', value: String(s.noise.goalMin), className: 'num-input',
+        onchange: e => save(st => { st.noise.goalMin = Math.min(300, Math.max(0, Math.round(Number((e.target as HTMLInputElement).value)) || 0)); }) }),
+      '분 (0이면 끔. 하루 동안 조용했던 시간을 모아요. 시끄러워도 모은 시간은 줄지 않아요)'),
+    h('label', { className: 'row' }, '시끄러울 때 장면 ', h('select', { onchange: e => save(st => { st.noise.loud = (e.target as HTMLSelectElement).value as Settings['noise']['loud']; }) },
+      ...([['full', '끝까지 반응 (3단계까지)'], ['gentle', '부드럽게 (2단계까지만)'], ['still', '그대로 두기 (시간만 멈춤)']] as const)
+        .map(([v, label]) => h('option', { value: v, selected: s.noise.loud === v }, label)))),
+    h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: s.noise.alertBorder,
+      onchange: e => save(st => { st.noise.alertBorder = (e.target as HTMLInputElement).checked; }) }), '시끄러울 때 화면 가장자리를 빨갛게 (깜빡이지 않아요)'),
+    h('p', { className: 'hint' }, '벌을 주는 도구가 아니에요. 학생 평가나 벌점에 쓰지 말아 주세요. 마이크 소리는 크기만 재고 녹음·저장·전송하지 않아요.'));
 
   // 다가오는 날: 선생님이 넣는 날 + 숨긴 학교 행사
   const days = (s: Settings) => {

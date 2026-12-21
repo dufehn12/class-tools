@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { rmsToDbfs, Smoother, NOISE_SMOOTHING, stageFor, displayNumber, calibrateThreshold } from '../src/features/noise/meter';
+import { rmsToDbfs, Smoother, NOISE_SMOOTHING, stageFor, displayNumber, calibrateThreshold, levelThreshold } from '../src/features/noise/meter';
 
 test('rmsToDbfs', () => {
   expect(rmsToDbfs(new Float32Array(128))).toBe(-100);
@@ -45,4 +45,15 @@ test('calibrateThreshold: no signal, already loud, or too few samples fail with 
   expect(calibrateThreshold(quiet(-100))).toEqual({ ok: false, reason: 'silent' });
   expect(calibrateThreshold(quiet(-20))).toEqual({ ok: false, reason: 'loud' });
   expect(calibrateThreshold(quiet(-55, 5))).toEqual({ ok: false, reason: 'few' });
+});
+
+test('calibrateThreshold: 평소 목소리가 충분히 크면 둘의 가운데, 아니면 바닥 + 20dB', () => {
+  expect(calibrateThreshold(quiet(-55), quiet(-25))).toEqual({ ok: true, thresholdDb: -40 });
+  expect(calibrateThreshold(quiet(-55), quiet(-50))).toEqual({ ok: true, thresholdDb: -35 });
+});
+
+test('levelThreshold: 목소리 단계만큼 기준이 오르고, 이상한 값은 0단계로 본다', () => {
+  expect(levelThreshold(-35, 0)).toBe(-35);
+  expect(levelThreshold(-35, 3)).toBe(-17);
+  expect(levelThreshold(-35, 9)).toBe(-35);
 });

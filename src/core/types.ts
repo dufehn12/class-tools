@@ -14,7 +14,14 @@ export interface Settings {
   subjects: Subject[];
   phrases: Phrase[];
   lastExtras: string[];
-  noise: { theme: string; thresholdDb: number; showNumber: boolean; bandFilter: boolean };
+  noise: {
+    theme: string; thresholdDb: number; showNumber: boolean; bandFilter: boolean;
+    level: number; // 목소리 단계 0 조용히 ~ 3 발표 (thresholdDb는 0단계 기준)
+    goalMin: number; // 오늘의 목표: 조용히 이어 간 분, 0이면 끔
+    loud: 'full' | 'gentle' | 'still'; // 시끄러울 때 장면: 3단계까지 / 2단계까지 / 그대로
+    alertBorder: boolean; // 시끄러울 때 빨간 테두리
+    today: { date: string; quietSec: number; bestSec: number; done: boolean }; // 오늘 조용했던 시간 (YYYY-MM-DD 하루만)
+  };
   break: { chime: boolean };
   font: string; // src/data/fonts.ts의 id
   classroom: { name: string; grade: number }; // 대시보드 맨 위 (예: 2학년 3반), grade 0 = 안 고름

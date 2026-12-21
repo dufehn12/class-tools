@@ -53,9 +53,9 @@ test('mic unplugged mid-lesson shows message', async () => {
   expect(el.textContent).toContain('마이크를 찾을 수 없어요');
 });
 
-const calibButton = (el: HTMLElement) => Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('조용 5초'))!;
+const calibButton = (el: HTMLElement) => Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('교실 소리 맞추기'))!;
 
-test('조용 5초 맞추기: 5초 재서 시끄러움 기준을 바닥 소리 + 20dB로 정한다', async () => {
+test('교실 소리 맞추기: 평소 목소리가 조용할 때와 같으면 바닥 소리 + 20dB로 정한다', async () => {
   vi.useFakeTimers();
   try {
     const ctx = makeCtx(); const el = document.createElement('div');
@@ -64,14 +64,14 @@ test('조용 5초 맞추기: 5초 재서 시끄러움 기준을 바닥 소리 + 
     ctx.store.update(s => { s.noise.thresholdDb = -20; });
     calibButton(el).click();
     expect(el.textContent).toContain('조용히');
-    await vi.advanceTimersByTimeAsync(5200);
+    await vi.advanceTimersByTimeAsync(10300);
     expect(ctx.store.get().noise.thresholdDb).toBe(-35);
     expect(el.textContent).toContain('기준을 맞췄어요');
-    expect((el.querySelector('input[type=range]') as HTMLInputElement).value).toBe('-35');
+    expect((el.querySelector('input[type=range]') as HTMLInputElement).value).toBe('35');
   } finally { vi.useRealTimers(); }
 });
 
-test('조용 5초 맞추기: 소리가 안 들어오면 기준을 바꾸지 않고 안내한다', async () => {
+test('교실 소리 맞추기: 소리가 안 들어오면 기준을 바꾸지 않고 안내한다', async () => {
   vi.useFakeTimers();
   try {
     const ctx = makeCtx(); const el = document.createElement('div');
@@ -84,7 +84,7 @@ test('조용 5초 맞추기: 소리가 안 들어오면 기준을 바꾸지 않�
   } finally { vi.useRealTimers(); }
 });
 
-test('조용 5초 맞추기: 이미 시끄러우면 기준을 바꾸지 않고 다시 하라고 안내한다', async () => {
+test('교실 소리 맞추기: 이미 시끄러우면 기준을 바꾸지 않고 다시 하라고 안내한다', async () => {
   vi.useFakeTimers();
   try {
     const ctx = makeCtx(); const el = document.createElement('div');
@@ -112,4 +112,99 @@ test('측정을 시작할 때 설정의 말소리 필터 값을 마이크에 넘
   const startMic = vi.fn(async (_o?: { bandFilter: boolean }) => ({ readDbfs: () => -60, stop() {} }));
   mountNoise(document.createElement('div'), ctx, { startMic });
   await vi.waitFor(() => expect(startMic).toHaveBeenCalledWith({ bandFilter: false }));
+});
+
+const FAKE: Parameters<typeof vi.useFakeTimers>[0] = { toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] };
+const stageOf = (el: HTMLElement) => el.querySelector('[data-stage]')?.getAttribute('data-stage');
+const press = (key: string, code = '') => document.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }));
+
+test('교실 소리 맞추기: 평소 목소리를 재면 조용할 때와 목소리의 가운데를 기준으로 삼는다', async () => {
+  vi.useFakeTimers();
+  try {
+    const ctx = makeCtx(); const el = document.createElement('div'); let level = -55;
+    mountNoise(el, ctx, { startMic: async () => ({ readDbfs: () => level, stop() {} }) });
+    await vi.advanceTimersByTimeAsync(0);
+    calibButton(el).click();
+    await vi.advanceTimersByTimeAsync(5050);
+    expect(el.textContent).toContain('평소 목소리');
+    level = -25;
+    await vi.advanceTimersByTimeAsync(5200);
+    expect(ctx.store.get().noise.thresholdDb).toBe(-40);
+  } finally { vi.useRealTimers(); }
+});
+
+test('숫자 키 0~3으로 목소리 단계를 바꾸고 표지에 이름이 보인다', async () => {
+  const ctx = makeCtx(); const el = document.createElement('div');
+  const un = mountNoise(el, ctx, { startMic: async () => ({ readDbfs: () => -60, stop() {} }) });
+  expect(el.querySelector('.noise-level')?.textContent).toBe('0조용히');
+  press('2');
+  expect(ctx.store.get().noise.level).toBe(2);
+  expect(el.querySelector('.noise-level')?.textContent).toBe('2모둠 이야기');
+  (el.querySelector('.noise-level') as HTMLButtonElement).click();
+  expect(ctx.store.get().noise.level).toBe(3);
+  un();
+});
+
+test('목소리 단계가 높으면 같은 소리에도 덜 반응한다', async () => {
+  vi.useFakeTimers(FAKE);
+  try {
+    const ctx = makeCtx(); ctx.store.update(s => { s.noise.level = 3; }); // 기준 -35 + 18 = -17
+    const el = document.createElement('div');
+    const un = mountNoise(el, ctx, { startMic: async () => ({ readDbfs: () => -30, stop() {} }) });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(stageOf(el)).toBe('0');
+    un();
+  } finally { vi.useRealTimers(); }
+});
+
+test('마이크 없이 쓰기: 「쉿!」(H 키)을 누르면 3단계로 반응했다가 돌아온다', async () => {
+  vi.useFakeTimers(FAKE);
+  try {
+    const el = document.createElement('div');
+    const un = mountNoise(el, makeCtx(), { startMic: () => Promise.reject(new MicError('denied')) });
+    await vi.advanceTimersByTimeAsync(0);
+    Array.from(el.querySelectorAll('button')).find(b => b.textContent === '마이크 없이 쓰기')!.click();
+    expect(el.querySelector<HTMLElement>('.noise-msg')!.hidden).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    press('ㅗ', 'KeyH'); // 한글 자판이어도 H 자리면 된다
+    await vi.advanceTimersByTimeAsync(500);
+    expect(stageOf(el)).toBe('3');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(stageOf(el)).toBe('0');
+    un();
+  } finally { vi.useRealTimers(); }
+});
+
+test('시끄러울 때 "부드럽게"면 장면은 2단계까지만, 빨간 테두리는 설정대로 켜진다', async () => {
+  vi.useFakeTimers(FAKE);
+  try {
+    const ctx = makeCtx(); ctx.store.update(s => { s.noise.loud = 'gentle'; s.noise.alertBorder = true; });
+    const el = document.createElement('div');
+    const un = mountNoise(el, ctx, { startMic: async () => ({ readDbfs: () => -10, stop() {} }) });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(stageOf(el)).toBe('2');
+    expect(el.querySelector('.noise-alert')?.classList.contains('on')).toBe(true);
+    un();
+  } finally { vi.useRealTimers(); }
+});
+
+test('조용한 시간이 쌓여 목표를 넘으면 축하하고, 시끄러운 동안은 쌓이지 않는다', async () => {
+  vi.useFakeTimers(FAKE);
+  try {
+    const ctx = makeCtx(); ctx.store.update(s => { s.noise.goalMin = 1; });
+    const el = document.createElement('div'); let level = -60;
+    const un = mountNoise(el, ctx, { startMic: async () => ({ readDbfs: () => level, stop() {} }) });
+    await vi.advanceTimersByTimeAsync(30_000);
+    level = -10;
+    await vi.advanceTimersByTimeAsync(20_000); // 시끄러운 20초는 세지 않는다
+    expect(ctx.store.get().noise.today.done).toBe(false);
+    level = -60;
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(el.textContent).toContain('목표 달성!');
+    un();
+    const today = ctx.store.get().noise.today;
+    expect(today.done).toBe(true);
+    expect(today.quietSec).toBeGreaterThan(60);
+    expect(today.quietSec).toBeLessThan(85);
+  } finally { vi.useRealTimers(); }
 });

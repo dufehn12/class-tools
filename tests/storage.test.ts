@@ -9,7 +9,7 @@ beforeEach(() => localStorage.clear());
 test('returns defaults when empty', () => {
   const s = loadSettings();
   expect(s.languages).toEqual(['ru', 'vi']);
-  expect(s.noise).toEqual({ theme: 'reader', thresholdDb: -35, showNumber: true, bandFilter: true });
+  expect(s.noise).toMatchObject({ theme: 'reader', thresholdDb: -35, showNumber: true, bandFilter: true, level: 0, goalMin: 10, loud: 'full', alertBorder: false });
   expect(s.break.chime).toBe(false);
   expect(s.timetable[1]).toHaveLength(6);
 });
@@ -20,7 +20,7 @@ test('returns defaults on corrupt json', () => {
 test('fills missing nested fields', () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, noise: { theme: 'bear' } }));
   const s = loadSettings();
-  expect(s.noise).toEqual({ theme: 'bear', thresholdDb: -35, showNumber: true, bandFilter: true });
+  expect(s.noise).toMatchObject({ theme: 'bear', thresholdDb: -35, showNumber: true, bandFilter: true, goalMin: 10, today: { date: '', quietSec: 0 } });
   expect(s.languages).toEqual(['ru', 'vi']);
 });
 test('export → import roundtrip', () => {
