@@ -1,6 +1,6 @@
 /* 활동 안내: 신호등(왼쪽) | 활동 방식·목소리(가운데) | 할 일(오른쪽) */
-.tool-signal .tool-stage { display: grid; grid-template-columns: 20fr 34fr 41fr; grid-template-rows: 1fr 1fr; gap: calc(var(--u) * 1.4); }
-.sg-lights { grid-row: 1 / 3; background: var(--paper); padding: calc(var(--u) * 1.2); display: grid; grid-template-rows: repeat(3, 1fr); gap: calc(var(--u) * 1); min-height: 0; }
+.tool-signal .tool-stage { display: grid; grid-template-columns: 23fr 34fr 38fr; grid-template-rows: 1fr 1fr; gap: calc(var(--u) * 1.4); }
+.sg-lights { grid-row: 1 / 3; background: var(--paper); padding: calc(var(--u) * 0.9); display: grid; grid-template-rows: repeat(3, 1fr); gap: calc(var(--u) * 1); min-height: 0; }
 .sg-light { border: 0; border-radius: calc(var(--u) * 3); background: var(--ground); color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: calc(var(--u) * 2.4); min-height: 0; min-width: 0; padding: 0; transition: background-color 0.2s; }
 .sg-light:hover { background: var(--butter); }
@@ -8,7 +8,7 @@
 .sg-light.on .icon { font-size: calc(var(--u) * 2.2); }
 .sg-light.on { color: var(--ink); font-size: calc(var(--u) * 4.4); box-shadow: inset 0 0 0 4px var(--ink); }
 .sg-light.on .multi { line-height: 1.1; }
-.sg-light.on .tr { font-size: calc(var(--u) * 2.4); opacity: 1; }
+.sg-light.on .tr { font-size: calc(var(--u) * 2.4); opacity: 1; gap: 0.25em; }
 .sg-light.stop.on { background: #ff9c9c; }
 .sg-light.ready.on { background: var(--butter-deep); }
 .sg-light.go.on { background: var(--mint-deep); }

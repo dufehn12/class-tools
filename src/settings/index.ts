@@ -368,7 +368,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     } }, '백업 파일 내보내기');
     const reset = h('button', { className: 'danger', onclick: () => confirm('모든 설정을 처음 상태로 되돌릴까요?\n우리 반 명단, 점수, 자리, 모둠, 1인 1역, 칠판 같은 도구 기록도 모두 지워지고 되돌릴 수 없어요.\n날짜별로 쓴 알림장 글은 남아요.') && ctx.store.replace(defaultSettings()) }, '모두 초기화');
     const b = backupState();
-    const when = b.at ? new Date(b.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const when = b.savedAt ? new Date(b.savedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     const auto = b.state === 'unsupported' ? h('p', { className: 'hint' }, '이 브라우저는 자동 백업을 못 해요. Chrome이나 Edge에서 써 주세요.') : h('div', {},
       h('div', { className: 'row' },
         h('button', { className: 'btn', dataset: { action: 'connect-backup' }, onclick: () => void connectBackupFile(ctx) }, '이미 있는 백업 파일 연결'),

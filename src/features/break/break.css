@@ -12,6 +12,7 @@
   transition: background-color 0.15s, border-color 0.15s; }
 .chip:hover { border-color: var(--ink-soft); }
 .chip.selected { border-color: var(--ink); background: var(--pink); font-weight: 800; }
+.chip.page { display: inline-block; margin-top: 8px; }
 .chip.add { border-style: dashed; color: var(--ink-soft); }
 .chip input { width: 48px; font: inherit; border: 0; border-bottom: 2px solid var(--ink-faint); background: transparent; text-align: center; color: var(--ink); }
 .custom-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

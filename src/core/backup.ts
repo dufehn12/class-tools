@@ -132,7 +132,7 @@ export async function connectBackupFile(ctx: AppContext): Promise<void> {
   // 새 PC라면 파일에 있는 시간표·과목·학교 설정을 되살릴 수 있게 묻는다 (알림장은 어느 쪽이든 합쳐짐)
   try {
     const text = await (await h.getFile()).text();
-    if (JSON.parse(text)?.app === 'class-tools' && confirm('백업 파일에 있는 설정(시간표·과목·학교 등)을 이 PC로 가져올까요?\n알림장 기록은 어느 쪽이든 합쳐져요.'))
+    if (JSON.parse(text)?.app === 'class-tools' && confirm('백업 파일에 있는 설정(시간표·과목·학교·명단 등)을 이 PC로 가져올까요?\n이 PC에 있던 명단·자리·점수는 파일에 있는 것으로 바뀌어요.\n알림장 기록은 어느 쪽이든 합쳐져요.'))
       ctx.store.replace(importSettings(text));
   } catch { /* 읽을 수 없는 파일은 run()이 오류로 알린다 */ }
   await use(ctx, h);
