@@ -65,3 +65,45 @@ test('book task shows the page', () => {
   expect(first).toContain('стр. 45');
   expect(first).toContain('trang 45');
 });
+
+const act = (a: string) => document.querySelector<HTMLButtonElement>(`[data-action="${a}"]`)!;
+test('+1분/-1분은 끝나는 시각을 옮기고, 1분 아래로는 줄이지 않는다', () => {
+  showBreakScreen(makeCtx(), { endAt: at('10:35'), subjectId: null, extras: [] }, now);
+  act('plus').click();
+  expect(document.querySelector('.break-time')?.textContent).toBe('3:00');
+  act('minus').click(); act('minus').click();
+  expect(document.querySelector('.break-time')?.textContent).toBe('1:00');
+  expect(act('minus').disabled).toBe(true);
+});
+test('1분 전에는 앉을 준비를 알리고, 시간을 늘리면 돌아온다', () => {
+  showBreakScreen(makeCtx(), { endAt: at('10:35'), subjectId: null, extras: [] }, now);
+  const until = () => document.querySelector('.break-until')!.textContent;
+  expect(until()).toContain('다음 수업까지');
+  t += 60e3; vi.advanceTimersByTime(250);
+  expect(until()).toContain('자리에 앉을 준비를 해요');
+  expect(until()).toContain('Пора садиться');
+  act('plus').click();
+  expect(until()).toContain('다음 수업까지');
+});
+test('끝 화면은 다음 과목과 쪽수를 보이고 1분 뒤 첫 화면으로 간다', () => {
+  const ctx = makeCtx();
+  ctx.goHome = vi.fn();
+  ctx.store.update(s => { s.subjects.find(x => x.id === 'math')!.page = 45; });
+  showBreakScreen(ctx, { endAt: at('10:34'), subjectId: 'math', extras: [] }, now);
+  t += 61e3; vi.advanceTimersByTime(250);
+  expect(document.querySelector('.break-end-next')?.textContent).toContain('수학 45쪽');
+  vi.advanceTimersByTime(59e3);
+  expect(document.querySelector('.break-end')).not.toBeNull();
+  vi.advanceTimersByTime(1e3);
+  expect(document.querySelector('.break-overlay')).toBeNull();
+  expect(ctx.goHome).toHaveBeenCalledOnce();
+});
+test('끝 화면을 눌러 닫으면 화면을 옮기지 않는다', () => {
+  const ctx = makeCtx();
+  ctx.goHome = vi.fn();
+  showBreakScreen(ctx, { endAt: at('10:34'), subjectId: null, extras: [] }, now);
+  t += 61e3; vi.advanceTimersByTime(250);
+  document.querySelector<HTMLElement>('.break-end')!.click();
+  vi.advanceTimersByTime(120e3);
+  expect(ctx.goHome).not.toHaveBeenCalled();
+});

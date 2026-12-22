@@ -1,0 +1,53 @@
+/* 모둠 짜기. 아래 한 줄은 오른쪽 '쉬는 시간' 버튼 자리(180px)를 비운다 */
+.groups-step { display: inline-flex; align-items: center; gap: 0.4em; }
+.groups-step b { min-width: 3.6em; text-align: center; font-size: 1.3em; font-weight: 800; }
+.groups-step .btn { padding: 0.45em; }
+.tool-groups .tool-actions .btn { white-space: nowrap; }
+.tool-groups .tool-actions > .btn { padding: 0.5em 0.8em; }
+
+.groups-start { height: calc(100% - 56px); box-sizing: border-box; background: var(--sky); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); text-align: center; }
+.groups-start p { margin: 0; font-size: calc(var(--u) * 2.4); }
+.groups-pet svg { display: block; height: calc(var(--u) * 14); }
+.groups-say { font-size: calc(var(--u) * 4); }
+.groups-go { font-size: calc(var(--u) * 3.6); padding: 0.4em 1.6em; }
+
+.groups-layout { height: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.groups-grid { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: calc(var(--u) * 1.2); }
+.groups-card { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); }
+.groups-card.c0 { background: var(--pink); } .groups-card.c1 { background: var(--butter); } .groups-card.c2 { background: var(--mint); }
+.groups-card.c3 { background: var(--sky); } .groups-card.c4 { background: var(--peach); }
+.fresh .groups-card { animation: groups-in 0.35s ease-out; }
+@keyframes groups-in { from { transform: scale(0.92); } to { transform: none; } }
+.groups-head { display: flex; align-items: center; gap: 0.4em; height: calc(var(--u) * 3.6); flex: none; }
+.tool .groups-head input[data-group] { flex: 1; min-width: 0; width: 100%; border-color: transparent; background: transparent; padding: 0 0.2em; font-size: calc(var(--u) * 2.4); font-weight: 800; text-overflow: ellipsis; }
+.tool .groups-head input[data-group]:hover, .tool .groups-head input[data-group]:focus { background: var(--paper); }
+.groups-head .btn { flex: none; font-size: max(14px, calc(var(--u) * 1.2)); padding: 0.3em 0.7em; }
+.groups-names { flex: 1; min-height: 0; display: grid; align-content: space-evenly; column-gap: calc(var(--u) * 0.4); }
+.groups-name { min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 0.2em; border: 0; border-radius: 0.35em; padding: 0 0.05em; background: transparent; color: var(--ink); font-weight: 800; line-height: 1.24; }
+.groups-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groups-name small { font-size: max(14px, 0.5em); white-space: nowrap; }
+.groups-name:hover { background: #ffffffa6; }
+.groups-name.picked { background: var(--ink); color: var(--paper); }
+.groups-name.away span { text-decoration: line-through; }
+
+.groups-foot { flex: none; height: max(50px, calc(var(--u) * 3.6)); display: flex; align-items: center; gap: calc(var(--u) * 1); padding-right: 180px; font-size: max(14px, calc(var(--u) * 1.4)); }
+.groups-foot .btn { white-space: nowrap; }
+.groups-foot .btn.primary { font-size: calc(var(--u) * 2); padding: 0.3em 1.2em; }
+.groups-foot p { margin: 0; font-weight: 800; white-space: nowrap; }
+.groups-foot .groups-name { background: var(--butter); padding: 0 0.4em; }
+.groups-foot .groups-name.picked { background: var(--ink); }
+
+.groups-away { display: flex; flex-wrap: wrap; gap: 8px; }
+.groups-away .btn { padding: 0.35em 0.9em; }
+.groups-msg { margin: 0; min-height: 1.5em; font-weight: 800; color: var(--pink-ink); }
+.groups-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.groups-two section { border-radius: 18px; padding: 10px 14px; background: var(--butter); }
+.groups-two section.together { background: var(--mint); }
+.groups-two h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.groups-two p { margin: 0; }
+.groups-pair { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.groups-pair .btn { padding: 0.3em 0.8em; }
+.groups-saved .groups-pair { padding: 5px 0; }
+.groups-saved .groups-pair span { flex: 1; }
+.groups-broken { margin-top: 12px; border-radius: 18px; padding: 10px 14px; background: var(--peach); color: var(--peach-ink); }
+.groups-broken p { margin: 4px 0 0; }

@@ -1,0 +1,82 @@
+/* 자리 바꾸기: 분단마다 파스텔 면, 그 위에 흰 책상. 크기는 모두 --u에 맞춘다 */
+.tool-seats { gap: calc(var(--u) * 0.9); }
+.tool-seats .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 0.9); }
+.tool-seats .tool-actions .btn { padding: 0.5em 0.9em; }
+.tool-seats .btn[aria-pressed="true"] { background: var(--pink); }
+.seats-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+
+.seats-room { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.8); }
+.seats-room.flip, .seats-room.flip .seats-col { flex-direction: column-reverse; }
+.seats-board { width: 62%; min-width: calc(var(--u) * 26); box-sizing: border-box; padding: calc(var(--u) * 0.2) calc(var(--u) * 2); border-radius: calc(var(--u) * 0.8); background: var(--mint-ink); color: #fff; font-size: calc(var(--u) * 2.4); line-height: 1.25; }
+.seats-room .multi { display: flex; align-items: center; justify-content: center; gap: 0.7em; white-space: nowrap; }
+.seats-room .multi .tr { opacity: 1; font-size: 0.7em; }
+.seats-cols { display: flex; justify-content: center; gap: calc(var(--u) * var(--gap)); }
+.seats-col { display: flex; flex-direction: column; gap: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.5) calc(var(--u) * var(--pad)) calc(var(--u) * 0.8); border-radius: calc(var(--u) * 1.8); background: var(--pink); color: var(--pink-ink); }
+.seats-room.flip .seats-col { padding-block: calc(var(--u) * 0.8) calc(var(--u) * 0.5); }
+.seats-col.c1 { background: var(--butter); color: var(--butter-ink); }
+.seats-col.c2 { background: var(--mint); color: var(--mint-ink); }
+.seats-col.c3 { background: var(--sky); color: var(--sky-ink); }
+.seats-col.c4 { background: var(--peach); color: var(--peach-ink); }
+.seats-label { font-size: calc(var(--u) * 2.4); line-height: 1.1; }
+.seats-grid { display: grid; grid-auto-rows: var(--h); gap: calc(var(--u) * 0.6) calc(var(--u) * 0.3); }
+
+.seat { box-sizing: border-box; min-width: 0; padding: 0; border: 0; border-radius: calc(var(--u) * 1.1); background: var(--paper); color: var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 0.2em; font-weight: 800; font-size: calc(var(--u) * var(--fs, 2.4)); line-height: 1.12; text-align: center; touch-action: none; user-select: none; }
+.seat .name { min-width: 0; overflow-wrap: anywhere; }
+.seat.gone { background: transparent; }
+.seat.empty, .seat.off { background: #ffffff59; border: 2px dashed currentColor; color: inherit; }
+.seat.off { background: transparent; font-size: calc(var(--u) * 2); }
+button.seat:hover { background: var(--ground); }
+.seat.covered { background: var(--butter-deep); font-size: calc(var(--u) * 3); }
+button.seat.covered:hover { background: var(--butter); }
+.seat.picked, button.seat.picked:hover { background: var(--pink-deep); border: 4px solid var(--ink); }
+.seat.dragging { position: relative; z-index: 5; pointer-events: none; background: var(--pink-deep); cursor: grabbing; }
+.seat.pop { animation: seat-pop 0.28s ease-out; }
+@keyframes seat-pop { from { transform: scale(0.6); } 70% { transform: scale(1.06); } to { transform: none; } }
+
+/* 오른쪽 아래 '쉬는 시간' 버튼 자리를 비켜 둔다 */
+.seats-foot { display: flex; align-items: center; gap: calc(var(--u) * 0.8); min-height: 52px; padding-right: 172px; font-size: max(15px, calc(var(--u) * 1.4)); }
+.seats-foot > .btn.primary { font-size: max(18px, calc(var(--u) * 1.9)); padding-inline: 1.5em; }
+.seats-foot .btn, .seats-step { flex: none; white-space: nowrap; }
+.seats-status { flex: 1; min-width: 0; margin: 0; color: var(--ink-soft); line-height: 1.25; }
+.seats-status.warn { color: #a3283c; font-weight: 800; }
+.seats-step { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 800; }
+.seats-step .btn { padding: 0.4em; }
+.seats-step b { min-width: 1.2em; text-align: center; font-size: 1.3em; }
+.seats-mark { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--butter-deep); line-height: 1; }
+
+/* 교사 창 */
+.tool-dialog .seats-dialog { width: min(1040px, 94vw); }
+.seats-dialog .seats-room { --u: min(0.78vw, 1.05vh, 9.6px); align-items: center; }
+.seats-dialog .seat { border: 2px solid var(--ink); }
+.seats-dialog .seat.empty { border: 1px dashed currentColor; }
+.seats-dialog .seat.gone { border: 0; }
+.seats-dialog .seat.locked { background: var(--butter-deep); border-width: 3px; }
+.seats-dialog .seat .icon { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); }
+.seats-rules { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.seats-tab { width: 100%; min-height: 200px; }
+.seats-result { width: 100%; box-sizing: border-box; padding: 10px 16px; border-radius: 16px; background: var(--butter); line-height: 1.5; max-height: 6.5em; overflow: auto; }
+.seats-result.ok { background: var(--mint); display: flex; align-items: center; gap: 0.4em; font-weight: 800; }
+.seats-chips, .seats-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.seats-chip { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.4em 0.9em; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 17px; }
+.seats-chip.on { background: var(--butter-deep); font-weight: 800; }
+.seats-chip .btn { padding: 0; }
+.seats-check { display: flex; align-items: center; gap: 0.6em; margin: 14px 0; font-size: 18px; cursor: pointer; }
+.seats-check input { width: 22px; height: 22px; }
+.seats-dates { margin-bottom: 14px; }
+
+/* 인쇄: 자리표만 A4 가로 한 장 */
+.seats-print { display: none; }
+@page seats { size: A4 landscape; margin: 10mm; }
+@media print {
+  html:has(.seats-print), body:has(> .seats-print) { height: auto; overflow: visible; background: #fff; }
+  body:has(> .seats-print) > :not(.seats-print) { display: none !important; }
+  .seats-print { --u: 2.8mm; page: seats; display: block; color: #000; break-inside: avoid; }
+  .seats-print h1 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 5mm; font-size: 8mm; }
+  .seats-print small { font-size: 5mm; font-weight: 400; }
+  .seats-print .seats-board { background: #fff; color: #000; border: 0.5mm solid #000; }
+  .seats-print .seats-col { background: #fff; color: #000; }
+  .seats-print .seat { border: 0.5mm solid #000; color: #000; }
+  .seats-print .seat.empty { border: 0.3mm dashed #888; }
+  .seats-print .seat.gone { border: 0; }
+}

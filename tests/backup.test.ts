@@ -82,3 +82,86 @@ test('I2: other version or malformed notices are not overwritten', async () => {
     expect(f.data).toBe(content);
   }
 });
+
+// ── 백업은 한 번에 하나, 도는 중 바뀌면 한 번 더. 바뀐 게 없으면 오래돼도 경고할 이유가 없다
+import { backupState, resumeBackup, startAutoBackup } from '../src/core/backup';
+
+const slowFile = () => {
+  const f = { data: '', active: 0, most: 0, writes: 0, fail: false, gate: null as null | Promise<void> };
+  return Object.assign(f, {
+    getFile: async () => {
+      f.active++; f.most = Math.max(f.most, f.active);
+      const data = f.data;
+      if (f.gate) await f.gate;
+      if (f.fail) { f.active--; throw new Error('잠긴 파일'); }
+      return { text: async () => data };
+    },
+    createWritable: async () => ({ write: async (d: string) => { f.data = d; }, close: async () => { f.active--; f.writes++; } }),
+    requestPermission: async () => 'granted', queryPermission: async () => 'granted',
+  });
+};
+const connect = async (ctx: ReturnType<typeof makeCtx>, f: ReturnType<typeof slowFile>) => {
+  (window as any).showOpenFilePicker = vi.fn(async () => [f]);
+  await connectBackupFile(ctx);
+};
+
+test('겹쳐 불러도 백업은 한 번에 하나만 돌고, 도는 중 바뀐 글도 들어간다', async () => {
+  const ctx = makeCtx(), f = slowFile();
+  await connect(ctx, f);
+  const before = f.writes;
+  f.active = f.most = 0; // 연결할 때 읽기만 한 것은 빼고 센다
+  let open!: () => void;
+  f.gate = new Promise<void>(r => { open = r; });
+  const a = resumeBackup(ctx), b = resumeBackup(ctx), c = resumeBackup(ctx);
+  await new Promise(r => setTimeout(r, 5));
+  ctx.store.update(s => { s.classroom.name = '도는 중 바꿈'; });
+  f.gate = null; open();
+  await Promise.all([a, b, c]);
+  expect(f.most).toBe(1);
+  expect(f.writes - before).toBe(2); // 돌던 것 + 끝나고 한 번 더
+  expect(JSON.parse(f.data).classroom.name).toBe('도는 중 바꿈');
+});
+
+test('바뀐 게 없으면 며칠이 지나도 at이 뒤처지지 않고, 못 넣은 것이 있으면 그때부터 센다', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 18, 15));
+  const ctx = makeCtx(), f = slowFile();
+  await connect(ctx, f);
+  const stop = startAutoBackup(ctx);
+  await vi.advanceTimersByTimeAsync(0);
+  const wrote = backupState().savedAt;
+  expect(wrote).not.toBeNull();
+  vi.setSystemTime(new Date(2026, 11, 21, 8, 30)); // 주말을 지나 월요일
+  expect(Date.now() - backupState().at!).toBeLessThan(24 * 3600e3);
+  expect(backupState().savedAt).toBe(wrote); // 진짜로 쓴 시각은 그대로 알려 준다
+  // 바뀌었는데 백업이 멈춰 있으면 그 시각이 남는다
+  const changedAt = Date.now();
+  let open!: () => void;
+  f.gate = new Promise<void>(r => { open = r; });
+  ctx.store.update(s => { s.sound = false; });
+  await vi.advanceTimersByTimeAsync(25 * 3600e3);
+  expect(backupState().at).toBe(changedAt);
+  f.gate = null; open();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(Date.now() - backupState().at!).toBeLessThan(1000);
+  stop();
+  vi.useRealTimers();
+});
+
+test('파일이 잠깐 잠겨 실패해도 저절로 다시 해 본다', async () => {
+  vi.useFakeTimers();
+  const ctx = makeCtx(), f = slowFile();
+  await connect(ctx, f);
+  const stop = startAutoBackup(ctx);
+  await vi.advanceTimersByTimeAsync(0);
+  f.fail = true;
+  saveDay('2099-12-08', ['중요한 글'], new Date());
+  await vi.advanceTimersByTimeAsync(3100);
+  expect(backupState().state).toBe('error');
+  f.fail = false;
+  await vi.advanceTimersByTimeAsync(6 * 60e3);
+  expect(backupState().state).toBe('ok');
+  expect(JSON.parse(f.data).notices['2099-12-08'].lines).toEqual(['중요한 글']);
+  stop();
+  vi.useRealTimers();
+});

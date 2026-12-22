@@ -45,13 +45,17 @@ export async function getWeather(school: School, fetchFn: Fetch = fetch, now = D
   }
 }
 
-// 나이스 급식 문자열: "발아현미밥 <br/>설렁탕 (5.6.13.16)<br/>..." → 알레르기 번호를 뺀 메뉴 목록
+// 나이스 급식 문자열: "발아현미밥. <br/>설렁탕. (5.6.13.16)<br/>보쌈김치(완). (9)" → 알레르기 번호와 표시를 뺀 이름
+// 학교마다 괄호 없이 "설렁탕5.6.13."이나 ①②로 적기도 한다. "우유200"처럼 점이 없는 숫자는 이름으로 본다
+const dishName = (d: string) => d.replace(/[(（][\d.,\s*]*[)）]|[(（]완[)）]|[①-⑲*#]/g, '')
+  .replace(/(?<![\d.,])(?:\d{1,2}[.,]\s*)+(?:\d{1,2})?\s*$/, '').replace(/[.,\s]+$/, '').trim();
+
 export function parseMeal(json: any): Meal | null {
   const rows: any[] = json?.mealServiceDietInfo?.[1]?.row ?? [];
   const row = rows.find(r => r.MMEAL_SC_CODE === '2') ?? rows[0];
   if (!row) return null;
   const dishes = String(row.DDISH_NM ?? '').split(/<br\s*\/?>/i)
-    .map(d => d.replace(/\([\d.\s]*\)/g, '').replace(/[*#]/g, '').trim()).filter(Boolean);
+    .map(dishName).filter(Boolean);
   return dishes.length ? { dishes, kcal: String(row.CAL_INFO ?? '').replace(/\s*Kcal/i, '').trim() } : null;
 }
 
@@ -111,13 +115,14 @@ export function weatherKind(code: number): WeatherKind {
 export const WEATHER_LABEL: Record<WeatherKind, string> = { sun: '맑음', partly: '구름 조금', cloud: '흐림', fog: '안개', rain: '비', snow: '눈', storm: '천둥 번개' };
 
 // ── 다가오는 날: 나이스 학사일정
-export interface DayEvent { name: string; date: string } // date YYYY-MM-DD
+export interface DayEvent { name: string; date: string; off?: boolean } // date YYYY-MM-DD, off: 학교에 안 가는 날(공휴일·휴업일·방학)
 const EVENTS_KEY = 'class-tools:events';
 const GRADE_KEYS = ['ONE', 'TW', 'THREE', 'FR', 'FIV', 'SIX'].map(g => `${g}_GRADE_EVENT_YN`);
 const SKIP_EVENTS = new Set(['토요휴업일']);
 
 const toDate = (ymd: string) => new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)));
 const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (ymd: string, n: number) => { const d = toDate(ymd); d.setDate(d.getDate() + n); return fmt(d); };
 export const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / 864e5);
 
 // grade 1~6이면 그 학년 칸이 N인 행사는 뺀다 (학년 칸이 모두 N이거나 없는 공휴일 등은 남김)
@@ -128,7 +133,8 @@ export function parseEvents(json: any, grade: number): DayEvent[] {
     if (!name || SKIP_EVENTS.has(name)) return false;
     const flags = GRADE_KEYS.map(k => r[k]);
     return !(grade >= 1 && grade <= 6 && flags.includes('Y') && flags[grade - 1] !== 'Y');
-  }).map(r => { const d = String(r.AA_YMD); return { name: String(r.EVENT_NM).trim(), date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` }; });
+  }).map(r => { const d = String(r.AA_YMD); return { name: String(r.EVENT_NM).trim(), date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`,
+    ...(/공휴일|휴업일/.test(r.SBTR_DD_SC_NM ?? '') ? { off: true } : {}) }; });
 }
 
 // from부터 days일 동안의 평일을 주(월~금) 단위 구간으로
@@ -147,13 +153,14 @@ export function weekdayWindows(from: string, days: number): [string, string][] {
 }
 
 // shortcut: 인증키 없으면 요청당 5건만 옴(페이지 넘기기도 안 됨), 한 주 평일 행사가 5건 넘으면 빠짐 — 놓치는 일이 잦으면 설정에 나이스 키 칸 추가
+// 지난주부터 읽는다: 방학은 날마다 한 줄씩 오므로, 어제도 있던 행사인지 알아야 "오늘 시작"과 "이미 시작"을 가린다
 export async function getSchoolEvents(school: School, grade: number, today: string, fetchFn: Fetch = fetch, now = Date.now()): Promise<DayEvent[] | 'error'> {
-  const id = `${school.code}:${grade}:${today}`;
+  const id = `v2:${school.code}:${grade}:${today}`;
   const cached = readCache<DayEvent[]>(EVENTS_KEY, id, 24 * 3600e3, now);
   if (cached !== null) return cached;
   try {
     const all: DayEvent[] = [];
-    for (const [from, to] of weekdayWindows(today, 31)) {
+    for (const [from, to] of weekdayWindows(addDays(today, -7), 38)) {
       const r = await fetchFn(`https://open.neis.go.kr/hub/SchoolSchedule?Type=json&ATPT_OFCDC_SC_CODE=${school.office}&SD_SCHUL_CODE=${school.code}&AA_FROM_YMD=${from}&AA_TO_YMD=${to}`);
       all.push(...parseEvents(await r.json(), grade));
     }
@@ -165,10 +172,13 @@ export async function getSchoolEvents(school: School, grade: number, today: stri
 }
 
 // 오늘부터 30일 안, 숨긴 이름 빼고, 같은 이름(방학 등)은 첫날만, 가까운 순 limit개
+// 학교 행사가 앞의 4일 안(주말·공휴일은 건너뛰니까)에도 있었으면 이미 시작한 것이라 뺀다
 export function upcoming(list: (DayEvent & { school?: boolean })[], hidden: string[], today: string, limit = 3) {
   const seen = new Set<string>();
+  const started = (e: { name: string; days: number; school: boolean }) => e.school
+    && list.some(p => { const gap = e.days - daysBetween(today, p.date); return p.name === e.name && gap >= 1 && gap <= 4; });
   return list.map(e => ({ name: e.name, date: e.date, days: daysBetween(today, e.date), school: !!e.school }))
-    .filter(e => e.days >= 0 && e.days <= 30 && !(e.school && hidden.includes(e.name)))
+    .filter(e => e.days >= 0 && e.days <= 30 && !(e.school && hidden.includes(e.name)) && !started(e))
     .sort((a, b) => a.days - b.days)
     .filter(e => !seen.has(e.name) && !!seen.add(e.name))
     .slice(0, limit);

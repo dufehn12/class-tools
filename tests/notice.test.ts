@@ -89,3 +89,50 @@ test('I4: merge keeps the replaced lines in history and export shows them', () =
   expect(mergeNotices(m, a)['2026-12-08'].history).toHaveLength(1); // 같은 글은 한 번만
   expect(exportYear(m, 2026)).toContain('처음 글');
 });
+
+// ── 두 창에서 같은 날을 고칠 때
+test('다른 창에서 쓴 글을 모르고 덮으면 history에 남는다', () => {
+  saveDay('2026-12-08', ['이 창 글'], at('09:00'), '');
+  const base = loadNotices()['2026-12-08'].updatedAt;
+  saveDay('2026-12-08', ['다른 창 글'], at('09:05'), base);
+  saveDay('2026-12-08', ['이 창 글 2'], at('09:10'), base); // base가 옛것 = 09:05 글을 못 봤음
+  const n = loadNotices()['2026-12-08'];
+  expect(n.lines).toEqual(['이 창 글 2']);
+  expect(n.history).toEqual([{ updatedAt: at('09:05').toISOString(), lines: ['다른 창 글'] }]);
+  saveDay('2026-12-08', ['이 창 글 3'], at('09:11'), n.updatedAt); // 내가 쓴 것을 고칠 때는 안 쌓인다
+  expect(loadNotices()['2026-12-08'].history).toHaveLength(1);
+});
+
+// ── 내일 준비, 찾기 (셈하는 부분)
+import { prepLines, searchNotices, parseNoticeTool, PHRASES } from '../src/features/notice/prep';
+import { defaultSettings } from '../src/core/storage';
+
+test('prepLines: 금요일이면 월요일 것, 행사는 3일 안만, 숨긴 학교 행사는 뺀다', () => {
+  const s = defaultSettings();
+  s.bellSchedule = [{ label: '1', start: '09:00', end: '09:40' }, { label: '2', start: '09:50', end: '10:30' }];
+  s.timetable[1] = [s.subjects[0].id, '지워진-과목'];
+  s.weekly = [{ day: 1, text: '도서관 책 반납' }, { day: 2, text: '화요일 것' }];
+  s.events = [{ name: '오늘 행사', date: '2026-12-11' }, { name: '3일 뒤', date: '2026-12-14' }, { name: '4일 뒤', date: '2026-12-15' }];
+  s.hiddenEvents = ['숨긴 행사'];
+  expect(prepLines('2026-12-11', s, [{ name: '숨긴 행사', date: '2026-12-14' }])).toEqual([
+    `12월 14일(월) 시간표: ${s.subjects[0].ko}`, '월요일: 도서관 책 반납', '12월 14일(월) 3일 뒤']);
+  expect(prepLines('2026-12-11', defaultSettings(), [])).toEqual([]);
+});
+
+test('searchNotices: 본문·보낸 글·밀린 글까지, 새 날짜부터', () => {
+  const n: Notices = {
+    '2026-12-01': { lines: ['Color 색종이'], updatedAt: '1', copies: [] },
+    '2026-12-02': { lines: [], updatedAt: '1', copies: [{ at: 'x', text: '색종이 보냄' }] },
+    '2026-12-03': { lines: ['새 글'], updatedAt: '1', copies: [], history: [{ updatedAt: '0', lines: ['색종이 옛 글'] }] },
+    '2026-12-04': { lines: ['', ' '], updatedAt: '1', copies: [] },
+  };
+  expect(searchNotices(n, '색종이').map(x => x.day)).toEqual(['2026-12-03', '2026-12-02', '2026-12-01']);
+  expect(searchNotices(n, ' color ').map(x => x.day)).toEqual(['2026-12-01']);
+  expect(searchNotices(n, '').map(x => x.day)).toEqual(['2026-12-03', '2026-12-02', '2026-12-01']); // 빈 날은 안 보인다
+});
+
+test('parseNoticeTool은 이상한 값에도 던지지 않는다', () => {
+  for (const raw of [undefined, null, 3, 'x', [], { phrases: 'no' }]) expect(parseNoticeTool(raw)).toEqual({ phrases: PHRASES, fit: true });
+  expect(parseNoticeTool({ phrases: [' 가 ', '', 1, '가'], fit: false })).toEqual({ phrases: ['가'], fit: false });
+  expect(parseNoticeTool({ phrases: [] }).phrases).toEqual([]); // 다 지운 것은 그대로
+});

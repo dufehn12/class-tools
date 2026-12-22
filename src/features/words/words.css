@@ -1,0 +1,20 @@
+/* 교실 말 카드: 4×2 그림말, 누르면 화면 가득 */
+.wd-tabs .segmented { font-size: max(16px, calc(var(--u) * 1.6)); }
+.tool-words .tool-bar input { width: 11em; }
+.tool-words .tool-stage { margin-bottom: max(0px, calc(84px - var(--u) * 2)); } /* 오른쪽 아래 '쉬는 시간' 버튼 자리 */
+.wd-grid { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); }
+.wd-help { --face: var(--pink); } .wd-class { --face: var(--sky); } .wd-feel { --face: var(--butter); } .wd-friend { --face: var(--mint); }
+.wd-card { border: 0; background: var(--face); padding: calc(var(--u) * 1); overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  gap: calc(var(--u) * 0.4); font-size: calc(var(--u) * 3 * var(--fit, 1)); line-height: 1.2; transition: transform 0.15s ease-out; }
+.wd-card:hover { transform: translateY(-3px); }
+.wd-card > .icon { flex: 1 1 0; width: calc(var(--u) * 7); height: auto; min-height: calc(var(--u) * 4); max-height: calc(var(--u) * 7); }
+.wd-card .multi { max-width: 100%; }
+.wd-card .tr { font-size: 0.82em; opacity: 1; line-height: 1.15; margin-top: 0.12em; gap: 0.3em; text-wrap: balance; }
+.wd-card .flag { height: 0.75em; }
+.wd-none { grid-area: 1 / 1 / 3 / 5; place-self: center; font-size: calc(var(--u) * 2.6); font-weight: 800; }
+.wd-big-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.wd-big { flex: 1; min-height: 0; overflow: hidden; background: var(--face); display: flex; align-items: safe center; justify-content: safe center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 2); font-size: calc(var(--u) * 9 * var(--fit, 1)); line-height: 1.2; }
+.wd-big > .icon { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
+.wd-big .multi { min-width: 0; }
+.wd-big .tr { font-size: 0.55em; opacity: 1; justify-content: flex-start; margin-top: 0.35em; }
+.wd-controls { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.8); font-size: max(16px, calc(var(--u) * 1.6)); }

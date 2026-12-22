@@ -1,3 +1,4 @@
+// 쉬는 시간 시작 창: 맨 위 '바로 시작'은 지난번 할 일 그대로, 아래에서 바꿀 수 있다
 import type { AppContext } from '../../core/registry';
 import type { Phrase } from '../../core/types';
 import { h } from '../../core/dom';
@@ -50,7 +51,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
       // 입력 중에는 다시 그리지 않는다 (아래 직접 입력 분과 같은 까닭)
       const pageInput = subjectId === null ? '' : h('label', { className: 'chip page' }, h('input', { type: 'number', min: '1', max: '999', placeholder: '__',
         dataset: { field: 'page' }, value: page === null ? '' : String(page),
-        oninput: e => { page = parsePage((e.target as HTMLInputElement).value); } }), '쪽부터');
+        oninput: e => { page = parsePage((e.target as HTMLInputElement).value); drawPlan(); } }), '쪽부터');
 
       const phrases = h('div', { className: 'chips' },
         ...st.phrases.filter(p => p.id !== 'toilet').map(p =>
@@ -69,6 +70,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
           const v = Math.min(120, Math.floor(Number(custMin.value)));
           minutes = v > 0 ? v : null;
           start.disabled = !next && minutes === null;
+          drawPlan();
           times.querySelectorAll<HTMLElement>('[data-minutes]').forEach(b =>
             b.classList.toggle('selected', b.dataset.minutes === (minutes === null ? '' : String(minutes))));
         } });
@@ -77,20 +79,29 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
         ...[5, 10, 15].map(m => pick(`${m}분`, minutes === m, { minutes: String(m) }, () => { minutes = m; })),
         h('label', { className: 'chip' }, '직접 ', custMin, '분'));
 
-      const start = h('button', { className: 'btn primary', dataset: { action: 'start' }, disabled: !next && minutes === null,
+      const start = h('button', { className: 'btn primary break-go', dataset: { action: 'start' }, disabled: !next && minutes === null,
         onclick: () => {
           if (subjectId) ctx.store.update(st => { const b = st.subjects.find(x => x.id === subjectId); if (b) { if (page === null) delete b.page; else b.page = page; } });
           finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] });
-        } }, iconEl('check'), '시작');
+        } }, iconEl('play'), '바로 시작');
+      // 지금 시작하면 어떻게 되는지 한 줄로
+      const plan = h('p', { className: 'break-plan' });
+      function drawPlan() {
+        const book = st.subjects.find(x => x.id === subjectId);
+        plan.textContent = [minutes !== null ? `${minutes}분 동안` : next ? `${next.period.start}까지` : '아래에서 시간을 골라 주세요',
+          book ? `${book.ko} 책${page === null ? '' : ` ${page}쪽`}` : '', '화장실', ...extras.map(id => st.phrases.find(p => p.id === id)?.ko ?? '')].filter(Boolean).join(' · ');
+      }
+      drawPlan();
       const cancel = h('button', { className: 'btn', dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
 
       backdrop.replaceChildren(h('div', { className: 'dialog hand', role: 'dialog', ariaModal: 'true', ariaLabel: '쉬는 시간 시작' },
         h('h2', {}, iconEl('cup'), '쉬는 시간 시작'),
         h('p', { className: 'next' }, header),
+        h('div', { className: 'break-start hand' }, plan, start),
         h('h3', {}, '다음 시간 책'), subjects, pageInput,
         h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), phrases, custom,
         h('h3', {}, '시간'), times,
-        h('div', { className: 'actions' }, cancel, start)));
+        h('div', { className: 'actions' }, cancel)));
     };
 
     const customForm = () => {
@@ -112,5 +123,6 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
     };
 
     render();
+    backdrop.querySelector<HTMLElement>('[data-action="start"]')!.focus(); // Enter로 바로 시작
   });
 }

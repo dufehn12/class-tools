@@ -1,0 +1,155 @@
+import { test, expect, vi, beforeEach, afterEach } from 'vitest';
+vi.mock('../src/ui/sound', () => ({ playSound: vi.fn() }));
+import { playSound } from '../src/ui/sound';
+import { addMinute, advance, formatWatch, leftOf, lengthText, nextStep, parseTimer, startCountdown, togglePause, toggleWatch, watchMs, DEFAULT_STEPS } from '../src/features/timer/clock';
+import { resetTimers, state } from '../src/features/timer/engine';
+import { mountTimer } from '../src/features/timer';
+import { makeCtx } from './helpers';
+
+const two = () => [{ name: 'ㄱ', sec: 60 }, { name: 'ㄴ', sec: 30 }];
+
+test('남은 시간은 끝나는 시각에서 계산하고 0에서 끝난다', () => {
+  const c = startCountdown([{ name: '', sec: 60 }], 1000);
+  expect(leftOf(c, 31_000)).toBe(30_000);
+  expect(advance(c, 60_999)).toBeNull();
+  expect(advance(c, 61_000)).toBe('done');
+  expect(leftOf(c, 99_000)).toBe(0);
+});
+test('멈춘 동안은 줄지 않고, 1분 더하기는 멈췄을 때도 된다', () => {
+  const c = startCountdown([{ name: '', sec: 60 }], 0);
+  togglePause(c, 20_000);
+  expect(advance(c, 500_000)).toBeNull();
+  addMinute(c, 500_000);
+  expect(leftOf(c, 500_000)).toBe(100_000);
+  togglePause(c, 500_000);
+  expect(leftOf(c, 510_000)).toBe(90_000);
+  expect(c.total).toBe(120_000);
+});
+test('끝난 뒤 1분 더하면 1분이 새로 간다', () => {
+  const c = startCountdown([{ name: '', sec: 5 }], 0);
+  advance(c, 6000); addMinute(c, 10_000);
+  expect(c.done).toBe(false); expect(leftOf(c, 10_000)).toBe(60_000);
+});
+test('활동 순서: 차례로 넘어가고, 오래 가려졌다 와도 시각에 맞는다', () => {
+  const c = startCountdown(two(), 0);
+  expect(advance(c, 70_000)).toBe('step');
+  expect(c.index).toBe(1); expect(leftOf(c, 70_000)).toBe(20_000);
+  expect(advance(startCountdown(two(), 0), 200_000)).toBe('done');
+  const d = startCountdown(two(), 0);
+  nextStep(d, 10_000);
+  expect(d.index).toBe(1); expect(leftOf(d, 10_000)).toBe(30_000);
+});
+test('스톱워치와 글자', () => {
+  const w = { base: 0, since: null, laps: [] };
+  toggleWatch(w, 0); toggleWatch(w, 1500); toggleWatch(w, 9000);
+  expect(watchMs(w, 10_000)).toBe(2500);
+  expect(formatWatch(62_340)).toBe('1:02.3'); expect(formatWatch(3_725_000)).toBe('1:02:05');
+  expect(lengthText(90)).toBe('1분 30초');
+});
+test('이상한 저장값에도 던지지 않는다', () => {
+  for (const raw of [undefined, null, 3, [], { steps: 'x', last: -1 }, { steps: [null, { name: 1, sec: 2 }, { name: 'ㄱ', sec: 'x' }] }])
+    expect(parseTimer(raw)).toEqual({ last: 300, steps: DEFAULT_STEPS });
+  expect(parseTimer({ last: 60, steps: [{ name: 'ㄱ', sec: 30 }] })).toEqual({ last: 60, steps: [{ name: 'ㄱ', sec: 30 }] });
+});
+
+// ── 화면
+let t = 0;
+const now = () => new Date(t);
+const go = (ms: number) => { t += ms; vi.advanceTimersByTime(100); };
+const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const click = (s: string) => $(s).click();
+const press = (key: string, target: EventTarget = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+let ctx: ReturnType<typeof makeCtx>;
+let off: () => void;
+const mount = () => mountTimer(document.body, ctx, { now });
+beforeEach(() => { vi.useFakeTimers(); document.body.innerHTML = ''; t = 1e12; ctx = makeCtx(); vi.mocked(playSound).mockClear(); resetTimers(); off = mount(); });
+afterEach(() => { off(); resetTimers(); vi.useRealTimers(); });
+
+test('버튼 한 번으로 시작하고, 마지막 10초 강조 뒤 끝을 알린다', () => {
+  click('[data-preset="3"]');
+  expect($('.timer-time').textContent).toBe('3:00');
+  go(171e3);
+  expect($('.timer-time').textContent).toBe('0:09');
+  expect($('.timer-run').classList).toContain('last');
+  go(9e3);
+  expect($('.timer-done').textContent).toContain('시간이 다 됐어요');
+  expect($('.timer-done').textContent).toContain('Hết giờ rồi!');
+  expect(playSound).toHaveBeenCalledWith(ctx, 'done');
+  expect($('.timer-alert')).toBeNull(); // 화면에 이미 보인다
+  expect(ctx.store.get().tools.timer).toMatchObject({ last: 180 });
+});
+test('Space로 시작·멈춤·이어서, 입력 칸에서는 무시', () => {
+  press(' ', $('[data-field="min"]'));
+  expect(state.timer).toBeNull();
+  press(' ');
+  expect($('.timer-time').textContent).toBe('5:00');
+  press(' '); go(60e3);
+  expect($('.timer-time').textContent).toBe('5:00');
+  expect($('.timer-note').textContent).toContain('잠깐 멈췄어요');
+  press(' '); go(60e3);
+  expect($('.timer-time').textContent).toBe('4:00');
+});
+test('직접 입력', () => {
+  $<HTMLInputElement>('[data-field="min"]').value = '2'; $<HTMLInputElement>('[data-field="sec"]').value = '30';
+  click('[data-action="custom"]');
+  expect($('.timer-time').textContent).toBe('2:30');
+});
+test('화면을 나가도 알약으로 이어지고, 끝나면 알리고, 닫으면 치운다', () => {
+  click('[data-preset="1"]');
+  expect($('.timer-pill')).toBeNull();
+  off(); go(10e3);
+  expect($('.timer-pill b').textContent).toBe('0:50');
+  off = mount();
+  expect($('.timer-pill')).toBeNull();
+  expect($('.timer-time').textContent).toBe('0:50');
+  off(); go(50e3);
+  expect($('.timer-pill')).toBeNull();
+  expect($('.timer-alert').textContent).toContain('시간이 다 됐어요');
+  click('[data-action="timer-alert-close"]');
+  expect($('.timer-alert')).toBeNull();
+  expect(state.timer).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
+});
+test('알약을 누르면 그 탭이 열린다', () => {
+  click('[data-value="watch"]'); click('[data-action="watch"]');
+  click('[data-value="timer"]');
+  expect($('.timer-pill span').textContent).toBe('스톱워치');
+  click('.timer-pill');
+  expect($('.timer-watch')).not.toBeNull();
+  off(); location.hash = '#/'; click('.timer-pill');
+  expect(location.hash).toBe('#/f/timer');
+  off = mount();
+  expect($('.timer-watch')).not.toBeNull();
+});
+test('활동 순서를 적고 저장해 차례로 진행한다', () => {
+  click('[data-value="steps"]');
+  const name = $<HTMLInputElement>('[data-field="name"]');
+  name.value = '그림 그리기'; name.dispatchEvent(new Event('input')); name.dispatchEvent(new Event('change'));
+  const min = $<HTMLInputElement>('[data-field="step-min"]');
+  min.value = '0.5'; min.dispatchEvent(new Event('input')); min.dispatchEvent(new Event('change'));
+  expect(ctx.store.get().tools.timer).toMatchObject({ steps: [{ name: '그림 그리기', sec: 30 }, { name: '짝과 이야기', sec: 180 }] });
+  click('[data-action="start-steps"]');
+  expect($('.timer-step').textContent).toBe('그림 그리기');
+  expect($('.timer-next').textContent).toBe('짝과 이야기 3분');
+  go(30e3);
+  expect($('.timer-step').textContent).toBe('짝과 이야기');
+  expect($('.timer-time').textContent).toBe('3:00');
+  expect(playSound).toHaveBeenLastCalledWith(ctx, 'pop');
+});
+test('활동은 하나는 남고 여섯 개까지 는다', () => {
+  click('[data-value="steps"]');
+  for (let i = 0; i < 4; i++) click('[data-action="add-step"]');
+  expect(document.querySelectorAll('.timer-list li')).toHaveLength(6);
+  expect($('[data-action="add-step"]')).toBeNull();
+  for (let i = 0; i < 8; i++) click('[data-action="remove"]');
+  expect(document.querySelectorAll('.timer-list li')).toHaveLength(1);
+});
+test('스톱워치 기록', () => {
+  click('[data-value="watch"]'); press(' '); go(12_400); press('Enter');
+  expect($('.timer-laps').textContent).toContain('0:12.4');
+  press(' '); go(5000);
+  expect($('.timer-time').textContent).toBe('0:12.4');
+  click('[data-action="watch-reset"]');
+  expect($('.timer-time').textContent).toBe('0:00.0');
+  expect($('.timer-laps')).toBeNull();
+});

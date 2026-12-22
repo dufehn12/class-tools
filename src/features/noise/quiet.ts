@@ -1,4 +1,6 @@
 // 오늘의 목표: 조용했던 시간을 하루 단위로 쌓는다. 시끄러워도 쌓인 시간은 줄지 않고 멈추기만 한다(벌이 아니게).
+import { isObj } from '../../core/tools';
+
 export interface QuietDay { date: string; quietSec: number; bestSec: number; done: boolean }
 
 export const localDay = (d: Date) =>
@@ -23,3 +25,22 @@ export class QuietClock {
 }
 
 export const fmtDuration = (sec: number) => (sec < 60 ? `${Math.floor(sec)}초` : `${Math.floor(sec / 60)}분`);
+
+// 이번 주 조용했던 시간: 날짜별 초. 이번 주 월~금만 남긴다
+export type QuietWeek = Record<string, number>;
+
+export function weekDates(today: string): string[] {
+  const [y, m, d] = today.split('-').map(Number);
+  const back = (new Date(y, m - 1, d).getDay() + 6) % 7; // 월요일부터 며칠 지났나 (토·일은 지난 월~금)
+  return [0, 1, 2, 3, 4].map(i => localDay(new Date(y, m - 1, d - back + i)));
+}
+
+export function parseWeek(raw: unknown, today: string): QuietWeek {
+  const src = isObj(raw) ? raw : {};
+  const out: QuietWeek = {};
+  for (const date of weekDates(today)) {
+    const v = src[date];
+    if (typeof v === 'number' && v > 0 && v <= 86400) out[date] = Math.floor(v);
+  }
+  return out;
+}

@@ -49,10 +49,16 @@ export function writeNotices(n: Notices): void {
 
 const changed = () => window.dispatchEvent(new Event(NOTICES_EVENT));
 
-export function saveDay(day: string, lines: string[], now: Date): boolean {
+// now = 글을 고친 시각. base = 화면이 마지막으로 본 글의 updatedAt:
+// 그사이 다른 창이나 백업이 새 글을 넣었으면 덮지 않고 history에 남긴다
+export function saveDay(day: string, lines: string[], now: Date, base?: string): boolean {
   if (day < ymd(now)) return false; // 지난 날짜는 잠금
   const all = loadNotices();
-  all[day] = { ...all[day], lines: [...lines], updatedAt: now.toISOString(), copies: all[day]?.copies ?? [] };
+  const old = all[day];
+  const missed = old && base !== undefined && old.updatedAt !== base && old.lines.some(l => l.trim())
+    && JSON.stringify(old.lines) !== JSON.stringify(lines);
+  all[day] = { ...old, lines: [...lines], updatedAt: now.toISOString(), copies: old?.copies ?? [] };
+  if (missed) all[day].history = [...(old.history ?? []), { updatedAt: old.updatedAt, lines: old.lines }];
   writeNotices(all);
   changed();
   return true;

@@ -11,11 +11,13 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .flag-code { font-size: 0.8em; padding: 0 0.3em; border: 1px solid currentColor; border-radius: 3px; }
 
 .feature-view, .feature-body { height: 100%; position: relative; }
-.back-btn { position: absolute; top: 14px; left: 14px; z-index: 10; font-size: 16px; padding: 0.4em 1em; background: #ffffffd9; opacity: 0.75; }
-.back-btn:hover, .back-btn:focus-visible { opacity: 1; }
+/* 왼쪽 위 작은 버튼 셋(처음 화면·도구 모음·전체 화면): 합쳐서 왼쪽 150px 안 */
+.view-nav { position: absolute; top: 14px; left: 14px; z-index: 10; display: flex; gap: 6px; }
+.view-nav .btn { width: 40px; height: 40px; padding: 0; font-size: 16px; background: #ffffffd9; opacity: 0.8; }
+.view-nav .btn:hover, .view-nav .btn:focus-visible { opacity: 1; }
 
 .break-btn { position: fixed; right: 20px; bottom: 20px; z-index: 50; font-size: 18px; background: var(--butter); }
-body:has(.dash) .break-btn { display: none; }
+body:has(.dash) .break-btn, body:has(.tools-page) .break-btn { display: none; }
 
 .reload-prompt { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; gap: 8px; }
 .reload-prompt .btn { font-size: 22px; }

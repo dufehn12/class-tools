@@ -1,14 +1,15 @@
 import type { AppContext, FeatureDef, FeatureModule } from './registry';
-import { reloadPrompt } from './shell';
+import { fullscreenButton, installFullscreenKey, reloadPrompt } from './shell';
 import { mountDashboard } from '../dashboard';
 import { iconEl } from '../ui/icons';
 
-export type Route = { name: 'home' } | { name: 'feature'; id: string } | { name: 'settings' };
+export type Route = { name: 'home' } | { name: 'feature'; id: string } | { name: 'settings' } | { name: 'tools' };
 
 export function parseRoute(hash: string): Route {
   const m = hash.match(/^#\/f\/([\w-]+)$/);
   if (m) return { name: 'feature', id: m[1] };
   if (hash === '#/settings') return { name: 'settings' };
+  if (hash === '#/tools') return { name: 'tools' };
   return { name: 'home' };
 }
 
@@ -16,18 +17,28 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
   let unmount: (() => void) | null = null;
   let token = 0;
 
-  const show = async (load: () => Promise<{ default: FeatureModule } | FeatureModule>) => {
+  // 왼쪽 위 작은 버튼. 도구 제목이 150px 뒤에서 시작하므로 아이콘만 쓴다
+  const navButton = (cls: string, icon: string, title: string, onclick: () => void) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = `${cls} btn`; b.title = title; b.setAttribute('aria-label', title);
+    b.append(iconEl(icon)); b.onclick = onclick;
+    return b;
+  };
+
+  const show = async (load: () => Promise<{ default: FeatureModule } | FeatureModule>, inTools = false) => {
     const my = ++token;
     root.innerHTML = '';
     const view = document.createElement('div');
     view.className = 'feature-view';
-    const back = document.createElement('button');
-    back.className = 'back-btn btn';
-    back.append(iconEl('home'), '처음 화면');
-    back.onclick = () => ctx.goHome();
+    const nav = document.createElement('nav');
+    nav.className = 'view-nav';
+    nav.setAttribute('aria-label', '화면 옮기기');
+    nav.append(navButton('back-btn', 'home', '처음 화면', () => ctx.goHome()));
+    if (!inTools) nav.append(navButton('tools-btn', 'grid', '도구 모음', () => { location.hash = '#/tools'; }));
+    nav.append(fullscreenButton());
     const body = document.createElement('div');
     body.className = 'feature-body';
-    view.append(body, back);
+    view.append(body, nav);
     root.append(view);
     let mod;
     try {
@@ -47,13 +58,15 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
     const route = parseRoute(location.hash);
     const feature = route.name === 'feature' ? features.find(f => f.id === route.id) : undefined;
     if (feature) return void show(() => feature.load());
+    if (route.name === 'tools') return void show(async () => (await import('../dashboard/tools')).toolsPage(features), true);
     if (route.name === 'settings') return void show(() => import('../settings'));
     token++;
     root.innerHTML = '';
     unmount = mountDashboard(root, ctx, features);
   };
 
+  const offKey = installFullscreenKey();
   window.addEventListener('hashchange', render);
   render();
-  return () => { window.removeEventListener('hashchange', render); unmount?.(); };
+  return () => { offKey(); window.removeEventListener('hashchange', render); unmount?.(); };
 }

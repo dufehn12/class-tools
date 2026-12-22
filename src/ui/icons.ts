@@ -80,11 +80,14 @@ export function dustFace(grade: number, cls = 'dust-face'): string {
 }
 
 // 손그림 선을 만드는 필터. 문서에 한 번만 넣는다.
+// 변위는 픽셀 단위로만 움직여 선이 계단처럼 끊긴다 → 살짝 번지게 한 뒤 투명도를 되살려 잇는다.
+// ct-wobble·ct-wobble-btn은 단색 선에만, 색이 있는 그림에는 번짐이 없는 ct-wobble-sm을 쓴다.
 export function installFilters(doc: Document = document): void {
   if (doc.getElementById('ct-filters')) return;
   const holder = doc.createElement('div');
   holder.innerHTML = `<svg id="ct-filters" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <filter id="ct-wobble"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+    <filter id="ct-wobble" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1"/><feComponentTransfer><feFuncA type="linear" slope="2.4" intercept="-0.45"/></feComponentTransfer></filter>
+    <filter id="ct-wobble-btn" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1"/><feComponentTransfer><feFuncA type="linear" slope="2.8" intercept="-0.4"/></feComponentTransfer></filter>
     <filter id="ct-wobble-sm"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
   </svg>`;
   doc.body.prepend(holder.firstElementChild!);

@@ -178,3 +178,134 @@ test('weekly add and remove', () => {
   $('[data-action="remove-weekly"]').click();
   expect(ctx.store.get().weekly).toEqual([]);
 });
+
+// ── 틀: 탭, 찾기, 초점, 저장 표시
+const shown = () => [...el.querySelectorAll<HTMLElement>('section')].filter(s => !s.hidden).map(s => s.dataset.section);
+const setRoster = (...names: string[]) => ctx.store.update(s => { s.roster = names.map((name, i) => ({ id: `s${i}`, no: i + 1, name, away: '' })); });
+
+test('tabs show only their sections and are remembered', () => {
+  $('[data-tab="day"]').click();
+  expect(shown()).toEqual(['timetable', 'bell', 'days', 'weekly', 'messages']);
+  const again = document.createElement('div');
+  document.body.append(again);
+  settings.mount(again, ctx)();
+  expect(again.querySelector('[data-tab="day"]')!.getAttribute('aria-current')).toBe('page');
+  $('[data-tab="class"]').click();
+  expect(shown()).toEqual(['class', 'roster', 'languages']);
+});
+
+test('search finds sections in other tabs, Escape returns to the tab', () => {
+  $('[data-tab="class"]').click();
+  const q = $<HTMLInputElement>('[data-field="search"]');
+  const search = (v: string) => { q.value = v; q.dispatchEvent(new Event('input', { bubbles: true })); };
+  search('주간시간표');
+  expect(shown()).toEqual(['timetable']);
+  search('에어컨'); // 제목에 없으면 본문에서
+  expect(shown()).toEqual(['noise']);
+  search('없는말없는말');
+  expect(shown()).toEqual([]);
+  expect($('.settings-none').hidden).toBe(false);
+  q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  expect(shown()).toEqual(['class', 'roster', 'languages']);
+});
+
+test('changing a field does not replace the button being clicked next', async () => {
+  const add = $('[data-action="add-period"]');
+  const start = $<HTMLInputElement>('[data-period-row="0"] [data-field="label"]');
+  start.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  change(start, '아침');
+  expect($('[data-action="add-period"]')).toBe(add); // 아직 다시 그리지 않음
+  window.dispatchEvent(new Event('pointerup'));
+  await vi.waitFor(() => expect($('[data-section="timetable"]').textContent).toContain('아침'));
+});
+
+test('focus stays on the same control after redraw', () => {
+  setRoster('가람', '나래');
+  $('[data-student="s1"]').focus();
+  $('[data-student="s1"]').click();
+  expect(document.activeElement).toBe($('[data-student="s1"]'));
+  expect($('[data-student="s1"]').getAttribute('aria-pressed')).toBe('true');
+});
+
+test('outside changes do not wipe what is being typed', async () => {
+  const name = $<HTMLInputElement>('[data-field="class-name"]');
+  name.focus();
+  name.value = '쓰는 중';
+  ctx.store.update(s => { s.classroom.name = '밖에서 바꿈'; });
+  window.dispatchEvent(new Event('class-tools:backup'));
+  expect($('[data-field="class-name"]')).toBe(name);
+  expect(name.value).toBe('쓰는 중');
+});
+
+test('unsaved drafts survive a redraw of the same section', () => {
+  ctx.store.update(s => { s.weekly = [{ day: 1, text: '가' }]; });
+  const t = $<HTMLInputElement>('[data-field="weekly-text"]');
+  t.value = '체육복'; t.dispatchEvent(new Event('input', { bubbles: true }));
+  $('[data-action="remove-weekly"]').click();
+  expect($<HTMLInputElement>('[data-field="weekly-text"]').value).toBe('체육복');
+});
+
+test('saved notice shows, delete can be undone', () => {
+  ctx.store.update(s => { s.timetable[2][2] = 'math'; });
+  $('[data-subject-row="math"] [data-action="delete"]').click();
+  expect($('.settings-status').textContent).toContain('지웠어요');
+  $('[data-action="undo"]').click();
+  expect(ctx.store.get().subjects.some(s => s.id === 'math')).toBe(true);
+  expect(ctx.store.get().timetable[2][2]).toBe('math');
+  change($<HTMLSelectElement>('[data-field="grade"]'), '3');
+  expect($('.settings-status').textContent).toBe('저장됐어요');
+});
+
+test('moving a period in time keeps its subject', () => {
+  ctx.store.update(s => { s.timetable[1] = ['korean', 'math', null, null, null, null]; });
+  const s = ctx.store.get().bellSchedule;
+  const row = $('[data-period-row="0"]');
+  row.querySelector<HTMLInputElement>('[data-field="start"]')!.value = '20:00';
+  change(row.querySelector<HTMLInputElement>('[data-field="end"]')!, '20:40');
+  expect(ctx.store.get().bellSchedule.at(-1)!.label).toBe(s[0].label);
+  expect(ctx.store.get().timetable[1]).toEqual(['math', null, null, null, null, 'korean']);
+});
+
+// ── 새 칸
+test('roster shows count and toggles today absence', () => {
+  setRoster('가람', '', '다온');
+  expect($('.roster-count').textContent).toBe('모두 3명 · 오늘 결석 0명');
+  expect($('[data-student="s1"]').textContent).toContain('2번');
+  $('[data-student="s1"]').click();
+  expect(ctx.store.get().roster[1].away).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect($('.roster-count').textContent).toContain('오늘 결석 1명');
+  $('[data-student="s1"]').click();
+  expect(ctx.store.get().roster[1].away).toBe('');
+});
+
+test('favorites: add up to 5, reorder, remove, ignore unknown ids', () => {
+  ctx.store.update(s => { s.favorites = ['gone', 'noise', 'timer', 'pick', 'notice']; });
+  $('[data-fav-add="board"]').click();
+  expect(ctx.store.get().favorites).toEqual(['noise', 'timer', 'pick', 'notice', 'board']);
+  expect($('[data-fav-add="vote"]').disabled).toBe(true);
+  $('[data-action="fav-up"][data-fav="timer"]').click();
+  expect(ctx.store.get().favorites.slice(0, 2)).toEqual(['timer', 'noise']);
+  expect($('[data-action="fav-up"][data-fav="timer"]').disabled).toBe(true);
+  $('[data-fav-row="pick"] [data-action="fav-remove"]').click();
+  expect(ctx.store.get().favorites).toEqual(['timer', 'noise', 'notice', 'board']);
+});
+
+test('sound switch saves', () => {
+  const box = $<HTMLInputElement>('[data-field="sound"]');
+  box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(ctx.store.get().sound).toBe(false);
+});
+
+test('import asks before replacing a roster, reset says what is lost', async () => {
+  setRoster('가람');
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const input = $<HTMLInputElement>('input[type="file"]');
+  Object.defineProperty(input, 'files', { value: [new File([JSON.stringify({ app: 'class-tools', version: 1 })], 'x.json')] });
+  input.dispatchEvent(new Event('change'));
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+  expect(ctx.store.get().roster).toHaveLength(1);
+  $('button.danger').click();
+  expect(ask.mock.calls[1][0]).toMatch(/명단.*점수.*자리/);
+  expect(ctx.store.get().roster).toHaveLength(1);
+  ask.mockRestore();
+});

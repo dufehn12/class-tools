@@ -1,16 +1,24 @@
+// 조용히 화면: 교실 소리에 따라 그림이 바뀐다. 교사용 막대, 목소리 단계 표지, 오늘·이번 주 조용했던 시간
 import type { AppContext, FeatureModule } from '../../core/registry';
-import type { Stage } from '../../core/types';
+import type { Stage, Translatable } from '../../core/types';
+import { h } from '../../core/dom';
+import { readTool, writeTool } from '../../core/tools';
 import { holdWakeLock } from '../../core/wakeLock';
 import { startMic as realStartMic, MicError, type MicErrorKind, type MicHandle } from './mic';
 import { Smoother, NOISE_SMOOTHING, stageFor, displayNumber, calibrateThreshold, VOICE_LEVELS, clampLevel, levelThreshold } from './meter';
-import { QuietClock, freshDay, localDay, fmtDuration } from './quiet';
-import { themeById } from './themes';
-import { icon } from '../../ui/icons';
+import { QuietClock, freshDay, localDay, fmtDuration, parseWeek, weekDates } from './quiet';
+import { THEMES, themeById } from './themes';
+import { noiseAsset } from './themes/types';
+import { renderMulti } from '../../i18n/multi';
+import { iconEl } from '../../ui/icons';
+import { button, segmented } from '../../ui/tool';
 import './themes/themes.css';
 import './noise.css';
 
 const CALIB_MS = 5000;
 const SHUSH_MS = 4000; // 「쉿!」을 누르면 이만큼 3단계로 반응한다
+const IDLE_MS = 5000; // 마우스·키를 이만큼 안 쓰면 교사용 막대가 흐려진다
+const ASK_MS = 600; // 마이크가 이보다 늦게 켜지면 허용을 기다리는 중으로 보고 설명을 띄운다
 const SAVE_MS = 30000; // 오늘 조용했던 시간을 이만큼마다 저장
 const STAGE_CAP = { full: 3, gentle: 2, still: 0 } as const; // 시끄러울 때 장면이 올라갈 수 있는 끝 단계
 const QUIET_LABEL: Record<string, string> = {
@@ -29,12 +37,28 @@ const MESSAGES: Record<MicErrorKind, [string, string]> = {
   unsupported: ['이 브라우저에서는 마이크를 쓸 수 없어요', 'Chrome이나 Edge로 열어 주세요.'],
 };
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => {
-  const e = document.createElement(tag);
-  e.className = cls;
-  if (text) e.textContent = text;
-  return e;
+const THUMB: Record<string, string> = {
+  reader: 'reader-0.webp', lake: 'lake-bg.webp', fireflies: 'fireflies-bg.webp', flower: 'flower-bg.webp', dragon: 'dragon-0.webp',
 };
+const T = {
+  levels: [
+    { ko: '조용히', tr: { ru: 'Тишина', vi: 'Im lặng' } },
+    { ko: '속삭임', tr: { ru: 'Шёпотом', vi: 'Nói thì thầm' } },
+    { ko: '모둠 이야기', tr: { ru: 'Разговор в группе', vi: 'Nói trong nhóm' } },
+    { ko: '발표', tr: { ru: 'Выступление', vi: 'Phát biểu' } },
+  ],
+  quiet: { ko: '조용히 해 주세요', tr: { ru: 'Тише, пожалуйста', vi: 'Hãy giữ im lặng nhé' } },
+  voice: { ko: '평소 목소리로 이야기해 주세요', tr: { ru: 'Поговорите обычным голосом', vi: 'Hãy nói chuyện bằng giọng bình thường' } },
+  goal: { ko: '목표 달성!', tr: { ru: 'Цель достигнута!', vi: 'Đạt mục tiêu rồi!' } },
+} satisfies Record<string, Translatable | Translatable[]>;
+
+// 여러 단추 중 고른 것 표시 (다시 그리지 않아 초점이 그대로 있다)
+function markPicked(box: HTMLElement, value: string) {
+  for (const b of box.querySelectorAll<HTMLElement>('[data-value]')) {
+    b.classList.toggle('selected', b.dataset.value === value);
+    b.setAttribute('aria-pressed', String(b.dataset.value === value));
+  }
+}
 
 export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic: realStartMic }): () => void {
   let disposed = false;
@@ -43,22 +67,23 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   let noMic = false;
   let shushUntil = 0;
   let raf = 0;
+  let attempt = 0;
   const release = holdWakeLock();
   const cfg = () => ctx.store.get().noise;
-  const themeId = themeById(cfg().theme).id;
 
-  const root = el('div', 'noise');
-  const theme = themeById(themeId).create(root);
+  const root = h('div', { className: 'noise' });
+  const scene = h('div', { className: 'noise-scene' });
+  let theme = themeById(cfg().theme).create(scene);
 
-  // 위 가운데: 목소리 단계 표지. 누르거나 숫자 키 0~3으로 바꾼다
-  const levelBtn = el('button', 'btn noise-level');
-  levelBtn.title = '누르거나 숫자 키 0~3으로 바꿔요';
+  // 왼쪽 위: 아이들이 보는 목소리 단계 표지. 누르거나 막대·숫자 키 0~3으로 바꾼다
+  const levelBtn = h('button', { type: 'button', className: 'noise-level', title: '누르거나 숫자 키 0~3으로 바꿔요' });
+  const levelPick = segmented('목소리 단계', VOICE_LEVELS.map((_, i) => [String(i), String(i)] as const), '', v => setLevel(Number(v)));
+  levelPick.querySelectorAll('button').forEach((b, i) => { b.title = `${VOICE_LEVELS[i].name} (숫자 키 ${i})`; b.setAttribute('aria-label', `${i}단계 ${VOICE_LEVELS[i].name}`); });
   const renderLevel = () => {
     const lv = clampLevel(cfg().level);
-    levelBtn.innerHTML = '<b></b><span></span>';
-    levelBtn.querySelector('b')!.textContent = String(lv);
-    levelBtn.querySelector('span')!.textContent = VOICE_LEVELS[lv].name;
+    levelBtn.replaceChildren(h('b', {}, String(lv)), renderMulti(T.levels[lv], ctx.langs()));
     levelBtn.dataset.level = String(lv);
+    markPicked(levelPick, String(lv));
   };
   const setLevel = (n: number) => { ctx.store.update(s => { s.noise.level = clampLevel(n); }); renderLevel(); };
   levelBtn.onclick = () => setLevel((clampLevel(cfg().level) + 1) % 4);
@@ -66,9 +91,15 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
 
   // 오른쪽 위: 오늘 조용했던 시간과 목표
   const clock = new QuietClock(freshDay(cfg().today, localDay(new Date())));
-  const goal = el('div', 'noise-goal');
-  goal.innerHTML = '<span class="noise-goal-label"></span><b class="noise-goal-time"></b><span class="noise-goal-bar"><i></i></span><small class="noise-goal-best"></small>';
-  goal.querySelector('.noise-goal-label')!.textContent = QUIET_LABEL[themeId] ?? '조용히 한 시간';
+  const goalLabel = h('span', { className: 'noise-goal-label' });
+  const goalTime = h('b', { className: 'noise-goal-time' });
+  const goalFill = h('i');
+  const goalBar = h('span', { className: 'noise-goal-bar' }, goalFill);
+  const week = h('div', { className: 'noise-week' });
+  week.setAttribute('role', 'img');
+  const goal = h('div', { className: 'noise-goal' }, goalLabel, goalTime, goalBar, week);
+  const renderGoalLabel = () => { goalLabel.textContent = QUIET_LABEL[themeById(cfg().theme).id] ?? '조용히 한 시간'; };
+  renderGoalLabel();
   let shownSec = -1;
   const renderGoal = () => {
     const sec = Math.floor(clock.day.quietSec);
@@ -76,43 +107,91 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     shownSec = sec;
     const goalMin = cfg().goalMin;
     goal.classList.toggle('done', clock.day.done);
-    goal.querySelector('.noise-goal-time')!.textContent =
+    goalTime.textContent =
       clock.day.done ? `${fmtDuration(sec)} · 목표 달성!` : goalMin > 0 ? `${fmtDuration(sec)} / ${goalMin}분` : fmtDuration(sec);
-    const bar = goal.querySelector<HTMLElement>('.noise-goal-bar')!;
-    bar.hidden = goalMin <= 0;
-    bar.querySelector('i')!.style.width = `${Math.min(100, (sec / (goalMin * 60)) * 100)}%`;
-    goal.querySelector('.noise-goal-best')!.textContent = clock.day.bestSec >= 60 ? `가장 오래 이어서 ${fmtDuration(clock.day.bestSec)}` : '';
+    goalBar.hidden = goalMin <= 0;
+    goalFill.style.width = `${Math.min(100, (sec / (goalMin * 60)) * 100)}%`;
+    goal.title = clock.day.bestSec >= 60 ? `가장 오래 이어서 ${fmtDuration(clock.day.bestSec)}` : '';
+  };
+  // 이번 주 월~금 막대 5개. 가장 긴 막대(적어도 목표 시간)를 끝까지로 본다
+  const weekNow = () => {
+    const w = readTool(ctx, 'noise-week', raw => parseWeek(raw, clock.day.date));
+    const sec = Math.floor(clock.day.quietSec);
+    if (sec > 0 && weekDates(clock.day.date).includes(clock.day.date)) w[clock.day.date] = sec;
+    return w;
+  };
+  const renderWeek = () => {
+    const w = weekNow();
+    const full = Math.max(60, cfg().goalMin * 60, ...Object.values(w));
+    const days = weekDates(clock.day.date).map((date, i) => ({ date, name: '월화수목금'[i], sec: w[date] ?? 0 }));
+    week.replaceChildren(...days.map(d => {
+      const bar = h('i');
+      bar.style.height = `${(d.sec / full) * 100}%`;
+      return h('span', { className: `noise-week-day${d.date === clock.day.date ? ' today' : ''}`, title: `${d.name}요일 ${fmtDuration(d.sec)}` },
+        h('span', { className: 'noise-week-track' }, bar), d.name);
+    }));
+    week.setAttribute('aria-label', `이번 주 조용했던 시간: ${days.map(d => `${d.name} ${fmtDuration(d.sec)}`).join(', ')}`);
   };
   const saveDay = () => {
     const today = localDay(new Date());
     if (clock.day.date !== today) { clock.day = freshDay(clock.day, today); shownSec = -1; }
     const day = { ...clock.day };
     ctx.store.update(s => { s.noise.today = day; });
+    writeTool(ctx, 'noise-week', weekNow());
+    renderWeek();
   };
   const saveTimer = setInterval(saveDay, SAVE_MS);
 
-  const top = el('div', 'noise-top');
-  top.append(levelBtn, goal);
-
-  // 오른쪽 아래: 맞추기 단추, 민감도, 소리 막대
-  const corner = el('div', 'noise-corner');
-  const calibBtn = el('button', 'btn noise-calib', '교실 소리 맞추기');
-  calibBtn.title = '5초 조용히, 5초 평소 목소리로 교실 소리를 재서 시끄러움 기준을 맞춰요';
-  const sens = el('label', 'noise-sens');
-  const slider = document.createElement('input');
-  // 오른쪽일수록 민감하게: 값은 기준(dB)의 부호를 뒤집은 것
-  slider.type = 'range'; slider.min = '10'; slider.max = '60'; slider.step = '1';
-  slider.title = '소리 민감도 (막대가 너무 쉽게 차면 왼쪽, 잘 안 오르면 오른쪽)';
-  slider.value = String(-cfg().thresholdDb);
-  slider.oninput = () => ctx.store.update(s => { s.noise.thresholdDb = -Number(slider.value); });
-  sens.append(el('span', '', '둔하게'), slider, el('span', '', '민감하게'));
-  const meter = el('div', 'noise-meter');
-  meter.hidden = !cfg().showNumber;
-  const fill = el('i', 'noise-meter-fill');
-  const line = el('i', 'noise-meter-line');
-  const num = el('span', 'noise-number');
+  // 소리 막대: 설정에서 켜면 늘 보인다
+  const meter = h('div', { className: 'noise-meter', hidden: !cfg().showNumber });
+  const fill = h('i', { className: 'noise-meter-fill' });
+  const line = h('i', { className: 'noise-meter-line' });
+  const num = h('span', { className: 'noise-number' });
   meter.append(fill, line, num);
-  corner.append(calibBtn, sens, meter);
+
+  // 맨 위 한 줄: 교사용 막대 (쉿! · 목소리 단계 · 장면 · 소리 맞추기와 민감도)
+  const shush = () => { shushUntil = performance.now() + SHUSH_MS; };
+  const shushBtn = button('쉿!', shush, { kind: 'primary', action: 'shush' });
+  shushBtn.title = 'H 키나 리모컨 앞·뒤 키로도 돼요';
+  const setTheme = (id: string) => {
+    if (id === themeById(cfg().theme).id) return;
+    ctx.store.update(s => { s.noise.theme = id; });
+    theme.destroy();
+    theme = themeById(id).create(scene);
+    shown = -1; // 새 장면에 지금 단계를 바로 알린다
+    renderGoalLabel();
+    markPicked(themePick, id);
+  };
+  const themePick = h('div', { className: 'noise-themes', role: 'group', ariaLabel: '장면' }, ...THEMES.map(t => {
+    const b = h('button', { type: 'button', title: t.title.ko, dataset: { value: t.id }, onclick: () => setTheme(t.id) },
+      h('img', { src: noiseAsset(THUMB[t.id]), alt: '' }));
+    b.setAttribute('aria-label', t.title.ko);
+    return b;
+  }));
+  markPicked(themePick, themeById(cfg().theme).id);
+  const calibBtn = button('교실 소리 맞추기', () => startCalib(), { action: 'calibrate' });
+  calibBtn.title = '5초 조용히, 5초 평소 목소리로 교실 소리를 재서 시끄러움 기준을 맞춰요';
+  // 오른쪽일수록 민감하게: 값은 기준(dB)의 부호를 뒤집은 것
+  const slider = h('input', { type: 'range', min: '10', max: '60', step: '1', value: String(-cfg().thresholdDb), ariaLabel: '소리 민감도',
+    title: '소리 민감도 (막대가 너무 쉽게 차면 왼쪽, 잘 안 오르면 오른쪽)' });
+  slider.oninput = () => ctx.store.update(s => { s.noise.thresholdDb = -Number(slider.value); });
+  const sens = h('label', { className: 'noise-sens' }, '둔하게', slider, '민감하게');
+  const micBtn = button('마이크 켜기', () => void start(), { icon: 'mic', action: 'mic' });
+  const bar = h('div', { className: 'noise-bar', role: 'toolbar', ariaLabel: '선생님 도구' },
+    shushBtn, h('span', { className: 'noise-bar-group' }, '목소리', levelPick), themePick, calibBtn, sens, micBtn);
+  // 마우스로 누른 단추에 초점이 남아 막대가 계속 떠 있거나 Space로 다시 눌리지 않게 한다
+  bar.addEventListener('click', e => { if (e.detail > 0) (document.activeElement as HTMLElement | null)?.blur(); });
+
+  // 5초 동안 마우스·키를 안 쓰면 막대가 흐려진다 (키보드 초점이 막대 안에 있으면 CSS가 그대로 둔다)
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  const wakeBar = () => {
+    root.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => root.classList.add('idle'), IDLE_MS);
+  };
+  for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) document.addEventListener(type, wakeBar);
+  wakeBar();
+
   const renderMeter = (db: number, thresholdDb: number) => {
     const n = displayNumber(db);
     fill.style.width = `${Math.min(100, n)}%`;
@@ -121,80 +200,83 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     num.textContent = `약 ${n}`;
   };
 
-  // 왼쪽 아래: 「쉿!」 단추 (마이크 없이 쓸 때, 또는 선생님이 바로 알려 줄 때)
-  const shushBtn = el('button', 'btn noise-shush', '쉿!');
-  shushBtn.title = 'H 키나 리모컨 앞·뒤 키로도 돼요';
-  const shush = () => { shushUntil = performance.now() + SHUSH_MS; };
-  shushBtn.onclick = shush;
-
-  const alertEdge = el('div', 'noise-alert');
-  alertEdge.setAttribute('aria-hidden', 'true');
-
-  const msg = el('div', 'noise-msg');
-  msg.hidden = true;
-  root.append(alertEdge, top, corner, shushBtn, msg);
+  const alertEdge = h('div', { className: 'noise-alert', ariaHidden: 'true' });
+  const msg = h('div', { className: 'noise-msg', hidden: true });
+  root.append(scene, alertEdge, bar, levelBtn, h('div', { className: 'noise-side' }, goal, meter), msg);
   host.append(root);
 
+  // 화면을 덮는 안내 한 장. tone = 면 색
+  let noteTimer: ReturnType<typeof setTimeout> | null = null;
+  const hideMsg = () => {
+    if (noteTimer !== null) { clearTimeout(noteTimer); noteTimer = null; }
+    msg.hidden = true;
+  };
+  const showMsg = (tone: string, ...kids: (Node | string)[]) => {
+    hideMsg();
+    msg.replaceChildren(h('div', { className: `noise-card hand ${tone}`, role: 'status' }, ...kids));
+    msg.hidden = false;
+  };
+  const useWithoutMic = () => { noMic = true; root.classList.add('no-mic'); hideMsg(); };
+  const withoutBtn = () => button('마이크 없이 쓰기', useWithoutMic, { action: 'no-mic' });
+  const btns = (...b: Node[]) => h('div', { className: 'noise-msg-btns' }, ...b);
+  const WITHOUT_HINT = '마이크 없이 쓰면 시끄러울 때 선생님이 「쉿!」 단추(H 키)로 알려 줘요.';
+
+  const showAsk = () => showMsg('sky', iconEl('mic', 'noise-msg-icon'), h('h2', {}, '마이크를 켜고 있어요'),
+    h('p', {}, '주소창 아래에 창이 뜨면 "허용"을 눌러 주세요.'), btns(withoutBtn()),
+    h('small', {}, '소리 크기만 재요. 녹음하거나 어디로 보내지 않아요.'));
   const showError = (kind: MicErrorKind) => {
     const [title, sub] = MESSAGES[kind];
-    msg.innerHTML = `${icon('mic', 'noise-msg-icon')}<h2></h2><p></p><div class="noise-msg-btns"><button class="btn primary">다시 시도</button><button class="btn">마이크 없이 쓰기</button></div><small>마이크 없이 쓰면 시끄러울 때 선생님이 「쉿!」 단추(H 키)로 알려 줘요.</small>`;
-    msg.querySelector('h2')!.textContent = title;
-    msg.querySelector('p')!.textContent = sub;
-    const [retry, without] = msg.querySelectorAll('button');
-    retry.onclick = start;
-    without.onclick = () => { noMic = true; root.classList.add('no-mic'); msg.hidden = true; };
-    msg.hidden = false;
+    showMsg('pink', iconEl('mic', 'noise-msg-icon'), h('h2', {}, title), h('p', {}, sub),
+      btns(button('다시 시도', () => void start(), { kind: 'primary' }), withoutBtn()), h('small', {}, WITHOUT_HINT));
   };
 
   // '교실 소리 맞추기': 5초 조용히, 5초 평소 목소리. 0.1초마다 재서 시끄러움 기준을 정한다
   let calib: { iv: ReturnType<typeof setInterval>; to: ReturnType<typeof setTimeout> } | null = null;
-  let noteTimer: ReturnType<typeof setTimeout> | null = null;
   const cancelCalib = () => {
     if (calib) { clearInterval(calib.iv); clearTimeout(calib.to); calib = null; }
-    if (noteTimer !== null) { clearTimeout(noteTimer); noteTimer = null; }
   };
-  const showNote = (title: string, sub: string, hideAfterMs?: number) => {
-    if (noteTimer !== null) { clearTimeout(noteTimer); noteTimer = null; }
-    msg.innerHTML = '<h2></h2><p></p>' + (hideAfterMs ? '' : '<button class="btn primary">확인</button>');
-    msg.querySelector('h2')!.textContent = title;
-    msg.querySelector('p')!.textContent = sub;
-    msg.querySelector('button')?.addEventListener('click', () => { msg.hidden = true; });
-    msg.hidden = false;
-    if (hideAfterMs) noteTimer = setTimeout(() => { noteTimer = null; msg.hidden = true; }, hideAfterMs);
-  };
-  calibBtn.onclick = () => {
+  const stopCalib = () => { cancelCalib(); hideMsg(); };
+  const startCalib = () => {
     if (!mic || calib) return;
     const m = mic;
     const quiet: number[] = [];
     const voice: number[] = [];
     let phase = quiet;
-    showNote('조용히 해 주세요', '5초 동안 교실 소리를 재요');
+    const count = h('div', { className: 'noise-count' });
+    const step = (n: 1 | 2) => {
+      count.textContent = '5';
+      showMsg(n === 1 ? 'sky' : 'butter', h('div', { className: 'noise-step' }, iconEl(n === 1 ? 'mute' : 'chat'), `교실 소리 맞추기 ${n} / 2`),
+        renderMulti(n === 1 ? T.quiet : T.voice, ctx.langs(), 'noise-say'), count, btns(button('그만두기', stopCalib)));
+    };
+    const fail = (reason: keyof typeof CALIB_FAIL) => showMsg('pink', iconEl('mic', 'noise-msg-icon'), h('h2', {}, CALIB_FAIL[reason][0]), h('p', {}, CALIB_FAIL[reason][1]),
+      btns(button('다시 재기', startCalib, { kind: 'primary' }), button('닫기', hideMsg)), h('small', {}, '지금 기준은 그대로 두었어요.'));
+    step(1);
     const iv = setInterval(() => {
       phase.push(m.readDbfs());
-      const left = Math.max(1, Math.ceil((CALIB_MS - phase.length * 100) / 1000));
-      msg.querySelector('p')!.textContent = phase === quiet ? `${left}초만 기다려 주세요` : `${left}초 동안 평소처럼 이야기해 주세요`;
+      count.textContent = String(Math.max(1, Math.ceil((CALIB_MS - phase.length * 100) / 1000)));
     }, 100);
     const finish = () => {
       cancelCalib();
       const r = calibrateThreshold(quiet, voice);
-      if (r.ok) {
-        ctx.store.update(st => { st.noise.thresholdDb = r.thresholdDb; });
-        slider.value = String(-r.thresholdDb);
-        showNote('기준을 맞췄어요', '우리 교실 소리에 맞춰 반응해요', 2500);
-      } else showNote(CALIB_FAIL[r.reason][0], CALIB_FAIL[r.reason][1]);
+      if (!r.ok) return fail(r.reason);
+      ctx.store.update(st => { st.noise.thresholdDb = r.thresholdDb; });
+      slider.value = String(-r.thresholdDb);
+      showMsg('mint', iconEl('check', 'noise-msg-icon'), h('h2', {}, '기준을 맞췄어요'), h('p', {}, '우리 교실 소리에 맞춰 반응해요'));
+      noteTimer = setTimeout(hideMsg, 2500);
     };
     const to = setTimeout(() => {
       const first = calibrateThreshold(quiet);
-      if (!first.ok) { cancelCalib(); showNote(CALIB_FAIL[first.reason][0], CALIB_FAIL[first.reason][1]); return; }
+      if (!first.ok) { cancelCalib(); return fail(first.reason); }
       phase = voice;
-      showNote('이번엔 평소 목소리로 이야기해 주세요', '5초 동안 재요');
+      step(2);
       calib!.to = setTimeout(finish, CALIB_MS);
     }, CALIB_MS);
     calib = { iv, to };
   };
 
   const celebrate = () => {
-    showNote('목표 달성!', `우리 반이 오늘 ${cfg().goalMin}분 동안 조용히 했어요`, 6000);
+    showMsg('butter', iconEl('star', 'noise-msg-icon'), renderMulti(T.goal, ctx.langs(), 'noise-say'), h('p', {}, `우리 반이 오늘 ${cfg().goalMin}분 동안 조용히 했어요`));
+    noteTimer = setTimeout(hideMsg, 6000);
     saveDay();
   };
 
@@ -223,6 +305,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     raf = requestAnimationFrame(tick);
   };
   renderGoal();
+  renderWeek();
   raf = requestAnimationFrame(tick);
 
   // 탭이 숨어 있던 동안의 옛 평균을 버리고 돌아온 지금 소리부터 다시 잰다
@@ -239,16 +322,25 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   const onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
     if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || t?.closest?.('input:not([type=range]), textarea, select, [contenteditable]')) return;
+    if (e.key === 'Escape' && calib) { stopCalib(); return; }
     if (['0', '1', '2', '3'].includes(e.key)) { setLevel(Number(e.key)); e.preventDefault(); }
     else if (e.code === 'KeyH' || e.key === 'PageUp' || e.key === 'PageDown') { shush(); e.preventDefault(); }
   };
   document.addEventListener('keydown', onKey);
 
+  let askTimer: ReturnType<typeof setTimeout> | undefined;
   async function start() {
-    msg.hidden = true;
+    const my = ++attempt; // 허용을 기다리는 사이 다시 누르면 앞의 것은 버린다
+    noMic = false;
+    root.classList.remove('no-mic');
+    hideMsg();
+    const ask = setTimeout(showAsk, ASK_MS);
+    askTimer = ask;
     try {
       const m = await deps.startMic({ bandFilter: cfg().bandFilter });
-      if (disposed) return m.stop();
+      if (disposed || my !== attempt) return m.stop();
+      clearTimeout(ask);
+      hideMsg();
       mic = m;
       noMic = false;
       root.classList.remove('no-mic');
@@ -263,15 +355,22 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
         showError('nomic');
       });
     } catch (e) {
-      if (!disposed) showError(e instanceof MicError ? e.kind : 'unsupported');
+      // 기다리는 동안 '마이크 없이 쓰기'를 골랐으면 그대로 둔다
+      if (!disposed && my === attempt && !noMic) showError(e instanceof MicError ? e.kind : 'unsupported');
+    } finally {
+      clearTimeout(ask);
     }
   }
-  start();
+  void start();
 
   return () => {
     disposed = true;
     cancelAnimationFrame(raf);
     cancelCalib();
+    hideMsg();
+    clearTimeout(askTimer);
+    clearTimeout(idleTimer);
+    for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) document.removeEventListener(type, wakeBar);
     clearInterval(saveTimer);
     saveDay();
     document.removeEventListener('visibilitychange', onVisible);

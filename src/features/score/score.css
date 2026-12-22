@@ -1,0 +1,47 @@
+/* 점수·칭찬 온도계 */
+.tool-score .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+/* 맨 아래 한 줄: 오른쪽 '쉬는 시간' 버튼과 왼쪽 시간 알약 자리를 비워 두고 가운데에 */
+.score-foot { height: 44px; flex: none; margin-bottom: calc(20px - var(--u) * 2); padding: 0 180px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: max(14px, calc(var(--u) * 1.2)); color: var(--ink-soft); white-space: nowrap; }
+
+.score-grid { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); }
+.score-grid.n3, .score-grid.n5, .score-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.score-grid.n7, .score-grid.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.score-tile { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(var(--u) * 1.2); min-width: 0; background: var(--sky); }
+.score-tile.c1 { background: var(--butter); } .score-tile.c2 { background: var(--mint); } .score-tile.c3 { background: var(--pink); } .score-tile.c4 { background: var(--peach); }
+.score-name { border: 0; background: none; padding: 0 0.3em; max-width: 100%; font-weight: 800; font-size: calc(var(--u) * 3); line-height: 1.15; overflow-wrap: anywhere; }
+.score-name.long { font-size: calc(var(--u) * 2.4); }
+.score-num { font-size: calc(var(--u) * 9); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.n2 .score-num, .n3 .score-num { font-size: calc(var(--u) * 15); }
+.n2 .score-name, .n3 .score-name { font-size: calc(var(--u) * 4); }
+.score-btns { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); width: 100%; }
+.score-btns .btn.primary { font-size: calc(var(--u) * 2.8); padding: 0.2em 0; flex: 0 1 calc(var(--u) * 13); }
+.score-btns .btn:not(.primary) { font-size: calc(var(--u) * 1.5); padding: 0.4em 0.7em; }
+.score-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.score-names input { min-width: 0; }
+
+.thermo-row { flex: 1; min-height: 0; display: grid; grid-template-columns: 36fr 64fr; gap: calc(var(--u) * 1.6); }
+.thermo-panel { background: var(--sky); display: flex; justify-content: center; padding: calc(var(--u) * 2.5) 0 calc(var(--u) * 1.5); }
+.thermo { position: relative; width: calc(var(--u) * 12); height: 100%; margin-right: calc(var(--u) * 6); }
+.thermo-draw { position: absolute; inset: 0; filter: url(#ct-wobble); }
+.thermo-bulb { position: absolute; bottom: 0; left: 0; width: calc(var(--u) * 12); height: calc(var(--u) * 12); box-sizing: border-box; border: 4px solid var(--ink); border-radius: 50%; background: var(--pink-deep); }
+.thermo-tube { position: absolute; top: 0; bottom: calc(var(--u) * 10.4); left: calc(var(--u) * 2.8); width: calc(var(--u) * 6.4); box-sizing: border-box; border: 4px solid var(--ink); border-bottom: 0; border-radius: 999px 999px 0 0; background: var(--paper); overflow: hidden; }
+/* 관 아래 2u는 둥근 통과 이어지는 곳이라 늘 차 있고, 눈금은 그 위에서 시작한다 */
+.thermo-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 2 + (100% - var(--u) * 5) * var(--p, 0)); background: var(--pink-deep); transition: height 0.5s ease-out; }
+.thermo-scale { position: absolute; left: calc(var(--u) * 9.6); top: calc(var(--u) * 3); bottom: calc(var(--u) * 12.4); font-size: calc(var(--u) * 2.4); font-weight: 800; color: var(--sky-ink); }
+.thermo-scale span { position: absolute; left: 0; transform: translateY(50%); display: flex; align-items: center; gap: 0.3em; line-height: 1; }
+.thermo-scale span::before { content: ""; width: calc(var(--u) * 1.6); height: 3px; background: var(--ink); }
+.thermo-info { background: var(--butter); display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: calc(var(--u) * 1.5) calc(var(--u) * 2); text-align: center; min-width: 0; }
+.thermo-info p { margin: 0; }
+.thermo-reward { display: flex; align-items: center; gap: 0.3em; font-size: calc(var(--u) * 4); font-weight: 800; line-height: 1.15; }
+.thermo-count { font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.thermo-now { font-size: calc(var(--u) * 14); }
+.thermo-goal { font-size: calc(var(--u) * 5); color: var(--butter-ink); }
+.thermo-left { font-size: calc(var(--u) * 4); line-height: 1.25; }
+.thermo-btns { display: flex; gap: calc(var(--u) * 1.5); font-size: calc(var(--u) * 3); }
+.thermo-btns .btn { padding: 0.3em 1.3em; }
+.thermo-btns .primary { min-width: calc(var(--u) * 16); }
+
+.score-party { position: absolute; inset: 0; z-index: 5; background: var(--peach); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 6); text-align: center; line-height: 1.2; cursor: pointer; }
+.score-mascot { width: calc(var(--u) * 24); height: calc(var(--u) * 20); animation: score-hop 0.7s ease-out 2; }
+.score-party-reward { margin: 0; display: flex; align-items: center; gap: 0.4em; font-size: calc(var(--u) * 4.4); font-weight: 800; color: var(--peach-ink); }
+@keyframes score-hop { 50% { transform: translateY(calc(var(--u) * -1.6)); } }

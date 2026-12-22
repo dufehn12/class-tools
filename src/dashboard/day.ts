@@ -72,6 +72,26 @@ export function todaysMessage(s: Settings, now: Date): { text: string; custom: b
   return { text: list[dayNumber(now) % list.length].trim(), custom: false };
 }
 
+// 다음 수업일: 주말과 쉬는 날(off: YYYY-MM-DD 목록)을 건너뛴다. 2주 안에 없으면(방학) null
+export function nextSchoolDay(now: Date, off: ReadonlySet<string> = new Set()): Date | null {
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    if (!isWeekend(d) && !off.has(ymd(d))) return d;
+  }
+  return null;
+}
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+// "내일" / 이레 안이면 "월요일" / 더 멀면 "1월 4일"
+export function dayName(now: Date, d: Date): string {
+  const n = dayNumber(d) - dayNumber(now);
+  return n === 1 ? '내일' : n < 7 ? `${WEEKDAYS[d.getDay()]}요일` : `${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+// 수업이 끝난 뒤와 주말: 다음 수업일의 매주 안내만
+export const notesFor = (s: Settings, now: Date, d: Date) =>
+  s.weekly.filter(w => w.day === d.getDay()).map(w => ({ label: dayName(now, d), text: w.text }));
+
 // 매주 안내: 그날은 "오늘", 낮 12시부터는 다음 수업일 것도 (금요일 오후엔 "월요일")
 export function weeklyNotes(s: Settings, now: Date): { label: string; text: string }[] {
   const wd = now.getDay();

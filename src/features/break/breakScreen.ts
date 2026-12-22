@@ -1,10 +1,11 @@
+// 쉬는 시간 화면: 남은 시간, 할 일, 끝나기 1분 전 준비, 끝 화면
 import type { AppContext } from '../../core/registry';
 import type { Translatable } from '../../core/types';
 import { h } from '../../core/dom';
 import { holdWakeLock } from '../../core/wakeLock';
 import { UI } from '../../i18n/ui';
 import { fillTemplate, renderMulti } from '../../i18n/multi';
-import { formatRemaining } from './schedule';
+import { findNextPeriod, formatRemaining, subjectIdFor } from './schedule';
 import { playChime } from './chime';
 import type { BreakPlan } from './types';
 import { iconEl } from '../../ui/icons';
@@ -17,19 +18,25 @@ const RING = 2 * Math.PI * 90;
 export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Date = () => new Date()): () => void {
   const s = ctx.store.get();
   const langs = ctx.langs();
-  const total = Math.max(1, plan.endAt.getTime() - now().getTime());
+  let endAt = plan.endAt.getTime();
+  let total = Math.max(1, endAt - now().getTime());
 
   const tasks: { icon: string; text: Translatable }[] = [];
   const subject = s.subjects.find(x => x.id === plan.subjectId);
   const page = pageOf(subject);
+  const withPage = (tpl: Translatable) => { const n = String(page); return fillTemplate(tpl, { subject: subject!, page: { ko: n, tr: Object.fromEntries(langs.map(l => [l, n])) } }); };
   if (page !== null) {
-    const n = String(page);
-    tasks.push({ icon: 'book', text: fillTemplate(UI.bookPageTask, { subject: subject!, page: { ko: n, tr: Object.fromEntries(langs.map(l => [l, n])) } }) });
+    tasks.push({ icon: 'book', text: withPage(UI.bookPageTask) });
   } else if (subject && !subject.noBook) tasks.push({ icon: 'book', text: fillTemplate(UI.bookTask, { subject }) });
   for (const id of ['toilet', ...plan.extras]) {
     const p = s.phrases.find(x => x.id === id);
     if (p) tasks.push({ icon: p.icon, text: p });
   }
+
+  // 끝 화면에 보일 다음 과목. 창체처럼 책이 없는 시간은 시간표에서 찾는다
+  const upcoming = findNextPeriod(now(), s.bellSchedule);
+  const planned = upcoming && s.subjects.find(x => x.id === subjectIdFor(now(), upcoming.index, s.timetable));
+  const nextUp: Translatable | null = page !== null ? withPage(UI.endPage) : subject ?? (planned?.noBook ? planned : null);
 
   const time = h('div', { className: 'break-time' });
   const ns = 'http://www.w3.org/2000/svg';
@@ -42,13 +49,18 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   const mascotId = mascotFor(s.mascot, now());
   const art = (prop: 'cup' | 'wave') => { const t = document.createElement('template'); t.innerHTML = mascotSvg(mascotId, { prop, cls: 'break-mascot' }); return t.content.firstElementChild!; };
   const overlay = h('div', { className: 'break-overlay' });
+  const until = h('div', { className: 'break-until' }, renderMulti(UI.untilClass, langs));
+  const pillLabel = h('div', { className: 'break-pill-label' }, '쉬는 시간');
   const main = h('div', { className: 'break-main' },
     renderMulti(UI.breakTitle, langs, 'break-title'),
-    h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), art('cup')),
-    renderMulti(UI.untilClass, langs, 'break-until'),
-    h('div', { className: 'tasks' }, ...tasks.map(t => h('div', { className: 'task hand thin' },
+    h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art('cup')),
+    h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => h('div', { className: 'task hand thin' },
       h('span', { className: 'task-icon' }, t.icon === 'book' ? iconEl('book') : t.icon), renderMulti(t.text, langs)))));
+  const shift = (min: number) => (e: Event) => { e.stopPropagation(); endAt += min * 60e3; total = Math.max(1, total + min * 60e3); update(); };
+  const minus = h('button', { className: 'btn', dataset: { action: 'minus' }, title: '1분 줄이기', ariaLabel: '1분 줄이기', onclick: shift(-1) }, iconEl('minus'), '1분');
   const controls = h('div', { className: 'break-controls' },
+    minus,
+    h('button', { className: 'btn', dataset: { action: 'plus' }, title: '1분 더하기', ariaLabel: '1분 더하기', onclick: shift(1) }, iconEl('plus'), '1분'),
     h('button', { className: 'btn', dataset: { action: 'minimize' }, title: '작게 접기', onclick: e => { e.stopPropagation(); overlay.classList.add('minimized'); } }, iconEl('fold'), '접기'),
     h('button', { className: 'btn', dataset: { action: 'close' }, title: '쉬는 시간 끝내기', ariaLabel: '쉬는 시간 끝내기', onclick: e => { e.stopPropagation(); close(); } }, iconEl('close'), '끝내기'));
   overlay.append(main, controls);
@@ -58,17 +70,28 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
 
   const release = holdWakeLock();
   let ended = false;
+  let soon = false;
+  let autoClose: ReturnType<typeof setTimeout> | undefined;
 
   const update = () => {
-    const left = plan.endAt.getTime() - now().getTime();
+    const left = endAt - now().getTime();
     time.textContent = formatRemaining(left);
     time.classList.toggle('long', time.textContent.length > 5);
-    bar.style.strokeDashoffset = String(RING * (1 - Math.max(0, left) / total));
+    bar.style.strokeDashoffset = String(RING * (1 - Math.min(1, Math.max(0, left) / total)));
+    minus.disabled = left <= 60e3;
+    if (left > 0 && soon !== left <= 60e3) { // 1분 전: 색과 글자로 알린다
+      soon = !soon;
+      overlay.classList.toggle('soon', soon);
+      until.replaceChildren(renderMulti(soon ? UI.sitReady : UI.untilClass, langs));
+      pillLabel.textContent = soon ? '앉을 준비' : '쉬는 시간';
+    }
     if (left <= 0 && !ended) {
       ended = true;
       clearInterval(timer);
       overlay.classList.remove('minimized');
-      overlay.replaceChildren(h('div', { className: 'break-end', onclick: close }, art('wave'), renderMulti(UI.classStart, langs)));
+      overlay.replaceChildren(h('div', { className: 'break-end', onclick: close }, art('wave'), renderMulti(UI.classStart, langs),
+        nextUp ? renderMulti(nextUp, langs, 'break-end-next hand') : ''));
+      autoClose = setTimeout(() => { close(); ctx.goHome(); }, 60e3);
       if (ctx.store.get().break.chime) playChime();
     }
   };
@@ -77,6 +100,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
 
   function close() {
     clearInterval(timer);
+    clearTimeout(autoClose);
     release();
     overlay.remove();
   }

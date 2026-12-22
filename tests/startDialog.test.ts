@@ -102,3 +102,11 @@ test('empty page clears it; no page field when no book', async () => {
   await p;
   expect(ctx.store.get().subjects.find(x => x.id === 'math')!.page).toBeUndefined();
 });
+
+test('바로 시작에 초점이 가고, 옆에 지금 시작할 내용이 보인다', () => {
+  openStartDialog(ctx, () => at('10:33'));
+  expect(document.activeElement).toBe($('[data-action="start"]'));
+  expect($('.break-plan').textContent).toBe('10:40까지 · 수학 책 · 화장실 · 물 마시기');
+  $('[data-minutes="5"]').click();
+  expect($('.break-plan').textContent).toContain('5분 동안');
+});

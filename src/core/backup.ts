@@ -51,9 +51,13 @@ export async function writeBackup(file: FileLike, s: Settings): Promise<void> {
 // ── 상태 (대시보드·설정이 본다)
 let state: BackupState = typeof window !== 'undefined' && 'showSaveFilePicker' in window ? 'none' : 'unsupported';
 let message = '';
-export function backupState(): { state: BackupState; at: number | null; message: string } {
-  const at = Number(localStorage.getItem(AT_KEY)) || null;
-  return { state, at, message };
+let changes = 0;   // 바뀔 때마다 +1
+let unsavedAt = 0; // 아직 파일에 못 넣은 변경이 생긴 시각 (0 = 다 들어감)
+// savedAt = 파일에 마지막으로 쓴 시각.
+// at = '이 시각까지의 기록은 모두 파일에 있다': 바뀐 게 없으면 지금이라, 주말을 지나도 거짓 경고가 안 뜬다
+export function backupState(): { state: BackupState; at: number | null; savedAt: number | null; message: string } {
+  const savedAt = Number(localStorage.getItem(AT_KEY)) || null;
+  return { state, at: state === 'ok' ? unsavedAt || Date.now() : savedAt, savedAt, message };
 }
 const setState = (s: BackupState, msg = '') => { state = s; message = msg; window.dispatchEvent(new Event(BACKUP_EVENT)); };
 
@@ -73,13 +77,27 @@ const putHandle = (h: Handle) => idb(st => st.put(h, 'backup-file'), 'readwrite'
 
 let handle: Handle | undefined;
 
-async function run(ctx: AppContext) {
+// 백업은 한 번에 하나만 돈다. 도는 중에 또 부르면 끝나고 한 번 더 돌고, 부른 쪽은 그것까지 기다린다
+let running: Promise<void> | null = null;
+let again = false;
+function run(ctx: AppContext): Promise<void> {
+  if (running) { again = true; return running; }
+  return running = (async () => {
+    do { again = false; await runOnce(ctx); } while (again);
+    running = null;
+  })();
+}
+
+async function runOnce(ctx: AppContext) {
   if (!handle) return;
+  const before = changes;
   try {
     if (handle.queryPermission && (await handle.queryPermission(RW)) !== 'granted') return setState('needs-permission');
     await writeBackup(handle, ctx.store.get());
+    unsavedAt = changes === before ? 0 : Date.now();
     setState('ok');
   } catch (e) {
+    unsavedAt ||= Date.now();
     setState('error', e instanceof BackupError ? e.message : '백업 파일에 쓰지 못했어요.');
   }
 }
@@ -87,11 +105,13 @@ async function run(ctx: AppContext) {
 export function startAutoBackup(ctx: AppContext): () => void {
   if (state === 'unsupported') return () => {};
   let timer = 0;
-  const later = () => { clearTimeout(timer); timer = window.setTimeout(() => void run(ctx), 3000); };
-  getHandle().then(h => { handle = h; if (h) void run(ctx); });
+  const later = () => { changes++; unsavedAt ||= Date.now(); clearTimeout(timer); timer = window.setTimeout(() => void run(ctx), 3000); };
+  getHandle().then(h => { handle ??= h; if (handle) void run(ctx); }); // 읽는 사이 새로 고른 파일이 먼저다
+  // 파일이 잠깐 잠겨(동기화 중 등) 못 썼으면 5분마다 다시 해 본다
+  const retry = setInterval(() => { if (state === 'error' && unsavedAt) void run(ctx); }, 5 * 60e3);
   const unsub = ctx.store.subscribe(later);
   window.addEventListener(NOTICES_EVENT, later);
-  return () => { clearTimeout(timer); unsub(); window.removeEventListener(NOTICES_EVENT, later); };
+  return () => { clearTimeout(timer); clearInterval(retry); unsub(); window.removeEventListener(NOTICES_EVENT, later); };
 }
 
 const TYPES = [{ description: '수업 도구 백업', accept: { 'application/json': ['.json'] } }];

@@ -1,58 +1,83 @@
-.noise { position: absolute; inset: 0; overflow: hidden; }
+/* 조용히 화면. --u는 16:9 화면 폭의 1%. 장면 그림(themes.css) 위에 얹는 것들 */
+.noise { --u: min(1vw, 1.7778vh); position: absolute; inset: 0; overflow: hidden; word-break: keep-all; }
+.noise-scene { position: absolute; inset: 0; }
 
-/* 위: 가운데 목소리 단계, 오른쪽 오늘의 목표 (왼쪽 위는 '처음 화면' 단추 자리) */
-.noise-top { position: absolute; top: 14px; left: 170px; right: 16px; display: flex; justify-content: center; align-items: flex-start; z-index: 5; pointer-events: none; }
-.noise-top > * { pointer-events: auto; }
-.noise-level { display: inline-flex; align-items: center; gap: 0.5em; font-size: 22px; padding: 0.3em 1em 0.3em 0.4em; background: #ffffffe0; border-radius: 999px; }
-.noise-level b { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--ink); color: #fff; font-size: 0.9em; }
-.noise-level[data-level="1"] b { background: #4b8fbf; }
-.noise-level[data-level="2"] b { background: #4f9a6a; }
-.noise-level[data-level="3"] b { background: #d08a2e; }
-.noise-goal { position: absolute; right: 0; top: 0; display: grid; gap: 2px; justify-items: end; padding: 8px 14px; border-radius: 14px; background: #ffffffd9; color: var(--ink); min-width: 170px; }
-.noise-goal-label { font-size: 14px; color: var(--ink-soft); }
-.noise-goal-time { font-size: 22px; }
-.noise-goal-bar { display: block; width: 100%; height: 8px; border-radius: 4px; background: #0000001a; overflow: hidden; }
-.noise-goal-bar[hidden] { display: none; }
-.noise-goal-bar i { display: block; height: 100%; width: 0; background: #4f9a6a; transition: width 1s linear; }
-.noise-goal-best { font-size: 13px; color: var(--ink-soft); }
-.noise-goal-best:empty { display: none; }
-.noise-goal.done { background: #fff4d6f0; }
-.noise-goal.done .noise-goal-bar i { background: #e0a526; }
+/* 맨 위 한 줄: 교사용 막대 (왼쪽 170px는 '처음 화면' 단추 자리) */
+.noise-bar { position: absolute; top: 10px; left: 170px; right: 16px; width: fit-content; margin: 0 auto; box-sizing: border-box; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px calc(var(--u) * 1);
+  padding: 5px 12px; border: 2.5px solid var(--ink); border-radius: 28px; background: var(--ground); font-size: max(14px, calc(var(--u) * 1.05)); font-weight: 800; transition: opacity 0.4s; }
+.noise.idle .noise-bar:not(:has(:focus-visible)) { opacity: 0.25; }
+.noise-bar .btn { padding: 0.4em 0.9em; white-space: nowrap; }
+.noise-bar-group, .noise-sens { display: inline-flex; align-items: center; gap: 0.5em; white-space: nowrap; }
+.noise-bar .segmented { gap: 2px; padding: 2px; }
+.noise-bar .segmented button { padding: 0.35em 0.75em; }
+.noise-sens input { width: calc(var(--u) * 8); min-width: 90px; }
+.noise-themes { display: inline-flex; gap: 6px; }
+.noise-themes button { width: calc(var(--u) * 3.6); min-width: 44px; aspect-ratio: 16 / 11; padding: 0; border: 2px solid var(--ink-soft); border-radius: 10px; overflow: hidden; background: var(--paper); }
+.noise-themes button.selected { border-color: var(--ink); outline: 3px solid var(--pink-deep); outline-offset: 0; }
+.noise-themes button:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; }
+.noise-themes img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.noise-bar [data-action="mic"] { display: none; }
+.no-mic .noise-bar [data-action="mic"] { display: inline-flex; }
+.no-mic .noise-bar [data-action="calibrate"], .no-mic .noise-sens, .no-mic .noise-meter { display: none; }
 
-/* 오른쪽 아래: 맞추기 단추·민감도는 마우스를 올리면 보이고, 소리 막대는 늘 보인다 */
-.noise-corner { position: absolute; right: 16px; bottom: 120px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; z-index: 5; }
-.noise-calib, .noise-sens { opacity: 0; transition: opacity 0.3s; }
-.noise-corner:hover .noise-calib, .noise-corner:hover .noise-sens, .noise-calib:focus-visible, .noise-sens:focus-within { opacity: 1; }
-.noise-calib { font-size: 14px; padding: 4px 10px; }
-.noise-sens { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); background: #ffffffd9; padding: 2px 8px; border-radius: 999px; }
-.noise-sens input { width: 140px; }
-.noise-meter { position: relative; width: 220px; height: 22px; border-radius: 11px; background: #ffffffc0; overflow: hidden; box-shadow: inset 0 0 0 1px #0000001f; }
-.noise-meter[hidden] { display: none; }
-.noise-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #6fbf8a; transition: background-color 0.4s; }
-.noise-meter[data-state="near"] .noise-meter-fill { background: #e6a23c; }
-.noise-meter[data-state="loud"] .noise-meter-fill { background: #d9583f; }
-.noise-meter-line { position: absolute; top: 2px; bottom: 2px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
-.noise-number { position: absolute; right: 8px; top: 0; line-height: 22px; font-size: 13px; color: var(--ink); }
-.no-mic .noise-corner { display: none; }
+/* 왼쪽 위: 아이들이 보는 목소리 단계 */
+.noise-level { position: absolute; left: 16px; top: 76px; z-index: 5; display: flex; align-items: center; gap: calc(var(--u) * 1); text-align: left;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.8) calc(var(--u) * 0.8) calc(var(--u) * 1); border: 3px solid var(--ink); border-radius: var(--r-hand); background: var(--sky); color: var(--ink); }
+.noise-level[data-level="1"] { background: var(--mint); }
+.noise-level[data-level="2"] { background: var(--butter); }
+.noise-level[data-level="3"] { background: var(--peach); }
+.noise-level b { flex: none; display: grid; place-items: center; width: calc(var(--u) * 5.4); height: calc(var(--u) * 5.4); border-radius: 50%; background: var(--ink); color: #fff; font-size: calc(var(--u) * 3.8); font-weight: 800; }
+.noise-level .ko { font-size: calc(var(--u) * 3.4); line-height: 1.2; }
+.noise-level .tr { font-size: calc(var(--u) * 2.4); justify-content: flex-start; opacity: 1; }
 
-/* 왼쪽 아래: 「쉿!」 */
-.noise-shush { position: absolute; left: 16px; bottom: 120px; z-index: 5; font-size: 22px; padding: 0.35em 1em; background: #ffffffd0; opacity: 0.6; transition: opacity 0.3s; }
-.noise-shush:hover, .noise-shush:focus-visible, .no-mic .noise-shush { opacity: 1; }
+/* 오른쪽 위: 오늘과 이번 주 조용했던 시간, 소리 막대 */
+.noise-side { position: absolute; right: 16px; top: 76px; z-index: 5; width: calc(var(--u) * 24); display: grid; gap: calc(var(--u) * 0.8); }
+.noise-goal { display: grid; gap: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.9) calc(var(--u) * 1.4); border: 3px solid var(--ink); border-radius: var(--r-hand); background: var(--mint); color: var(--ink); }
+.noise-goal.done { background: var(--butter); }
+.noise-goal-label { font-size: calc(var(--u) * 2.4); line-height: 1.2; white-space: nowrap; }
+.noise-goal-time { font-size: calc(var(--u) * 3); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.noise-goal-bar { display: block; height: calc(var(--u) * 1.1); border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; }
+.noise-goal-bar[hidden], .noise-meter[hidden] { display: none; }
+.noise-goal-bar i { display: block; height: 100%; width: 0; background: var(--mint-deep); transition: width 1s linear; }
+.noise-goal.done .noise-goal-bar i { background: var(--butter-deep); }
+.noise-goal.done .noise-goal-time { font-size: calc(var(--u) * 2.4); }
+.noise-week { display: flex; justify-content: space-between; gap: calc(var(--u) * 0.8); margin-top: calc(var(--u) * 0.3); }
+.noise-week-day { flex: 1; display: grid; justify-items: center; font-size: calc(var(--u) * 2.4); line-height: 1.3; }
+.noise-week-day.today { font-weight: 800; }
+.noise-week-track { display: flex; align-items: flex-end; width: 100%; height: calc(var(--u) * 3.6); border-bottom: 2px solid var(--ink); }
+.noise-week-track i { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--mint-ink); opacity: 0.55; }
+.noise-week-day.today i { opacity: 1; }
+
+.noise-meter { position: relative; height: calc(var(--u) * 3); border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; }
+.noise-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--mint-deep); transition: background-color 0.4s; }
+.noise-meter[data-state="near"] .noise-meter-fill { background: #f3b45f; }
+.noise-meter[data-state="loud"] .noise-meter-fill { background: #ee8a76; }
+.noise-meter-line { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); }
+.noise-number { position: absolute; left: calc(var(--u) * 1.1); top: 0; line-height: calc(var(--u) * 3); font-size: calc(var(--u) * 2.4); font-weight: 800; color: var(--ink); }
 
 /* 시끄러울 때 빨간 테두리: 깜빡이지 않고 천천히 켜지고 꺼진다 */
 .noise-alert { position: absolute; inset: 0; z-index: 4; pointer-events: none; box-shadow: inset 0 0 0 10px #d9583f; opacity: 0; transition: opacity 0.8s; }
 .noise-alert.on { opacity: 0.85; }
 
-.noise-msg { position: absolute; inset: 0; z-index: 6; background: #f3f8fcf2; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; text-align: center; padding: 20px; }
+/* 화면을 덮는 안내: 마이크 허용, 소리 맞추기, 목표 달성 */
+.noise-msg { position: absolute; inset: 0; z-index: 6; background: var(--ground); display: grid; place-items: center; }
 .noise-msg[hidden] { display: none; }
-.noise-msg-icon { width: 96px; height: 96px; color: var(--pink-ink); }
-.noise-msg h2 { font-size: 40px; margin: 12px 0; }
-.noise-msg p { font-size: 20px; margin: 0 0 20px; color: var(--ink-soft); }
-.noise-msg .btn { font-size: 22px; }
-.noise-msg-btns { display: flex; gap: 12px; }
-.noise-msg small { margin-top: 14px; font-size: 15px; color: var(--ink-soft); }
+.noise-card { box-sizing: border-box; width: calc(var(--u) * 78); max-width: 94vw; min-height: calc(var(--u) * 36); padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); text-align: center; background: var(--sky); }
+.noise-card.pink { background: var(--pink); }
+.noise-card.butter { background: var(--butter); }
+.noise-card.mint { background: var(--mint); }
+.noise-msg-icon { width: calc(var(--u) * 7); height: calc(var(--u) * 7); }
+.noise-card h2 { margin: 0; font-size: calc(var(--u) * 4.4); font-weight: 800; line-height: 1.25; }
+.noise-card p { margin: 0; font-size: calc(var(--u) * 2.4); line-height: 1.4; }
+.noise-card small { font-size: max(14px, calc(var(--u) * 1.6)); }
+.noise-msg-btns { display: flex; gap: calc(var(--u) * 1); font-size: max(16px, calc(var(--u) * 1.8)); }
+.noise-step { display: flex; align-items: center; gap: 0.4em; font-size: calc(var(--u) * 2.4); font-weight: 800; }
+.noise-say { font-size: calc(var(--u) * 5); line-height: 1.3; }
+.noise-say .tr { font-size: calc(var(--u) * 2.4); opacity: 1; }
+.noise-count { font-size: calc(var(--u) * 11); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
-  .noise-alert, .noise-goal-bar i, .noise-meter-fill { transition: none; }
+  .noise-alert, .noise-bar, .noise-goal-bar i, .noise-meter-fill { transition: none; }
 }

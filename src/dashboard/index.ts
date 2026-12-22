@@ -1,10 +1,14 @@
+// 첫 화면(우리 반 대시보드): 시계·날씨, 지금 수업, 선생님 한마디, 시간표, 급식, 자주 쓰는 도구
 import type { AppContext, FeatureDef } from '../core/registry';
-import type { Settings } from '../core/types';
+import type { Settings, Translatable } from '../core/types';
 import { h } from '../core/dom';
+import { fullscreenButton, openBreakLazy } from '../core/shell';
+import { LANGUAGES } from '../i18n/languages';
 import { translationsFor } from '../i18n/multi';
 import { iconEl, weatherIcon, dustFace } from '../ui/icons';
 import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
-import { dayState, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
+import { dayName, dayState, nextSchoolDay, notesFor, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
+import { favoritesOf } from './tools';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
 import { backupState, resumeBackup, BACKUP_EVENT } from '../core/backup';
@@ -16,12 +20,35 @@ export interface DashDeps { fetch: Fetch; now: () => Date; openBreak: (ctx: AppC
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 const html = (s: string) => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild!; };
-const FEATURE_ICON: Record<string, string> = { noise: 'noise', notice: 'pencil' };
+
+// 아이들이 보는 고정 문구
+const TALK = {
+  before: { ko: '곧 시작해요', tr: { ru: 'Скоро начнём', vi: 'Sắp bắt đầu rồi' } },
+  break: { ko: '쉬는 시간', tr: { ru: 'Перемена', vi: 'Giờ ra chơi' } },
+  lunch: { ko: '점심시간', tr: { ru: 'Обед', vi: 'Giờ ăn trưa' } },
+  soon: { ko: '자리에 앉아요', tr: { ru: 'Садимся на места', vi: 'Về chỗ ngồi nào' } },
+  after: { ko: '수업 끝!', tr: { ru: 'Уроки закончились', vi: 'Hết giờ học rồi' } },
+  weekend: { ko: '즐거운 주말', tr: { ru: 'Хороших выходных', vi: 'Cuối tuần vui vẻ' } },
+} satisfies Record<string, Translatable>;
+
+// 글자를 max(u)부터 줄여 가며 칸에 들어가는 가장 큰 크기를 찾는다
+function fit(el: HTMLElement, max: number, min: number, over: () => boolean): void {
+  el.classList.remove('squeezed');
+  for (let u = max; ; u -= 0.3) {
+    const last = u <= min;
+    el.style.fontSize = `calc(var(--u) * ${(last ? min : u).toFixed(1)})`;
+    if (!over()) return;
+    if (last) break;
+  }
+  el.classList.add('squeezed'); // 가장 작게 해도 넘치면 낱말 중간에서라도 줄을 바꾼다
+}
+const wide = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
+const tall = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1;
 
 const defaultDeps: DashDeps = {
   fetch: u => fetch(u),
   now: () => new Date(),
-  openBreak: ctx => { import('../features/break').then(m => m.openBreak(ctx), () => { if (confirm('새 버전이 있어요. 새로고침할까요?')) location.reload(); }); },
+  openBreak: openBreakLazy,
 };
 
 export function mountDashboard(el: HTMLElement, ctx: AppContext, features: FeatureDef[], deps: DashDeps = defaultDeps): () => void {
@@ -34,7 +61,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   const tt = h('section', { className: 'dash-tt hand' });
   const meal = h('section', { className: 'dash-meal hand' });
   const tools = h('nav', { className: 'dash-tools', ariaLabel: '수업 도구' });
-  root.append(top, now, msg, h('div', { className: 'dash-bottom' }, tt, tools, meal));
+  root.append(top, now, msg, h('div', { className: 'dash-bottom' }, tt, meal), tools);
 
   let weather: Weather | null | 'loading' | 'error' = 'loading';
   let mealData: Meal | null | 'loading' | 'error' = 'loading';
@@ -44,14 +71,26 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   let editing = false;
   const s = () => ctx.store.get();
   const hasSchool = () => !!s().school.code;
+  const subjectOf = (id: string | null) => s().subjects.find(x => x.id === id);
+
+  // 수업이 끝난 뒤와 주말에는 시간표·급식·준비물이 다음 수업일로 넘어간다. null = 한동안 수업 없음
+  const target = (d: Date): { day: Date | null; name: string } => {
+    const { kind } = dayState(d, s());
+    if (kind !== 'after' && kind !== 'weekend') return { day: d, name: '오늘' };
+    const off = new Set(schoolEvents.filter(e => e.off && !s().hiddenEvents.includes(e.name)).map(e => e.date));
+    const day = nextSchoolDay(d, off);
+    return { day, name: day ? dayName(d, day) : '오늘' };
+  };
 
   // ── 맨 위: 반 이름 · 날짜 · 시계 / 날씨
   const renderTop = () => {
     const d = deps.now();
+    const [ampm, ...time] = d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }).split(' ');
     const when = h('div', { className: 'dash-when' },
-      h('span', { className: 'dash-class' }, s().classroom.name || '우리 반'),
-      h('span', { className: 'dash-date' }, `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`),
-      h('span', { className: 'dash-clock' }, d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })));
+      h('span', { className: 'dash-clock' }, h('small', {}, ampm), time.join(' ')),
+      h('div', { className: 'dash-today' },
+        h('span', { className: 'dash-date' }, `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`),
+        h('span', { className: 'dash-class' }, s().classroom.name || '우리 반')));
     top.replaceChildren(when, renderDays(), renderWeather());
   };
 
@@ -90,29 +129,40 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   };
 
   // ── 지금 칸: 몇 교시 · 무슨 수업
-  const subjectOf = (id: string | null) => s().subjects.find(x => x.id === id);
-  const nowContent = (st: DayState, d: Date): { kind: string; label: string; big: string; sub?: string; tr?: string; bar?: number; left?: string; expr: Expr; prop: Prop | null } => {
+  const nowContent = (st: DayState, d: Date): { kind: string; label: string; big: string; sub?: string; tr?: Translatable; bar?: number; left?: string; expr: Expr; prop: Prop | null } => {
     switch (st.kind) {
       case 'class': {
         const subj = subjectOf(st.slot.subjectId);
         const total = st.endsAt.getTime() - st.startsAt.getTime();
         const leftMs = st.endsAt.getTime() - d.getTime();
         return { kind: 'class', label: subj ? `지금은 ${st.slot.period.label}` : '지금은', big: subj?.ko ?? st.slot.period.label,
-          tr: subj ? translationsFor(subj, ctx.langs()).map(t => t.text).join(' · ') : undefined,
+          tr: subj,
           bar: 1 - leftMs / total, sub: `${hm(st.endsAt)}까지`, left: `${Math.max(1, Math.ceil(leftMs / 60e3))}분 남음`, expr: 'happy', prop: 'pencil' };
       }
       case 'break': case 'lunch': case 'before': {
         const subj = subjectOf(st.next.subjectId);
         const next = `${st.next.period.label}${subj ? ` ${subj.ko}` : ''}`;
         const mins = Math.max(1, Math.ceil((st.startsAt.getTime() - d.getTime()) / 60e3));
-        if (st.kind === 'before') return { kind: 'before', label: '곧 시작해요', big: next, sub: `${hm(st.startsAt)}에 시작`, left: `${mins}분 뒤`, expr: 'happy', prop: 'wave' };
-        if (st.kind === 'lunch') return { kind: 'lunch', label: '맛있게 먹어요', big: '점심시간', sub: `다음은 ${next}`, left: `${hm(st.startsAt)} 시작`, expr: 'happy', prop: 'spoon' };
-        return { kind: 'break', label: '잠깐 쉬어요', big: '쉬는 시간', sub: `다음은 ${next}`, left: `${mins}분 뒤 시작`, expr: 'happy', prop: 'cup' };
+        // 1분 전: 칸 색과 말을 바꿔 자리에 앉게 한다
+        if (st.startsAt.getTime() - d.getTime() <= 60e3) return { kind: 'soon', label: `곧 ${next}`, big: TALK.soon.ko, tr: TALK.soon, sub: `${hm(st.startsAt)}에 시작`, left: '1분 전', expr: 'happy', prop: 'wave' };
+        if (st.kind === 'before') return { kind: 'before', label: TALK.before.ko, big: next, tr: TALK.before, sub: `${hm(st.startsAt)}에 시작`, left: `${mins}분 뒤`, expr: 'happy', prop: 'wave' };
+        if (st.kind === 'lunch') return { kind: 'lunch', label: '맛있게 먹어요', big: TALK.lunch.ko, tr: TALK.lunch, sub: `다음은 ${next}`, left: `${hm(st.startsAt)} 시작`, expr: 'happy', prop: 'spoon' };
+        return { kind: 'break', label: '잠깐 쉬어요', big: TALK.break.ko, tr: TALK.break, sub: `다음은 ${next}`, left: `${mins}분 뒤 시작`, expr: 'happy', prop: 'cup' };
       }
-      case 'after': return { kind: 'after', label: '오늘도 수고했어요', big: '수업 끝!', sub: '내일 또 만나요', expr: 'happy', prop: 'wave' };
-      default: return { kind: 'weekend', label: '오늘은 쉬는 날', big: '즐거운 주말', sub: '월요일에 만나요', expr: 'sleep', prop: 'zzz' };
+      case 'after': return { kind: 'after', label: '오늘도 수고했어요', big: TALK.after.ko, tr: TALK.after, sub: meet(d), expr: 'happy', prop: 'wave' };
+      default: return { kind: 'weekend', label: '오늘은 쉬는 날', big: TALK.weekend.ko, tr: TALK.weekend, sub: meet(d), expr: 'sleep', prop: 'zzz' };
     }
   };
+
+  const meet = (d: Date) => {
+    const t = target(d);
+    return !t.day ? '건강하게 지내요' : t.name === '내일' ? '내일 또 만나요' : `${t.name}에 만나요`;
+  };
+  // 번역 줄: 국기 + 글자
+  const trLine = (item: Translatable) => h('div', { className: 'dash-now-tr' }, ...translationsFor(item, ctx.langs()).map(t => {
+    const flag = LANGUAGES.find(l => l.code === t.lang)?.flag;
+    return h('span', { lang: t.lang }, flag ? h('img', { className: 'flag', src: flag, alt: '' }) : '', t.text);
+  }));
 
   // 책 쪽수: 눌러서 바로 고친다 (쉬는 시간 창을 안 연 날을 위해)
   const pageButton = (id: string, name: string, page: number | null) => h('button', {
@@ -132,9 +182,9 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     const bookId = st.kind === 'class' ? st.slot.subjectId : st.kind === 'break' || st.kind === 'lunch' || st.kind === 'before' ? st.next.subjectId : null;
     const book = subjectOf(bookId);
     const pageBtn = book && !book.noBook ? pageButton(book.id, book.ko, pageOf(book)) : null;
-    const big = h('div', { className: 'dash-now-big', dataset: { len: c.big.length <= 3 ? 's' : c.big.length <= 5 ? 'm' : 'l' } }, c.big);
+    const big = h('div', { className: 'dash-now-big' }, c.big);
     const kids: Node[] = [h('div', { className: 'dash-now-label' }, c.label), st.kind === 'class' && pageBtn ? h('div', { className: 'dash-now-bigrow' }, big, pageBtn) : big];
-    if (c.tr) kids.push(h('div', { className: 'dash-now-tr', lang: ctx.langs()[0] ?? 'en' }, c.tr));
+    if (c.tr && translationsFor(c.tr, ctx.langs()).length) kids.push(trLine(c.tr));
     const line = h('div', { className: 'dash-now-line' });
     if (c.sub) line.append(h('span', { className: 'dash-now-sub' }, c.sub));
     if (st.kind !== 'class' && pageBtn) line.append(pageBtn);
@@ -144,22 +194,39 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
       line.append(bar);
     }
     if (c.left) line.append(h('span', { className: 'dash-now-left' }, c.left));
-    kids.push(line);
     const art = html(mascotSvg(mascotFor(s().mascot, d), { expr: c.expr, prop: c.prop, cls: 'dash-mascot' }));
-    now.replaceChildren(h('div', { className: 'dash-now-text' }, ...kids), art);
+    now.replaceChildren(h('div', { className: 'dash-now-body' }, h('div', { className: 'dash-now-text' }, ...kids), art), line);
+    fitNow();
+  };
+  const fitNow = () => {
+    const box = now.querySelector<HTMLElement>('.dash-now-text')!, big = now.querySelector<HTMLElement>('.dash-now-big')!;
+    fit(big, 12, 3, () => tall(box) || wide(box) || wide(big));
   };
 
   // ── 선생님 한마디: 누르면 그 자리에서 고친다. 오늘 하루만 보이고, 안 쓰면 기본 문구가 돌아간다
+  // 수업 중에는 오늘·내일 안내, 끝난 뒤에는 다음 수업일 준비물. 같은 날 것은 한 줄로 모은다
+  const notes = (d: Date): [string, string][] => {
+    const t = target(d);
+    const list = t.name === '오늘' ? weeklyNotes(s(), d) : notesFor(s(), d, t.day!);
+    const by = new Map<string, string[]>();
+    for (const n of list) by.set(n.label, [...(by.get(n.label) ?? []), n.text]);
+    return [...by].map(([label, texts]) => [label, texts.join(', ')]);
+  };
+  const msgKey = (d: Date) => JSON.stringify([todaysMessage(s(), d), notes(d)]);
+  let shownMsg = '';
+
   const renderMsg = () => {
     const d = deps.now();
+    shownMsg = msgKey(d);
     const m = todaysMessage(s(), d);
     const title = h('h2', { className: 'dash-msg-title' }, iconEl('chat'), '선생님 한마디');
     if (!editing) {
       const text = h('button', { className: 'dash-msg-text', title: '눌러서 오늘의 한마디 쓰기', dataset: { action: 'edit-message' },
-        onclick: () => { editing = true; renderMsg(); } }, m.text);
-      const hint = h('span', { className: 'dash-msg-hint' }, iconEl('pencil'), m.custom ? '오늘 쓴 한마디 · 눌러서 고치기' : '눌러서 오늘의 한마디 쓰기');
-      const notes = weeklyNotes(s(), d);
-      msg.replaceChildren(title, text, hint, notes.length ? h('ul', { className: 'dash-weekly' }, ...notes.map(n => h('li', {}, h('b', {}, `${n.label}:`), ` ${n.text}`))) : '');
+        onclick: () => { editing = true; renderMsg(); } }, h('span', {}, m.text));
+      title.append(h('span', { className: 'dash-msg-hint' }, iconEl('pencil'), m.custom ? '눌러서 고치기' : '눌러서 쓰기'));
+      const list = notes(d);
+      msg.replaceChildren(title, text, list.length ? h('ul', { className: 'dash-weekly' }, ...list.map(([label, t]) => h('li', {}, h('b', {}, `${label}:`), ` ${t}`))) : '');
+      fitMsg();
       return;
     }
     const area = h('textarea', { className: 'dash-msg-input', value: m.custom ? m.text : '', placeholder: m.text, rows: 3, maxLength: 80, dataset: { field: 'message' } });
@@ -182,47 +249,77 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     area.focus();
   };
 
-  // ── 왼쪽 아래: 오늘 시간표
+  const fitMsg = () => {
+    const box = msg.querySelector<HTMLElement>('.dash-msg-text'), text = box?.querySelector<HTMLElement>('span');
+    if (box && text) fit(text, 5.6, 2, () => text.offsetHeight > box.clientHeight || wide(text));
+  };
+
+  // ── 왼쪽 아래: 오늘 시간표 (수업이 끝나면 다음 수업일)
   const renderTT = () => {
     const d = deps.now();
     const st = dayState(d, s());
-    const title = h('h2', { className: 'dash-corner-title' }, iconEl('calendar'), '오늘 시간표');
-    if (st.kind === 'weekend') { tt.replaceChildren(title, h('p', { className: 'dash-faint' }, '오늘은 수업이 없어요')); return; }
+    const t = target(d);
+    const today = t.name === '오늘';
+    const title = h('h2', { className: 'dash-corner-title' }, iconEl('calendar'), `${t.name} 시간표`);
+    tt.classList.toggle('next-day', !today);
+    if (!t.day) { tt.replaceChildren(title, h('p', { className: 'dash-faint' }, '한동안 수업이 없어요')); return; }
+    if (!today && !/^\d/.test(t.name)) title.append(h('span', { className: 'dash-tt-date' }, `${t.day.getMonth() + 1}월 ${t.day.getDate()}일 ${DAYS[t.day.getDay()]}요일`));
+    const rows = todayRows(t.day, s());
+    if (!rows.some(r => r.kind === 'period' && r.slot.subjectId)) title.append(h('a', { className: 'dash-tt-date', href: '#/settings' }, '설정에서 시간표를 넣어 주세요'));
     const curIdx = st.kind === 'class' ? st.slot.index : -1;
     const nextIdx = st.kind === 'break' || st.kind === 'lunch' || st.kind === 'before' ? st.next.index : -1;
-    const lastDone = st.kind === 'after' ? Infinity : st.kind === 'class' ? st.slot.index : nextIdx;
+    const lastDone = !today ? -1 : st.kind === 'class' ? st.slot.index : nextIdx;
     const list = h('ol', { className: 'dash-tt-list' });
-    for (const row of todayRows(d, s())) {
+    for (const row of rows) {
       if (row.kind === 'lunch') {
         const lunchNow = st.kind === 'lunch';
-        list.append(h('li', { className: `lunch${lunchNow ? ' next' : ''}` }, '점심', h('small', {}, row.start)));
+        list.append(h('li', { className: `lunch${lunchNow ? ' cur' : ''}` }, h('span', {}, '점심'), h('small', {}, row.start)));
         continue;
       }
       const i = row.slot.index;
       const subj = subjectOf(row.slot.subjectId);
       const cls = i === curIdx ? 'cur' : i === nextIdx ? 'next' : i < lastDone ? 'done' : '';
-      list.append(h('li', { className: cls, ariaCurrent: i === curIdx ? 'step' : null } as any, subj?.ko ?? '—', h('small', {}, row.slot.period.label.replace('교시', ''))));
+      list.append(h('li', { className: cls, ariaCurrent: i === curIdx ? 'step' : null } as any, h('span', {}, subj?.ko ?? '—'), h('small', {}, row.slot.period.label)));
     }
     tt.replaceChildren(title, list);
+    fitTT();
+  };
+  const fitTT = () => {
+    for (const li of tt.querySelectorAll<HTMLElement>('li')) {
+      const name = li.querySelector('span')!;
+      fit(name, 2.9, 1.4, () => wide(name) || tall(li));
+    }
   };
 
   // ── 오른쪽 아래: 급식
   const renderMeal = () => {
-    const title = h('h2', { className: 'dash-corner-title' }, iconEl('bowl'), '오늘 급식');
+    const { name } = target(deps.now());
+    const title = h('h2', { className: 'dash-corner-title' }, iconEl('bowl'), `${name} 급식`);
     if (!hasSchool()) { meal.replaceChildren(title, h('a', { className: 'dash-faint', href: '#/settings' }, '설정에서 학교를 골라 주세요')); return; }
     if (mealData === 'loading') { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, '불러오는 중…')); return; }
     if (mealData === 'error') { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, '급식을 불러오지 못했어요')); return; }
-    if (!mealData) { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, '오늘은 급식이 없어요')); return; }
+    if (!mealData) { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, `${name}은 급식이 없어요`)); return; }
     if (mealData.kcal) title.append(h('span', { className: 'dash-kcal' }, `${mealData.kcal} kcal`));
     meal.replaceChildren(title, h('ul', { className: 'dash-meal-list' }, ...mealData.dishes.map(x => h('li', {}, x))));
+    fitMeal();
+  };
+  const fitMeal = () => {
+    const ul = meal.querySelector<HTMLElement>('.dash-meal-list');
+    if (!ul) return;
+    ul.style.gridTemplateRows = `repeat(${Math.ceil(ul.children.length / 2)}, auto)`;
+    fit(ul, 2.6, 1.4, () => tall(ul) || ([...ul.children] as HTMLElement[]).some(wide));
   };
 
-  // ── 가운데 아래: 교사용 도구 (작게)
+  // ── 맨 아래: 꺼내 둔 도구와 도구 모음
+  const full = fullscreenButton();
+  full.classList.add('quiet', 'dash-tool');
   const renderTools = () => {
     tools.replaceChildren(
-      ...features.map(f => h('a', { className: 'btn quiet dash-tool', href: `#/f/${f.id}` }, iconEl(FEATURE_ICON[f.id] ?? 'noise'), f.title.ko)),
-      h('button', { className: 'btn quiet dash-tool', dataset: { action: 'break' }, onclick: () => deps.openBreak(ctx) }, iconEl('cup'), '쉬는 시간'),
+      ...favoritesOf(s(), features).map(f => h('a', { className: 'btn dash-tool', href: `#/f/${f.id}` }, iconEl(f.icon), f.title.ko)),
+      h('a', { className: 'btn dash-tool all', href: '#/tools' }, iconEl('grid'), '도구 모음'),
+      h('button', { className: 'btn dash-tool rest', dataset: { action: 'break' }, onclick: () => deps.openBreak(ctx) }, iconEl('cup'), '쉬는 시간'),
       h('a', { className: 'btn quiet dash-tool', href: '#/settings' }, iconEl('gear'), '설정'),
+      full,
       backupNotice());
   };
 
@@ -238,16 +335,24 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
 
   const loadWeather = async () => {
     if (!hasSchool()) return;
-    weather = (await getWeather(s().school, deps.fetch)) ?? 'error';
+    const { code } = s().school;
+    const got = (await getWeather(s().school, deps.fetch)) ?? 'error';
+    if (code !== s().school.code) return; // 그사이 학교를 바꿨다
+    weather = got;
     renderTop();
   };
   const loadMeal = async () => {
-    const day = ymd(deps.now());
+    const d = deps.now();
+    const day = ymd(target(d).day ?? d);
     if (!hasSchool() || day === mealDay) return;
     mealDay = day;
-    mealData = 'loading';
+    if (mealData !== 'error') mealData = 'loading';
     renderMeal();
-    mealData = await getMeal(s().school, day, deps.fetch);
+    const { code } = s().school;
+    const got = await getMeal(s().school, day, deps.fetch);
+    if (mealDay !== day || code !== s().school.code) return;
+    mealData = got;
+    if (got === 'error') mealDay = ''; // 다음 분에 다시 시도
     renderMeal();
   };
 
@@ -258,7 +363,8 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     const r = await getSchoolEvents(s().school, s().classroom.grade, day, deps.fetch);
     if (r === 'error') { eventsDay = ''; return; } // 다음 tick에 다시 시도
     schoolEvents = r;
-    renderTop();
+    renderAll(); // 쉬는 날을 알게 되면 다음 수업일이 달라진다
+    loadMeal();
   };
 
   const renderAll = () => { renderTop(); renderNow(); if (!editing) renderMsg(); renderTT(); renderMeal(); renderTools(); };
@@ -267,7 +373,18 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   loadMeal();
   loadEvents();
 
-  const tick = setInterval(() => { renderTop(); renderNow(); renderTT(); loadMeal(); loadEvents(); }, 15e3);
+  // 1초마다 보되 분이 바뀔 때만 다시 그린다. 한마디·매주 안내는 내용이 달라졌을 때만(자정, 낮 12시, 수업 끝)
+  const minuteOf = (d: Date) => `${ymd(d)} ${hm(d)}`;
+  let shown = minuteOf(deps.now());
+  const tick = setInterval(() => {
+    const d = deps.now();
+    if (minuteOf(d) === shown) return;
+    shown = minuteOf(d);
+    renderTop(); renderNow(); renderTT(); renderTools();
+    if (!editing && msgKey(d) !== shownMsg) renderMsg();
+    loadMeal(); loadEvents();
+    if (weather === 'error') loadWeather();
+  }, 1e3);
   const wx = setInterval(loadWeather, 30 * 60e3);
   let lastSchool = s().school.code;
   let lastGrade = s().classroom.grade;
@@ -277,7 +394,11 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     renderAll();
   });
 
+  // 창 크기나 글꼴이 바뀌면 글자 크기를 다시 맞춘다
+  const refit = () => { fitNow(); fitMsg(); fitTT(); fitMeal(); };
+  window.addEventListener('resize', refit);
+  document.fonts?.addEventListener('loadingdone', refit);
   window.addEventListener(BACKUP_EVENT, renderTools);
-  return () => { clearInterval(tick); clearInterval(wx); unsub(); window.removeEventListener(BACKUP_EVENT, renderTools); root.remove(); };
+  return () => { window.removeEventListener('resize', refit); document.fonts?.removeEventListener('loadingdone', refit); clearInterval(tick); clearInterval(wx); unsub(); window.removeEventListener(BACKUP_EVENT, renderTools); root.remove(); };
 }
 

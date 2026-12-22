@@ -1,0 +1,54 @@
+/* 칠판: 위는 그리는 도구, 가운데는 2:1 판, 아래 가운데는 쪽과 바탕 */
+.tool-board { gap: 10px; padding: 12px calc(var(--u) * 1.6) 14px; }
+.tool-board .tool-actions { justify-content: center; flex-wrap: nowrap; gap: calc(var(--u) * 1.2); }
+.tool-board .tool-stage { display: flex; flex-direction: column; gap: 10px; }
+.tool-board.folded .tool-actions, .tool-board.folded .board-extra { visibility: hidden; }
+
+.board-group { display: flex; align-items: center; gap: 6px; }
+.tool-board .btn { padding: 0.45em 0.8em; white-space: nowrap; }
+.tool-board .btn .icon { width: 1.5em; height: 1.5em; }
+.tool-board .btn[aria-pressed="true"] { background: var(--butter-deep); }
+.board-color { width: 38px; height: 38px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--c); }
+.board-color[aria-pressed="true"] { outline: 4px solid var(--butter-deep); outline-offset: 2px; }
+.board-size { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; }
+.board-size:hover { background: var(--paper); }
+.board-size[aria-pressed="true"] { background: var(--butter-deep); }
+.board-size:disabled { opacity: 0.4; cursor: not-allowed; }
+.board-size i { border-radius: 50%; background: var(--ink); width: 7px; height: 7px; }
+.board-size:nth-child(2) i { width: 13px; height: 13px; }
+.board-size:nth-child(3) i { width: 21px; height: 21px; }
+
+.board-stamp { position: relative; }
+.board-tray { position: absolute; top: calc(100% + 10px); right: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, auto); gap: 8px; padding: 14px; background: var(--butter); font-size: 22px; }
+.board-tray[hidden] { display: none; }
+
+.board-area { flex: 1; min-height: 0; container-type: size; position: relative; display: flex; justify-content: center; align-items: center; }
+.board-sheet { width: min(100cqw, 200cqh); aspect-ratio: 2; border-radius: 14px; touch-action: none; user-select: none; cursor: crosshair; }
+.board-sheet::before { z-index: 2; }
+.board-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.board-sheet[data-tool="eraser"] { cursor: none; }
+.board-sheet[data-tool="text"] { cursor: text; }
+.board-ring { position: absolute; z-index: 3; width: 2.4%; aspect-ratio: 1; transform: translate(-50%, -50%); box-sizing: border-box; border: 3px solid var(--ink); border-radius: 50%; background: #ffffffb3; pointer-events: none; }
+.board-ring[hidden] { display: none; }
+.tool textarea.board-text { position: absolute; z-index: 3; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 3px dashed var(--sky-deep); outline-offset: 0; background: transparent;
+  font-weight: 800; resize: none; overflow: hidden; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; user-select: text; }
+.board-text::placeholder { color: inherit; opacity: 0.5; }
+.board-note { position: absolute; z-index: 4; bottom: 14px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; box-sizing: border-box; margin: 0; padding: 0.5em 1.2em; border-radius: 999px;
+  background: var(--butter); border: 2.5px solid var(--ink); font-size: max(18px, calc(var(--u) * 1.5)); font-weight: 800; pointer-events: none; }
+.board-note[hidden] { display: none; }
+
+/* 왼쪽 아래(타이머·쉬는 시간 알약)와 오른쪽 아래(쉬는 시간 버튼)를 비운다 */
+.board-foot { min-height: 46px; margin: 0 185px; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 0.9); font-size: max(14px, calc(var(--u) * 1.15)); }
+.board-extra, .board-pages { display: flex; align-items: center; gap: 6px; }
+.board-count { min-width: 4.6em; text-align: center; font-weight: 800; font-size: 1.15em; white-space: nowrap; }
+.board-foot [data-action="prev"] .icon { transform: rotate(-90deg); }
+.board-foot [data-action="next"] .icon { transform: rotate(90deg); }
+.tool-board.folded [data-action="fold"] .icon { transform: rotate(180deg); }
+
+.board-bgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+.board-bgs button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 0; border-radius: 16px; background: transparent; font-weight: 800; font-size: 17px; }
+.board-bgs button:hover { background: var(--ground); }
+.board-bgs button[aria-pressed="true"] { background: var(--butter-deep); }
+.board-bgs canvas { width: 100%; border: 2px solid var(--ink); border-radius: 10px; box-sizing: border-box; }
+
+@media (max-width: 1100px) { .board-tool span { display: none; } }

@@ -1,6 +1,9 @@
 /* 쉬는 시간 시작 창 */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 200; background: #4a3b3659; display: flex; align-items: center; justify-content: center; }
 .dialog { background: var(--paper); padding: 26px 30px; width: min(780px, 92vw); max-height: 90vh; overflow: auto; box-sizing: border-box; }
+.break-start { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 14px 0 0; padding: 14px 20px; background: var(--butter); }
+.break-plan { margin: 0; font-size: 18px; line-height: 1.4; word-break: keep-all; }
+.break-go { flex: none; font-size: 28px; }
 .dialog h2 { margin: 0 0 4px; display: flex; align-items: center; gap: 0.4em; font-size: 26px; }
 .dialog h3 { margin: 20px 0 8px; font-size: 16px; color: var(--ink-soft); }
 .dialog .next { margin: 0; font-size: 18px; font-weight: 800; color: var(--pink-ink); }
@@ -16,40 +19,58 @@
 .custom-form .icon-input { width: 52px; text-align: center; }
 .dialog .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; font-size: 18px; }
 
-/* 쉬는 시간 화면 */
-.break-overlay { position: fixed; inset: 0; z-index: 100; background: var(--sky); display: flex; align-items: center; justify-content: center; }
-.break-main { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; text-align: center; max-height: 100vh; padding: 3vh 2vw; box-sizing: border-box; }
-.break-title { font-size: clamp(28px, min(5vw, 7vh), 64px); color: var(--sky-ink); }
-.break-hero { display: flex; align-items: center; gap: 3vw; }
-.break-clock { position: relative; width: min(32vh, 32vw); aspect-ratio: 1; }
+/* 쉬는 시간 화면: 왼쪽 시계, 오른쪽 할 일. --u는 16:9 화면 폭의 1% */
+.break-overlay { --u: min(1vw, 1.7778vh); position: fixed; inset: 0; z-index: 100; background: var(--sky); word-break: keep-all; }
+.break-main { height: 100%; box-sizing: border-box; padding: calc(var(--u) * 2.4) calc(var(--u) * 3); display: grid; grid-template: "title title" auto "hero tasks" 1fr / calc(var(--u) * 36) 1fr; gap: calc(var(--u) * 1.4) calc(var(--u) * 3); text-align: center; }
+.break-title { grid-area: title; justify-self: start; display: flex; align-items: baseline; gap: 0.6em; font-size: calc(var(--u) * 4.4); line-height: 1.2; color: var(--sky-ink); }
+.break-title .tr { font-size: 0.5em; }
+.break-hero { grid-area: hero; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); }
+.break-clock { position: relative; width: calc(var(--u) * 27); aspect-ratio: 1; }
 .break-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
 .break-ring circle { fill: none; stroke-width: 14; }
 .break-ring .track { stroke: var(--paper); }
 .break-ring .bar { stroke: var(--pink-deep); stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
 .break-ring .edge { stroke: var(--ink); stroke-width: 2.5; }
 .break-time { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: min(8.5vh, 8.5vw); font-weight: 800; font-variant-numeric: tabular-nums; }
-.break-time.long { font-size: min(5.6vh, 5.6vw); }
-.break-mascot { width: min(26vh, 22vw); height: auto; }
-.break-until { font-size: clamp(20px, 2.5vw, 32px); }
-.tasks { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 8px; }
-.task { display: flex; align-items: center; gap: 12px; background: var(--paper); padding: 12px 24px; font-size: clamp(18px, min(2.4vw, 3.4vh), 34px); }
-.task-icon { font-size: 1.5em; line-height: 1; display: inline-flex; }
+  font-size: calc(var(--u) * 7.6); font-weight: 800; font-variant-numeric: tabular-nums; }
+.break-time.long { font-size: calc(var(--u) * 5); }
+.break-hero .break-mascot { position: absolute; left: 0; bottom: 0; width: calc(var(--u) * 9); height: auto; }
+.break-until { font-size: calc(var(--u) * 2.4); min-height: calc(var(--u) * 8); padding-left: calc(var(--u) * 8); }
+.break-pill-label { display: none; }
+.tasks { grid-area: tasks; min-height: 0; display: grid; align-content: center; gap: calc(var(--u) * 1); }
+.tasks[data-size="l"] { font-size: calc(var(--u) * 3.6); gap: calc(var(--u) * 1.8); }
+.tasks[data-size="m"] { font-size: calc(var(--u) * 2.5); }
+.tasks[data-size="s"], .tasks[data-size="xs"] { grid-template-columns: 1fr 1fr; font-size: calc(var(--u) * 2.4); }
+.tasks[data-size="xs"] { font-size: calc(var(--u) * 2); gap: calc(var(--u) * 0.6); }
+.tasks:is([data-size="s"], [data-size="xs"]) .task:first-child { grid-column: 1 / -1; }
+.task { display: flex; align-items: center; gap: 0.6em; background: var(--paper); padding: 0.3em 0.9em; line-height: 1.3; text-align: left; min-width: 0; }
+.task-icon { font-size: 1.5em; line-height: 1; display: inline-flex; flex: none; }
 .task-icon .icon { width: 1em; height: 1em; color: var(--pink-ink); }
 .task .tr { justify-content: flex-start; }
-.break-controls { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; font-size: 16px; }
-.break-controls .btn { background: #ffffffb3; }
-.break-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; cursor: pointer;
-  font-size: clamp(48px, 9vw, 120px); background: var(--mint); animation: pop 0.6s cubic-bezier(.16, 1, .3, 1); text-align: center; }
-.break-end .break-mascot { width: min(30vh, 26vw); }
+.break-controls { position: absolute; top: calc(var(--u) * 2); right: calc(var(--u) * 2.4); display: flex; gap: 8px; font-size: max(16px, calc(var(--u) * 1.3)); }
+/* 끝나기 1분 전 */
+.break-overlay.soon { background: var(--butter); }
+.soon .break-until { font-size: calc(var(--u) * 3); }
+.soon .break-title { color: var(--butter-ink); }
+.break-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); cursor: pointer;
+  font-size: calc(var(--u) * 8); line-height: 1.2; background: var(--mint); animation: pop 0.6s cubic-bezier(.16, 1, .3, 1); text-align: center; }
+.break-end .multi .tr { font-size: 0.45em; }
+.break-end .break-mascot { width: calc(var(--u) * 13); height: auto; }
+.break-end-next { background: var(--paper); padding: calc(var(--u) * 1) calc(var(--u) * 3); font-size: calc(var(--u) * 5); }
 @keyframes pop { from { transform: scale(0.92); opacity: 0; } }
 
 /* 접힌 상태: 왼쪽 아래 작은 시간 표시 */
-.break-overlay.minimized { inset: auto auto 20px 20px; width: 150px; height: 64px; border-radius: 999px; cursor: pointer; background: var(--butter);
+.break-overlay.minimized { inset: auto auto 20px 20px; width: 214px; height: 50px; border-radius: 999px; cursor: pointer; background: var(--butter);
   box-shadow: inset 0 0 0 3px var(--ink); }
-.break-overlay.minimized .break-main > :not(.break-hero), .break-overlay.minimized .break-controls,
-.break-overlay.minimized .break-ring, .break-overlay.minimized .break-mascot { display: none; }
-.break-overlay.minimized .break-main { padding: 0; }
-.break-overlay.minimized .break-clock { width: auto; aspect-ratio: auto; }
-.break-overlay.minimized .break-time { position: static; font-size: 28px; }
-@media (prefers-reduced-motion: reduce) { .break-end { animation: none; } }
+.break-overlay.minimized.soon { background: var(--pink); }
+.minimized :is(.break-title, .tasks, .break-until, .break-ring, .break-mascot), .break-overlay.minimized .break-controls { display: none; }
+.minimized .break-main { display: flex; align-items: center; justify-content: center; padding: 0; }
+.minimized .break-hero { flex-direction: row; gap: 10px; }
+.minimized .break-clock { width: auto; aspect-ratio: auto; }
+.minimized .break-time { position: static; font-size: 24px; }
+.minimized .break-pill-label { display: block; font-size: 16px; }
+/* 첫 화면: 도구 줄 왼쪽 빈자리에 시간만 (시간표를 가리지 않게) */
+body:has(.dash) .break-overlay.minimized { bottom: calc(var(--u) * 1.2); width: 106px; height: 42px; }
+body:has(.dash) .minimized .break-pill-label { display: none; }
+@media (max-aspect-ratio: 1/1) { .break-overlay:not(.minimized) .break-main { display: flex; flex-direction: column; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .break-end { animation: none; } .break-ring .bar { transition: none; } }
