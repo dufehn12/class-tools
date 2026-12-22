@@ -31,6 +31,10 @@ export function defaultSettings(): Settings {
     school: { name: '', office: '', code: '', city: '', lat: 0, lon: 0 },
     message: { text: '', date: '', defaults: DEFAULT_MESSAGES },
     mascot: 'daily',
+    roster: [],
+    favorites: ['noise', 'timer', 'pick', 'notice'],
+    sound: true,
+    tools: {},
     subjectsRev: SUBJECTS_REV,
   });
 }
@@ -76,6 +80,10 @@ function fromRaw(raw: unknown): Settings {
   s.events = s.events.filter(e => isObj(e) && typeof e.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
   s.hiddenEvents = s.hiddenEvents.filter(x => typeof x === 'string');
   s.weekly = s.weekly.filter(w => isObj(w) && [1, 2, 3, 4, 5].includes(w.day as number) && typeof w.text === 'string');
+  s.roster = s.roster.filter(x => isObj(x) && typeof x.id === 'string' && typeof x.no === 'number' && typeof x.name === 'string')
+    .map(x => ({ id: x.id, no: x.no, name: x.name, away: typeof x.away === 'string' ? x.away : '' }));
+  s.favorites = s.favorites.filter(x => typeof x === 'string');
+  s.tools = isObj(raw.tools) ? structuredClone(raw.tools) : {}; // 안쪽 모양은 도구마다 직접 검사한다
   return addNewSubjects(s, rev);
 }
 

@@ -6,6 +6,7 @@ export interface Period { label: string; start: string; end: string } // "HH:MM"
 export type Weekday = 1 | 2 | 3 | 4 | 5;
 export type Stage = 0 | 1 | 2 | 3;
 export interface School { name: string; office: string; code: string; city: string; lat: number; lon: number }
+export interface Student { id: string; no: number; name: string; away: string } // away: 결석한 날(YYYY-MM-DD), 그날 하루만 빠진다
 export interface Settings {
   version: 1;
   languages: LangCode[];
@@ -32,5 +33,9 @@ export interface Settings {
   school: School; // code가 빈 문자열이면 아직 안 고름
   message: { text: string; date: string; defaults: string[] }; // text는 date(YYYY-MM-DD) 하루만
   mascot: string; // daily 또는 캐릭터 id
+  roster: Student[]; // 우리 반 명단 (이 브라우저와 백업 파일에만 있다)
+  favorites: string[]; // 첫 화면에 꺼내 둔 도구 id
+  sound: boolean; // 새 수업 도구들의 효과음 (쉬는 시간 알림음은 break.chime)
+  tools: Record<string, unknown>; // 도구별 저장값: src/core/tools.ts로만 읽고 쓴다
   subjectsRev: number; // 기본 과목 목록을 어느 판까지 받았는지
 }

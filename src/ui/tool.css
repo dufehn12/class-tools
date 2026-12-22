@@ -1,0 +1,32 @@
+/* 수업 도구 공통 틀. --u는 16:9 화면 폭의 1% (대시보드와 같음) */
+.tool { --u: min(1vw, 1.7778vh); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2.4) calc(var(--u) * 2); font-size: calc(var(--u) * 1.5); word-break: keep-all; }
+/* 왼쪽 위에는 '처음 화면' 버튼이 떠 있다 */
+.tool-bar { display: flex; align-items: center; gap: calc(var(--u) * 1.2); min-height: 44px; padding-left: 150px; }
+.tool-title { margin: 0; display: flex; align-items: center; gap: 0.35em; font-size: calc(var(--u) * 2.4); font-weight: 800; white-space: nowrap; }
+.tool-actions { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 0.6); font-size: max(14px, calc(var(--u) * 1.3)); }
+.tool-stage { flex: 1; min-height: 0; position: relative; }
+/* 오른쪽 아래에는 '쉬는 시간' 버튼(약 150×50px)이 떠 있다: 거기 놓이는 것은 비켜 둔다 */
+.tool-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); font-size: calc(var(--u) * 2.6); font-weight: 800; }
+.tool-empty p { margin: 0; }
+
+.segmented { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 2px #e6ddd8; }
+.segmented button { border: 0; border-radius: 999px; padding: 0.4em 1em; background: transparent; color: var(--ink-soft); font-weight: 800; white-space: nowrap; transition: background-color 0.15s; }
+.segmented button:hover { background: var(--ground); color: var(--ink); }
+.segmented button.selected { background: var(--pink); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+
+.dialog-backdrop { position: fixed; inset: 0; z-index: 200; background: #4a3b3659; display: flex; align-items: center; justify-content: center; }
+.dialog { background: var(--paper); padding: 26px 30px; width: min(780px, 92vw); max-height: 90vh; overflow: auto; box-sizing: border-box; font-size: 16px; }
+.tool-dialog .dialog { width: min(560px, 92vw); }
+.tool-dialog h2 { margin: 0 0 8px; font-size: 26px; }
+.tool-dialog .hint { margin: 0 0 12px; color: var(--ink-soft); }
+.tool-dialog .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.tool-dialog .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; font-size: 18px; }
+.tool input:not([type="checkbox"], [type="range"], [type="color"]), .tool select, .tool textarea,
+.tool-dialog input:not([type="checkbox"], [type="range"]), .tool-dialog select, .tool-dialog textarea {
+  font: inherit; padding: 6px 10px; border: 2px solid #e6ddd8; border-radius: 12px; background: var(--paper); color: var(--ink); box-sizing: border-box; }
+.tool-dialog textarea { width: 100%; line-height: 1.5; resize: vertical; }
+.tool-dialog input[type="number"] { width: 5em; }
+
+@media (max-aspect-ratio: 1/1) { .tool { --u: 1.6vw; } }
+@media (prefers-reduced-motion: reduce) { .tool *, .tool-dialog * { animation: none !important; transition: none !important; } }
