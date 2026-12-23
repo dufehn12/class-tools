@@ -1,48 +1,56 @@
-/* 손그림 그림책 화풍: 연하늘 바탕, 파스텔 면, 흔들리는 갈색 선. 그림자 없음. */
+/* 공통 화풍: 연하늘 바탕, 파스텔 면. 테두리와 그림자는 쓰지 않고, 화면마다 '지금' 칸(.focal) 하나만 도드라지게 한다 */
 :root {
   --ink: #4a3b36;
   --ink-soft: #75655e;
   --ink-faint: #b3a7a1;
   --ground: #f3f8fc;
   --paper: #ffffff;
+  --soft: #e8f1f8;   /* 흰 면 위의 칸·버튼 */
+  --field: #cddbe6;  /* 입력칸 선 */
   --pink: #ffd9e1;   --pink-deep: #f28fa8;  --pink-ink: #8a3f55;
   --butter: #fff0b0; --butter-deep: #ffd75e; --butter-ink: #6e5200;
   --sky: #cfe7f6;    --sky-deep: #6fb5e6;   --sky-ink: #1d5a87;
   --mint: #d6f0dc;   --mint-deep: #7fcf95;  --mint-ink: #2c6a3e;
   --peach: #ffe1c7;  --peach-ink: #8a4b12;
-  --line: 3px;
-  --r-hand: 30px 38px 34px 28px / 34px 28px 38px 30px;
+  --r: 22px;         /* 큰 칸 */
+  --r-in: 14px;      /* 큰 칸 안의 칸, 버튼 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* ── 화풍 세 가지. main = 지금 칸, tone = 그 위 보조 글자, accent = 가장 중요한 버튼, sel = 고른 것 */
+:root, [data-look="crayon"] { --main: var(--pink); --main-ink: var(--ink); --main-tone: var(--pink-ink); --line: var(--pink-deep);
+  --accent: var(--pink-deep); --sel: var(--pink); --sel-ink: var(--ink); --bar: var(--pink-deep); --bar-track: #fff7f9; }
+[data-look="board"] { --main: #234a3f; --main-ink: #f8f5e9; --main-tone: #ffe08a; --line: transparent;
+  --accent: var(--butter-deep); --sel: #234a3f; --sel-ink: #f8f5e9; --bar: #ffe08a; --bar-track: #ffffff2e; }
+[data-look="scene"] { --main: #e2efd3; --main-ink: var(--ink); --main-tone: #3c5a1e; --line: transparent;
+  --accent: #9ccb7c; --sel: #d3e8bf; --sel-ink: var(--ink); --bar: #7fb35c; --bar-track: #ffffffcc; }
 
 html { color: var(--ink); background: var(--ground); }
 ::selection { background: var(--pink); color: var(--ink); }
 * { scrollbar-width: thin; scrollbar-color: var(--ink-faint) transparent; }
-:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; border-radius: 12px; }
-input, select, textarea { caret-color: var(--pink-deep); accent-color: var(--pink-deep); }
+:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; }
+input, select, textarea { caret-color: var(--pink-deep); accent-color: var(--accent); }
 
-/* 손그림 테두리: 선만 흔들고 글자는 그대로 둔다 */
-.hand { position: relative; border-radius: var(--r-hand); }
-.hand::before { content: ""; position: absolute; inset: 0; border: var(--line) solid var(--ink); border-radius: inherit;
-  filter: url(#ct-wobble); pointer-events: none; }
-.hand.thin::before { border-width: 2px; }
+/* 칸. 손그림 선은 색연필 화풍의 지금 칸에만 */
+.hand { position: relative; border-radius: var(--r); }
+.focal { background: var(--main); color: var(--main-ink); --btn: var(--paper); }
+[data-look="crayon"] .focal::before, .focal[data-look="crayon"]::before { content: ""; position: absolute; inset: 0; border: 5px solid var(--line); border-radius: inherit; filter: url(#ct-wobble); pointer-events: none; }
+/* 짙은 칠판 위 캐릭터는 흰 테를 두른 스티커처럼 */
+[data-look="board"] :is(.focal, .break-overlay:not(.soon)) svg[data-mascot] { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
 
 .icon { width: 1.4em; height: 1.4em; flex: none; }
 
-/* 버튼: 파스텔 알약 + 손그림 선 */
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
-  border: 0; border-radius: 999px; padding: 0.5em 1.2em; font: inherit; font-weight: 800; color: var(--ink);
-  background: var(--paper); cursor: pointer; transition: transform 0.15s ease-out, background-color 0.15s; }
-.btn::before { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: inherit;
-  filter: url(#ct-wobble-btn); pointer-events: none; }
-.btn:hover { transform: translateY(-2px); }
-.btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--pink-deep); }
+  border: 0; border-radius: var(--r-in); padding: 0.6em 1.1em; font: inherit; font-weight: 800; color: var(--ink);
+  background: var(--btn, var(--paper)); cursor: pointer; transition: transform 0.15s var(--ease), filter 0.15s; }
+.btn:hover { filter: brightness(0.95); }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); }
 .btn.quiet { background: transparent; font-weight: 400; color: var(--ink-soft); }
-.btn.quiet::before { border-color: transparent; }
-.btn.quiet:hover { background: var(--paper); color: var(--ink); }
+.btn.quiet:hover { background: var(--soft); color: var(--ink); filter: none; }
 .btn.danger { color: #a3283c; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; filter: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn, .btn:hover { transition: none; transform: none; }
+  .btn, .btn:active { transition: none; transform: none; }
 }

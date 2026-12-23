@@ -7,6 +7,7 @@ import { DEFAULT_BELL } from '../data/bell';
 import { LANGUAGES } from '../i18n/languages';
 import { THEMES } from '../features/noise/themes';
 import { FONTS, DEFAULT_FONT, fontStack } from '../data/fonts';
+import { LOOKS, lookOf } from '../data/looks';
 import { searchSchools, cityFromAddress, locate, type SchoolHit } from '../dashboard/data';
 import { parseDays, type ParsedDay } from '../dashboard/parseDays';
 import { ymd } from '../dashboard/day';
@@ -118,6 +119,17 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
       area,
       h('div', { className: 'row' }, h('button', { className: 'btn', onclick: () => confirm('기본 문구를 처음 것으로 되돌릴까요?') && save(st => { st.message.defaults = [...DEFAULT_MESSAGES]; }) }, '처음 문구로'))];
   };
+
+  // 화풍: 카드 안 작은 '지금' 칸이 그 화풍의 색으로 보인다
+  const looks = (s: Settings) => [hint('누르면 바로 바뀌어요. 첫 화면과 모든 도구에 함께 적용돼요.'), h('div', { className: 'look-grid' },
+    ...LOOKS.map(l => {
+      const on = lookOf(s.look) === l.id;
+      const card = h('button', { className: 'look-option' + (on ? ' selected' : ''), dataset: { lookId: l.id }, onclick: () => save(st => { st.look = l.id; }) },
+        h('span', { className: 'look-sample hand focal', dataset: { look: l.id } }, h('small', {}, '지금은 2교시'), h('b', {}, '수학')),
+        h('span', { className: 'look-name' }, l.name), h('span', { className: 'look-note' }, l.note));
+      card.setAttribute('aria-pressed', String(on));
+      return card;
+    }))];
 
   // 글꼴: 각 카드를 그 글꼴로 미리 보여 준다
   const fonts = (s: Settings) => {
@@ -394,6 +406,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     { id: 'days', tab: 'day', title: '다가오는 날', words: '행사 디데이 d-day 학사일정', deps: s => [s.events, s.hiddenEvents], build: days },
     { id: 'weekly', tab: 'day', title: '매주 안내', words: '요일 준비물', deps: s => s.weekly, build: weekly },
     { id: 'messages', tab: 'day', title: '선생님 한마디 기본 문구', deps: s => s.message.defaults, build: messages },
+    { id: 'looks', tab: 'screen', title: '화풍', words: '디자인 테마 색 그림책 색연필 칠판 배경', deps: s => s.look, build: looks },
     { id: 'favorites', tab: 'screen', title: '첫 화면에 꺼낼 도구', words: '즐겨찾기 순서', deps: s => s.favorites, build: favorites },
     { id: 'mascots', tab: 'screen', title: '캐릭터', words: '그림', deps: s => s.mascot, build: mascots },
     { id: 'fonts', tab: 'screen', title: '글꼴', words: '글씨 폰트', deps: s => s.font, build: fonts },

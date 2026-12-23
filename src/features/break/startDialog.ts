@@ -97,7 +97,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
       backdrop.replaceChildren(h('div', { className: 'dialog hand', role: 'dialog', ariaModal: 'true', ariaLabel: '쉬는 시간 시작' },
         h('h2', {}, iconEl('cup'), '쉬는 시간 시작'),
         h('p', { className: 'next' }, header),
-        h('div', { className: 'break-start hand' }, plan, start),
+        h('div', { className: 'break-start hand focal' }, plan, start),
         h('h3', {}, '다음 시간 책'), subjects, pageInput,
         h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), phrases, custom,
         h('h3', {}, '시간'), times,

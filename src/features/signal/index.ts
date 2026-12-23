@@ -14,13 +14,13 @@ export function mountSignal(el: HTMLElement, ctx: AppContext): () => void {
   const d = readTool(ctx, 'signal', parseSignal);
   const { root, bar, stage } = toolFrame('signal', 'light', '활동 안내');
   const lights = h('div', { className: 'sg-lights hand' });
-  const mode = h('div', { className: 'sg-panel sg-mode hand' });
+  const mode = h('div', { className: 'sg-panel sg-mode hand focal' });
   const voice = h('div', { className: 'sg-panel sg-voice hand' });
   const tasks = h('div', { className: 'sg-tasks hand' });
   stage.append(lights, mode, voice, tasks);
   const uncheck = button('다 했어요 지우기', () => change(() => { d.tasks.forEach(x => { x.done = false; }); }), { icon: 'undo', kind: 'quiet', action: 'uncheck' });
   bar.append(uncheck,
-    button('자주 쓰는 활동', openPresets, { icon: 'star', kind: 'primary', action: 'presets' }),
+    button('자주 쓰는 활동', openPresets, { icon: 'star', action: 'presets' }),
     button('할 일 적기', openTasks, { icon: 'pencil', action: 'edit-tasks' }),
     soundButton(ctx));
   el.append(root);

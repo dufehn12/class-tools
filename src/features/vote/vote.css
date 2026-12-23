@@ -18,7 +18,7 @@ p.vote-question { font-weight: 800; }
 .vote-plus { flex: 1; min-width: 0; align-self: stretch; display: grid; grid-template-columns: 30% 1fr calc(var(--u) * 11); align-items: center; gap: calc(var(--u) * 1.5); border: 0; background: none; padding: 0 0 0 calc(var(--u) * 2.4); text-align: left; }
 .vote-name { font-size: calc(var(--u) * 3.4); line-height: 1.12; overflow-wrap: anywhere; }
 .vote-name .tr { justify-content: flex-start; }
-.vote-track { height: min(62%, calc(var(--u) * 8)); border-radius: calc(var(--u) * 1.4); background: var(--paper); overflow: hidden; box-shadow: inset 0 0 0 2px var(--ink); }
+.vote-track { height: min(62%, calc(var(--u) * 8)); border-radius: calc(var(--u) * 1.4); background: var(--paper); overflow: hidden; }
 .vote-fill { display: block; height: 100%; background: var(--d); transition: width 0.3s ease-out; }
 .vote-num { text-align: center; font-size: calc(var(--u) * 6); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .n2 .vote-num, .n3 .vote-num { font-size: calc(var(--u) * 9); }
@@ -33,8 +33,8 @@ p.vote-question { font-weight: 800; }
 .vote-field { white-space: nowrap; }
 .vote-names input, .vote-field input { flex: 1; min-width: 0; }
 
-.dice-box, .number-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); background: var(--mint); }
-.die { width: calc(var(--u) * 21); height: calc(var(--u) * 21); box-sizing: border-box; padding: calc(var(--u) * 2.4); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; background: var(--paper); border: 4px solid var(--ink); border-radius: calc(var(--u) * 3.6); }
+.dice-box, .number-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); }
+.die { width: calc(var(--u) * 21); height: calc(var(--u) * 21); box-sizing: border-box; padding: calc(var(--u) * 2.4); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; background: var(--paper); border-radius: calc(var(--u) * 3.6); }
 .die i { width: calc(var(--u) * 3.8); height: calc(var(--u) * 3.8); border-radius: 50%; }
 .die i.on { background: var(--ink); }
 .die[data-n="1"] i.on { background: var(--pink-deep); width: calc(var(--u) * 5.4); height: calc(var(--u) * 5.4); }
@@ -48,7 +48,7 @@ p.vote-question { font-weight: 800; }
 .dice-sum { grid-column: 1; grid-row: 1; justify-self: end; font-size: calc(var(--u) * 6); line-height: 1; }
 .dice-sum:empty, .number-past:empty { display: none; }
 .dice-sum .tr { font-size: 0.4em; margin-top: 0.2em; }
-.number-box { background: var(--butter); font-size: calc(var(--u) * 26); font-weight: 800; line-height: 1; }
+.number-box { font-size: calc(var(--u) * 26); font-weight: 800; line-height: 1; }
 .number-box.words { font-size: calc(var(--u) * 6); line-height: 1.25; text-align: center; }
 .number-box.rolling { animation: number-tilt 0.7s ease-in-out; }
 @keyframes number-tilt { 25% { transform: rotate(-1.5deg); } 65% { transform: rotate(1.5deg); } }

@@ -2,7 +2,7 @@
 .tool-seats { gap: calc(var(--u) * 0.9); }
 .tool-seats .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 0.9); }
 .tool-seats .tool-actions .btn { padding: 0.5em 0.9em; }
-.tool-seats .btn[aria-pressed="true"] { background: var(--pink); }
+.tool-seats .btn[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
 .seats-main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 
 .seats-room { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.8); }
@@ -58,7 +58,7 @@ button.seat.covered:hover { background: var(--butter); }
 .seats-result { width: 100%; box-sizing: border-box; padding: 10px 16px; border-radius: 16px; background: var(--butter); line-height: 1.5; max-height: 6.5em; overflow: auto; }
 .seats-result.ok { background: var(--mint); display: flex; align-items: center; gap: 0.4em; font-weight: 800; }
 .seats-chips, .seats-dates { display: flex; flex-wrap: wrap; gap: 8px; }
-.seats-chip { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.4em 0.9em; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 17px; }
+.seats-chip { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.4em 0.9em; border: 0; border-radius: var(--r-in); background: var(--soft); color: var(--ink); font-size: 17px; }
 .seats-chip.on { background: var(--butter-deep); font-weight: 800; }
 .seats-chip .btn { padding: 0; }
 .seats-check { display: flex; align-items: center; gap: 0.6em; margin: 14px 0; font-size: 18px; cursor: pointer; }

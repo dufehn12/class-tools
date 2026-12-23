@@ -105,7 +105,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
       pet.innerHTML = mascotSvg(mascotFor(mascot, now())); // 고정 그림
       const go = button('모둠 짜기', shuffleNow, { icon: 'group', kind: 'primary', action: 'shuffle' });
       go.classList.add('groups-go');
-      stage.replaceChildren(h('div', { className: 'groups-start hand' }, pet, renderMulti(READY, ctx.langs(), 'groups-say'), h('p', {}, sizeText(s)), go));
+      stage.replaceChildren(h('div', { className: 'groups-start hand focal' }, pet, renderMulti(READY, ctx.langs(), 'groups-say'), h('p', {}, sizeText(s)), go));
       return;
     }
     const view = s.groups.map(g => g.ids.flatMap(id => byId.get(id) ?? [])); // 명단에서 지운 학생은 건너뛴다

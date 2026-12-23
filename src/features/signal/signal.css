@@ -1,12 +1,12 @@
 /* 활동 안내: 신호등(왼쪽) | 활동 방식·목소리(가운데) | 할 일(오른쪽) */
 .tool-signal .tool-stage { display: grid; grid-template-columns: 23fr 34fr 38fr; grid-template-rows: 1fr 1fr; gap: calc(var(--u) * 1.4); }
 .sg-lights { grid-row: 1 / 3; background: var(--paper); padding: calc(var(--u) * 0.9); display: grid; grid-template-rows: repeat(3, 1fr); gap: calc(var(--u) * 1); min-height: 0; }
-.sg-light { border: 0; border-radius: calc(var(--u) * 3); background: var(--ground); color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center;
+.sg-light { border: 0; border-radius: var(--r-in); background: var(--ground); color: var(--ink-soft); display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: calc(var(--u) * 2.4); min-height: 0; min-width: 0; padding: 0; transition: background-color 0.2s; }
-.sg-light:hover { background: var(--butter); }
+.sg-light:hover { background: var(--soft); }
 .sg-light .icon { font-size: calc(var(--u) * 2.6); }
 .sg-light.on .icon { font-size: calc(var(--u) * 2.2); }
-.sg-light.on { color: var(--ink); font-size: calc(var(--u) * 4.4); box-shadow: inset 0 0 0 4px var(--ink); }
+.sg-light.on { color: var(--ink); font-size: calc(var(--u) * 4.4); }
 .sg-light.on .multi { line-height: 1.1; }
 .sg-light.on .tr { font-size: calc(var(--u) * 2.4); opacity: 1; gap: 0.25em; }
 .sg-light.stop.on { background: #ff9c9c; }
@@ -14,22 +14,21 @@
 .sg-light.go.on { background: var(--mint-deep); }
 
 .sg-panel { padding: calc(var(--u) * 1.4) calc(var(--u) * 1.2); display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 0; min-width: 0; }
-.sg-mode { background: var(--sky); }
-.sg-voice { background: var(--peach); }
+.sg-voice { --btn: var(--soft); background: var(--paper); }
 .sg-hero { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 4.2); line-height: 1.2; white-space: nowrap; }
 .sg-hero > .icon { font-size: calc(var(--u) * 3.8); }
 .sg-hero .tr, .sg-tasks .tr { justify-content: flex-start; font-size: calc(var(--u) * 2.4); opacity: 1; line-height: 1.35; }
-.sg-level { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--paper); border: 4px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: calc(var(--u) * 4.2); line-height: 1; box-sizing: border-box; }
+.sg-level { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--butter-deep); display: grid; place-items: center; font-weight: 800; font-size: calc(var(--u) * 4.2); line-height: 1; box-sizing: border-box; }
 .sg-panel .segmented { font-size: max(14px, calc(var(--u) * 1.3)); max-width: 100%; }
 .sg-panel .segmented button { padding: 0.45em 0.7em; }
 
-.sg-tasks { grid-column: 3; grid-row: 1 / 3; background: var(--butter); padding: calc(var(--u) * 1.8); display: flex; flex-direction: column; gap: calc(var(--u) * 1); min-height: 0; min-width: 0; }
-.sg-task-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--u) * 1.6); font-size: calc(var(--u) * 3); color: var(--butter-ink); }
+.sg-tasks { grid-column: 3; grid-row: 1 / 3; background: var(--paper); padding: calc(var(--u) * 1.8); display: flex; flex-direction: column; gap: calc(var(--u) * 1); min-height: 0; min-width: 0; }
+.sg-task-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--u) * 1.6); font-size: calc(var(--u) * 3); color: var(--ink-soft); }
 .sg-task-title .tr { font-size: calc(var(--u) * 2.1); gap: 0.25em; }
 .sg-none { flex: 1; display: grid; place-items: center; font-size: calc(var(--u) * 2.2); }
 .sg-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: calc(var(--u) * 0.8); font-size: calc(var(--u) * 3.6 * var(--fit, 1)); }
-.sg-task { width: 100%; border: 0; border-radius: calc(var(--u) * 1.8); background: var(--paper); padding: calc(var(--u) * 0.7) calc(var(--u) * 1.2); display: flex; align-items: center; gap: calc(var(--u) * 1.2); text-align: left; line-height: 1.25; }
-.sg-task:hover { box-shadow: inset 0 0 0 3px var(--butter-deep); }
+.sg-task { width: 100%; border: 0; border-radius: var(--r-in); background: var(--ground); color: var(--ink); padding: calc(var(--u) * 0.7) calc(var(--u) * 1.2); display: flex; align-items: center; gap: calc(var(--u) * 1.2); text-align: left; line-height: 1.25; }
+.sg-task:hover { background: var(--soft); }
 .sg-task .multi { min-width: 0; display: flex; flex-wrap: wrap; column-gap: calc(var(--u) * 1.6); overflow-wrap: anywhere; }
 .sg-task .ko { width: 100%; }
 .sg-list .tr { font-size: min(calc(var(--u) * 2.4), 0.74em); } /* 할 일이 많으면 번역도 함께 줄어든다 */
@@ -44,6 +43,6 @@
 .sg-chips .btn { font-weight: 400; background: var(--butter); padding: 0.35em 0.9em; }
 .sg-presets { display: grid; gap: 8px; max-height: 46vh; overflow: auto; padding: 4px; }
 .sg-preset { display: flex; gap: 6px; }
-.sg-preset .btn:first-child { flex: 1; justify-content: flex-start; background: var(--sky); font-size: 18px; }
+.sg-preset .btn:first-child { flex: 1; justify-content: flex-start; font-size: 18px; }
 .sg-preset span { font-weight: 400; font-size: 15px; margin-left: auto; }
 .tool-signal .btn[hidden] { display: none; }

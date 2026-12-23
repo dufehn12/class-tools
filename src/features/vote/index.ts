@@ -123,7 +123,7 @@ export function mountVote(el: HTMLElement, ctx: AppContext, deps: { now: () => D
   function buildDice() {
     if (faces.length !== s.dice) faces = Array(s.dice).fill(1);
     let rolled = false;
-    const box = h('div', { className: 'dice-box hand' });
+    const box = h('div', { className: 'dice-box hand focal' });
     const result = h('div', { className: 'dice-sum' });
     result.setAttribute('role', 'status');
     const btn = button('굴리기', () => go(), { kind: 'primary', icon: 'dice', action: 'roll' });
@@ -148,7 +148,7 @@ export function mountVote(el: HTMLElement, ctx: AppContext, deps: { now: () => D
   function buildNumber() {
     let now: number | null = null;
     let warn = false;
-    const box = h('div', { className: 'number-box hand' });
+    const box = h('div', { className: 'number-box hand focal' });
     box.setAttribute('role', 'status');
     const past = h('p', { className: 'number-past' });
     const btn = button('번호 뽑기', () => go(), { kind: 'primary', icon: 'dice', action: 'draw' });

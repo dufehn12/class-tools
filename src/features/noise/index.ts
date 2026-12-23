@@ -213,7 +213,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   };
   const showMsg = (tone: string, ...kids: (Node | string)[]) => {
     hideMsg();
-    msg.replaceChildren(h('div', { className: `noise-card hand ${tone}`, role: 'status' }, ...kids));
+    msg.replaceChildren(h('div', { className: `noise-card hand focal ${tone}`, role: 'status' }, ...kids));
     msg.hidden = false;
   };
   const useWithoutMic = () => { noMic = true; root.classList.add('no-mic'); hideMsg(); };

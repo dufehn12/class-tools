@@ -1,11 +1,11 @@
 /* 발표자 뽑기. 오른쪽 아래 70px은 '쉬는 시간' 버튼 자리라 비워 둔다 */
 .pick-layout { height: 100%; display: grid; gap: calc(var(--u) * 1.2) calc(var(--u) * 1.6); grid-template-columns: minmax(0, 1fr) calc(var(--u) * 36);
   grid-template-rows: minmax(0, 1fr) max(50px, calc(var(--u) * 4.4)); }
-.pick-main { background: var(--pink); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.6); min-height: 0; }
+.pick-main { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.6); min-height: 0; }
 .pick-result { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); text-align: center; }
 .pick-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--u) * 0.4) calc(var(--u) * 2.4); line-height: 1.12; }
 .pick-names b { font-weight: 800; white-space: nowrap; }
-.pick-names.spin { color: var(--pink-ink); }
+.pick-names.spin { color: var(--main-tone); }
 .pick-names.pop { animation: pick-pop 0.35s ease-out; }
 @keyframes pick-pop { from { transform: scale(0.8); } 60% { transform: scale(1.05); } to { transform: none; } }
 .pick-say { font-size: calc(var(--u) * 2.8); }
@@ -14,29 +14,29 @@
 .pick-none { margin: 0; font-size: calc(var(--u) * 1.8); font-weight: 800; }
 .pick-go { font-size: calc(var(--u) * 3.6); padding: 0.35em 1.8em; }
 
-.pick-today { background: var(--butter); display: flex; align-items: center; gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.2); grid-column: 1; grid-row: 2; font-size: max(14px, calc(var(--u) * 1.4)); }
-.pick-today strong { white-space: nowrap; font-weight: 800; color: var(--butter-ink); }
+.pick-today { --btn: var(--soft); background: var(--paper); display: flex; align-items: center; gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.2); grid-column: 1; grid-row: 2; font-size: max(14px, calc(var(--u) * 1.4)); }
+.pick-today strong { white-space: nowrap; font-weight: 800; color: var(--ink-soft); }
 .pick-list { flex: 1; min-width: 0; height: 1.3em; line-height: 1.3; overflow: hidden; display: flex; flex-wrap: wrap; column-gap: 0.7em; font-size: calc(var(--u) * 2.4); font-weight: 800; }
 .pick-list span { white-space: nowrap; }
 .pick-today .btn { white-space: nowrap; padding: 0.35em 0.9em; }
 .pick-all { columns: 3; font-size: 20px; line-height: 1.7; }
 
-.pick-side { grid-column: 2; grid-row: 1; background: var(--mint); display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); padding: calc(var(--u) * 1.4); min-height: 0; box-sizing: border-box; }
+.pick-side { --btn: var(--soft); grid-column: 2; grid-row: 1; background: var(--paper); display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); padding: calc(var(--u) * 1.4); min-height: 0; box-sizing: border-box; }
 .pick-left { margin: 0; font-size: calc(var(--u) * 2.4); font-weight: 800; line-height: 1; }
 .pick-left b { font-size: calc(var(--u) * 4); }
-.pick-tap { display: flex; align-items: center; gap: 0.6em; font-size: max(14px, calc(var(--u) * 1.2)); color: var(--mint-ink); font-weight: 800; }
+.pick-tap { display: flex; align-items: center; gap: 0.6em; font-size: max(14px, calc(var(--u) * 1.2)); color: var(--ink-soft); font-weight: 800; }
 .pick-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, calc(var(--u) * 4.4)); gap: calc(var(--u) * 0.45); }
 .pick-grid.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .pick-chip { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 0.2em; border: 0; border-radius: calc(var(--u) * 1); padding: 0 calc(var(--u) * 0.3);
-  background: var(--paper); color: var(--ink); font-weight: 800; line-height: 1.1; }
+  background: var(--ground); color: var(--ink); font-weight: 800; line-height: 1.1; transition: background-color 0.15s; }
 .pick-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-chip small { font-size: max(12px, calc(var(--u) * 1.15)); white-space: nowrap; }
 .pick-chip .icon { width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.9); }
 .pick-chip.used { background: var(--mint-deep); }
 .pick-chip.skip { background: var(--butter-deep); }
-.pick-chip.away { background: transparent; box-shadow: inset 0 0 0 2px var(--mint-ink); color: var(--mint-ink); }
+.pick-chip.away { background: transparent; box-shadow: inset 0 0 0 2px var(--field); color: var(--ink-soft); }
 .pick-chip.away span { text-decoration: line-through; }
-.pick-chip:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.pick-chip:hover { box-shadow: inset 0 0 0 2px var(--ink-soft); }
 .pick-foot { grid-column: 2; grid-row: 2; display: flex; align-items: center; padding-right: 160px; font-size: max(14px, calc(var(--u) * 1.2)); }
 .pick-foot .btn { white-space: nowrap; padding: 0.5em 0.7em; }
 .pick-label { font-weight: 800; }

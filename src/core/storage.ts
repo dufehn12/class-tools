@@ -3,6 +3,7 @@ import { DEFAULT_BELL } from '../data/bell';
 import { DEFAULT_SUBJECTS, SUBJECTS_REV } from '../data/subjects';
 import { DEFAULT_PHRASES } from '../data/phrases';
 import { DEFAULT_FONT } from '../data/fonts';
+import { DEFAULT_LOOK } from '../data/looks';
 import { DEFAULT_MESSAGES } from '../data/messages';
 
 export const STORAGE_KEY = 'class-tools:settings';
@@ -23,6 +24,7 @@ export function defaultSettings(): Settings {
       today: { date: '', quietSec: 0, bestSec: 0, done: false } },
     break: { chime: false },
     font: DEFAULT_FONT,
+    look: DEFAULT_LOOK,
     classroom: { name: '우리 반', grade: 0 },
     events: [],
     hiddenEvents: [],

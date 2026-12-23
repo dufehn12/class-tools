@@ -56,7 +56,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   el.append(root);
 
   const top = h('header', { className: 'dash-top' });
-  const now = h('section', { className: 'dash-now hand', ariaLive: 'polite' });
+  const now = h('section', { className: 'dash-now hand focal', ariaLive: 'polite' });
   const msg = h('section', { className: 'dash-msg hand' });
   const tt = h('section', { className: 'dash-tt hand' });
   const meal = h('section', { className: 'dash-meal hand' });
@@ -172,7 +172,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
       if (v === null) return;
       const p = parsePage(v);
       ctx.store.update(st => { const b = st.subjects.find(x => x.id === id); if (b) { if (p === null) delete b.page; else b.page = p; } });
-    } }, page === null ? '쪽' : `${page}쪽`);
+    } }, page === null ? '쪽수 적기' : `${page}쪽`);
 
   const renderNow = () => {
     const d = deps.now();

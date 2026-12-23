@@ -58,7 +58,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     const onEnter = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
     min.onkeydown = sec.onkeydown = onEnter;
     return h('div', { className: 'timer-pick' },
-      h('button', { type: 'button', className: 'timer-again hand', dataset: { action: 'last' }, onclick: () => startTimer(saved.last) },
+      h('button', { type: 'button', className: 'timer-again hand focal', dataset: { action: 'last' }, onclick: () => startTimer(saved.last) },
         h('span', {}, '지난번처럼'), h('b', {}, lengthText(saved.last)), h('span', { className: 'timer-go' }, iconEl('play'), '바로 시작'), h('small', {}, 'Space')),
       h('div', { className: 'timer-presets' }, ...PRESETS.map(m =>
         h('button', { type: 'button', className: 'timer-preset hand', dataset: { preset: String(m) }, onclick: () => startTimer(m * 60) }, h('b', {}, String(m)), '분')),
@@ -146,7 +146,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     return h('div', { className: 'timer-plan' },
       h('div', { className: 'timer-list hand' }, h('ol', {}, ...rows),
         saved.steps.length < MAX_STEPS ? button('활동 더하기', edit(() => { saved.steps.push({ name: '', sec: 300 }); }), { icon: 'plus', action: 'add-step' }) : ''),
-      h('button', { type: 'button', className: 'timer-again hand', dataset: { action: 'start-steps' }, onclick: startSteps },
+      h('button', { type: 'button', className: 'timer-again hand focal', dataset: { action: 'start-steps' }, onclick: startSteps },
         h('span', {}, '모두'), total, h('span', { className: 'timer-go' }, iconEl('play'), '차례로 시작'), h('small', {}, 'Space')));
   }
 
@@ -160,7 +160,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     paint = () => { const t = formatWatch(state.watch ? watchMs(state.watch, nowMs()) : 0); if (time.textContent !== t) time.textContent = t; };
     const laps = (w?.laps ?? []).map((ms, i, all) => h('li', {}, h('span', {}, `${i + 1}번째`), h('b', {}, formatWatch(ms)), h('small', {}, `+${formatWatch(ms - (all[i - 1] ?? 0))}`))).slice(-6).reverse();
     return h('div', { className: laps.length ? 'timer-watch with-laps' : 'timer-watch' },
-      h('div', { className: 'timer-watch-main hand' }, time,
+      h('div', { className: 'timer-watch-main hand focal' }, time,
         h('div', { className: 'timer-controls' },
           button(running ? '멈춤' : w ? '이어서' : '시작', toggle, { icon: running ? 'pause' : 'play', kind: 'primary', action: 'watch' }),
           running ? button('기록', lap, { icon: 'pencil', action: 'lap', title: '지금 시간 기록 (Enter)' }) : '',

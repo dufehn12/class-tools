@@ -25,6 +25,7 @@ export interface Settings {
   };
   break: { chime: boolean };
   font: string; // src/data/fonts.ts의 id
+  look: string; // 화풍: src/data/looks.ts의 id
   classroom: { name: string; grade: number }; // 대시보드 맨 위 (예: 2학년 3반), grade 0 = 안 고름
   events: { name: string; date: string }[]; // 선생님이 넣은 다가오는 날 (date YYYY-MM-DD)
   hiddenEvents: string[]; // 첫 화면에서 숨긴 나이스 행사 이름

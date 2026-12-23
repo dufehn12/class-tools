@@ -37,7 +37,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   go.classList.add('pick-go');
   const strip = h('div', { className: 'pick-today hand thin' });
   const side = h('aside', { className: 'pick-side hand' });
-  const main = h('div', { className: 'pick-main hand' }, result, go);
+  const main = h('div', { className: 'pick-main hand focal' }, result, go);
   const layout = h('div', { className: 'pick-layout' }, main, strip, side,
     h('div', { className: 'pick-foot' },
       button('명단 고치기', () => openRosterDialog(ctx, render), { kind: 'quiet', icon: 'group', action: 'roster' }),

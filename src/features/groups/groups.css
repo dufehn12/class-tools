@@ -5,7 +5,7 @@
 .tool-groups .tool-actions .btn { white-space: nowrap; }
 .tool-groups .tool-actions > .btn { padding: 0.5em 0.8em; }
 
-.groups-start { height: calc(100% - 56px); box-sizing: border-box; background: var(--sky); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); text-align: center; }
+.groups-start { height: calc(100% - 56px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); text-align: center; }
 .groups-start p { margin: 0; font-size: calc(var(--u) * 2.4); }
 .groups-pet svg { display: block; height: calc(var(--u) * 14); }
 .groups-say { font-size: calc(var(--u) * 4); }

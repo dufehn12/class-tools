@@ -8,14 +8,16 @@ import { mountBreakButton } from './core/shell';
 import { FEATURES } from './features';
 import { LANGUAGES } from './i18n/languages';
 import { applyFont } from './data/fonts';
+import { applyLook } from './data/looks';
 import type { AppContext } from './core/registry';
 import { startAutoBackup } from './core/backup';
 import { isUnlocked, showLock } from './core/lock';
 
 installFilters();
 const store = createSettingsStore();
-applyFont(store.get().font);
-store.subscribe(s => applyFont(s.font));
+const dress = (s = store.get()) => { applyFont(s.font); applyLook(s.look); };
+dress();
+store.subscribe(dress);
 
 function boot() {
   const ctx: AppContext = {
