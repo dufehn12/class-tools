@@ -12,7 +12,9 @@ import { applyLook } from './data/looks';
 import type { AppContext } from './core/registry';
 import { startAutoBackup } from './core/backup';
 import { isUnlocked, showLock } from './core/lock';
+import { reloadOnUpdate } from './core/update';
 
+reloadOnUpdate();
 installFilters();
 const store = createSettingsStore();
 const dress = (s = store.get()) => { applyFont(s.font); applyLook(s.look); };

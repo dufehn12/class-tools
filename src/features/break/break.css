@@ -50,10 +50,8 @@
 .task .tr { justify-content: flex-start; }
 .break-controls { position: absolute; top: calc(var(--u) * 2); right: calc(var(--u) * 2.4); display: flex; gap: 8px; font-size: max(16px, calc(var(--u) * 1.3)); }
 /* 그림책 장면: 운동장 그림이 바탕이 된다. 칠판: 짙은 초록 */
-[data-look="scene"] .break-overlay:not(.minimized, .soon) { background: #6ac6fa url(/scenes/break.webp) 100% 100% / auto 112%; }
+[data-look="scene"] .break-overlay:not(.minimized, .soon) { background: #fcf4e2 url(/scenes/break.webp) 100% 0 / 112% auto; }
 [data-look="scene"] .break-overlay:not(.minimized, .soon) :is(.break-title, .break-title *) { color: #0f3f66; }
-[data-look="scene"] .break-overlay:not(.minimized, .soon) .break-ring .track { stroke: #ffffff80; }
-[data-look="scene"] .break-overlay:not(.minimized, .soon) .break-ring .bar { stroke: var(--paper); }
 [data-look="board"] .break-overlay:not(.minimized, .soon) { background: var(--main); color: var(--main-ink); }
 [data-look="board"] .break-overlay:not(.minimized, .soon) .break-title { color: var(--main-tone); }
 [data-look="board"] .break-overlay:not(.minimized, .soon) .break-ring .track { stroke: #ffffff2e; }

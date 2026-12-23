@@ -57,14 +57,14 @@ button.dash-day:hover { background: var(--paper); }
 [data-look="crayon"] :is(.dash-now[data-state="before"], .dash-now[data-state="break"]) { --main: var(--sky); --main-tone: var(--sky-ink); --line: var(--sky-deep); }
 [data-look="crayon"] .dash-now[data-state="lunch"] { --main: var(--mint); --main-tone: var(--mint-ink); --line: var(--mint-deep); }
 [data-look="crayon"] :is(.dash-now[data-state="after"], .dash-now[data-state="weekend"]) { --main: var(--peach); --main-tone: var(--peach-ink); --line: #f3a96a; }
-/* 그림책 장면: 때마다 그림이 바뀐다 (public/scenes, Canva에서 만든 그림) */
-[data-look="scene"] .dash-now { --main-tone: #6d3f2c; background-size: cover; background-position: 100% 100%; }
-[data-look="scene"] .dash-now[data-state="class"] { background-image: url(/scenes/class.webp); background-size: 107% auto; --main-tone: #7a2f47; --bar: var(--pink-deep); }
+/* 그림책 장면: 때마다 그림이 바뀐다 (public/scenes, 나노바나나로 만든 그림) */
+[data-look="scene"] .dash-now { --main-tone: #6d3f2c; background-size: cover; background-position: 100% 60%; }
+[data-look="scene"] .dash-now[data-state="class"] { background-image: url(/scenes/class.webp); --main-tone: #7a2f47; --bar: var(--pink-deep); }
 [data-look="scene"] .dash-now[data-state="before"] { background-image: url(/scenes/before.webp); --main-tone: #6b3a12; }
 [data-look="scene"] .dash-now[data-state="break"] { background-image: url(/scenes/break.webp); --main-tone: #0f3f66; }
 [data-look="scene"] .dash-now[data-state="lunch"] { background-image: url(/scenes/lunch.webp); --main-tone: #1f5430; }
-[data-look="scene"] :is(.dash-now[data-state="after"], .dash-now[data-state="weekend"]) { background-image: url(/scenes/after.webp); background-size: 114% auto; --main-tone: #6b3208; }
-/* 그림이 진해서 시간 줄은 흰 띠 위에 */
+[data-look="scene"] :is(.dash-now[data-state="after"], .dash-now[data-state="weekend"]) { background-image: url(/scenes/after.webp); --main-tone: #6b3208; }
+/* 시간 줄은 그림 위에서도 읽히게 흰 띠 위에 */
 [data-look="scene"] .dash-now:not([data-state="soon"]) { padding-bottom: calc(var(--u) * 1.2); }
 [data-look="scene"] .dash-now:not([data-state="soon"]) .dash-now-line { --bar-track: #f6e3e8; justify-content: space-between; margin-inline: calc(var(--u) * -1.6); padding: calc(var(--u) * 0.35) calc(var(--u) * 1.6); border-radius: var(--r-in); background: var(--paper); }
 /* 1분 전에는 어느 화풍이든 노랗게 */
