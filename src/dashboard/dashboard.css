@@ -67,6 +67,8 @@ button.dash-day:hover { background: var(--paper); }
 /* 시간 줄은 그림 위에서도 읽히게 흰 띠 위에 */
 [data-look="scene"] .dash-now:not([data-state="soon"]) { padding-bottom: calc(var(--u) * 1.2); }
 [data-look="scene"] .dash-now:not([data-state="soon"]) .dash-now-line { --bar-track: #f6e3e8; justify-content: space-between; margin-inline: calc(var(--u) * -1.6); padding: calc(var(--u) * 0.35) calc(var(--u) * 1.6); border-radius: var(--r-in); background: var(--paper); }
+/* 캐릭터는 흰 띠에 걸터앉는다 */
+[data-look="scene"] .dash-now:not([data-state="soon"]) .dash-mascot { position: relative; z-index: 1; align-self: flex-end; margin-bottom: calc(var(--u) * -1); }
 /* 1분 전에는 어느 화풍이든 노랗게 */
 [data-look] .dash-now[data-state="soon"] { --main: var(--butter-deep); --main-ink: var(--ink); --main-tone: var(--butter-ink); --line: #d9a514; }
 .dash-mascot { flex: none; width: calc(var(--u) * 16); height: auto; max-height: 100%; align-self: center; }

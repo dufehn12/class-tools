@@ -47,13 +47,13 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   const bar = ring.querySelector('.bar') as SVGCircleElement;
 
   const mascotId = mascotFor(s.mascot, now());
-  const art = (prop: 'cup' | 'wave') => { const t = document.createElement('template'); t.innerHTML = mascotSvg(mascotId, { prop, cls: 'break-mascot' }); return t.content.firstElementChild!; };
+  const art = () => { const t = document.createElement('template'); t.innerHTML = mascotSvg(mascotId, { cls: 'break-mascot' }); return t.content.firstElementChild!; };
   const overlay = h('div', { className: 'break-overlay' });
   const until = h('div', { className: 'break-until' }, renderMulti(UI.untilClass, langs));
   const pillLabel = h('div', { className: 'break-pill-label' }, '쉬는 시간');
   const main = h('div', { className: 'break-main' },
     renderMulti(UI.breakTitle, langs, 'break-title'),
-    h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art('cup')),
+    h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art()),
     h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => h('div', { className: 'task hand thin' },
       h('span', { className: 'task-icon' }, t.icon === 'book' ? iconEl('book') : t.icon), renderMulti(t.text, langs)))));
   const shift = (min: number) => (e: Event) => { e.stopPropagation(); endAt += min * 60e3; total = Math.max(1, total + min * 60e3); update(); };
@@ -89,7 +89,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
       ended = true;
       clearInterval(timer);
       overlay.classList.remove('minimized');
-      overlay.replaceChildren(h('div', { className: 'break-end', onclick: close }, art('wave'), renderMulti(UI.classStart, langs),
+      overlay.replaceChildren(h('div', { className: 'break-end', onclick: close }, art(), renderMulti(UI.classStart, langs),
         nextUp ? renderMulti(nextUp, langs, 'break-end-next hand') : ''));
       autoClose = setTimeout(() => { close(); ctx.goHome(); }, 60e3);
       if (ctx.store.get().break.chime) playChime();

@@ -113,7 +113,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
 
   function doneView(c: Countdown, slot: 'timer' | 'steps'): HTMLElement {
     const art = document.createElement('template');
-    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { prop: 'wave', cls: 'timer-mascot' });
+    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { cls: 'timer-mascot' });
     return h('div', { className: 'timer-done hand', role: 'alert' }, art.content, renderMulti(UI.timeUp, ctx.langs()),
       h('div', { className: 'timer-controls' },
         button('확인', () => { state[slot] = null; sync(); }, { icon: 'check', kind: 'primary', action: 'stop' }),

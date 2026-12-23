@@ -41,7 +41,7 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
   function party() {
     endParty();
     const art = document.createElement('template');
-    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, deps.now()), { prop: 'wave', cls: 'score-mascot' });
+    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, deps.now()), { cls: 'score-mascot' });
     const box = h('div', { className: 'score-party hand', onclick: endParty }, art.content, renderMulti(DONE, ctx.langs()),
       h('p', { className: 'score-party-reward' }, iconEl('star'), s.thermo.reward, iconEl('star')));
     box.setAttribute('role', 'status');

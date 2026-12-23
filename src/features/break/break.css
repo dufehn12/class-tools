@@ -57,6 +57,8 @@
 [data-look="board"] .break-overlay:not(.minimized, .soon) .break-ring .track { stroke: #ffffff2e; }
 [data-look="board"] .break-overlay:not(.minimized, .soon) .break-ring .bar { stroke: var(--bar); }
 [data-look="board"] .task, [data-look="board"] .break-end { color: var(--ink); }
+[data-look="scene"] .break-overlay:not(.minimized, .soon) .break-hero .break-mascot { width: calc(var(--u) * 11); bottom: calc(var(--u) * -1.4); }
+[data-look="scene"] .break-overlay:not(.minimized, .soon) .mascot-shade { display: block; }
 /* 끝나기 1분 전 */
 .break-overlay.soon { background: var(--butter); }
 .soon .break-until { font-size: calc(var(--u) * 3); }

@@ -6,7 +6,7 @@ import { fullscreenButton, openBreakLazy } from '../core/shell';
 import { LANGUAGES } from '../i18n/languages';
 import { translationsFor } from '../i18n/multi';
 import { iconEl, weatherIcon, dustFace } from '../ui/icons';
-import { mascotSvg, mascotFor, type Expr, type Prop } from '../ui/mascots';
+import { mascotSvg, mascotFor, type Expr } from '../ui/mascots';
 import { dayName, dayState, nextSchoolDay, notesFor, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
 import { favoritesOf } from './tools';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
@@ -129,7 +129,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   };
 
   // ── 지금 칸: 몇 교시 · 무슨 수업
-  const nowContent = (st: DayState, d: Date): { kind: string; label: string; big: string; sub?: string; tr?: Translatable; bar?: number; left?: string; expr: Expr; prop: Prop | null } => {
+  const nowContent = (st: DayState, d: Date): { kind: string; label: string; big: string; sub?: string; tr?: Translatable; bar?: number; left?: string; expr: Expr } => {
     switch (st.kind) {
       case 'class': {
         const subj = subjectOf(st.slot.subjectId);
@@ -137,20 +137,20 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
         const leftMs = st.endsAt.getTime() - d.getTime();
         return { kind: 'class', label: subj ? `지금은 ${st.slot.period.label}` : '지금은', big: subj?.ko ?? st.slot.period.label,
           tr: subj,
-          bar: 1 - leftMs / total, sub: `${hm(st.endsAt)}까지`, left: `${Math.max(1, Math.ceil(leftMs / 60e3))}분 남음`, expr: 'happy', prop: 'pencil' };
+          bar: 1 - leftMs / total, sub: `${hm(st.endsAt)}까지`, left: `${Math.max(1, Math.ceil(leftMs / 60e3))}분 남음`, expr: 'happy' };
       }
       case 'break': case 'lunch': case 'before': {
         const subj = subjectOf(st.next.subjectId);
         const next = `${st.next.period.label}${subj ? ` ${subj.ko}` : ''}`;
         const mins = Math.max(1, Math.ceil((st.startsAt.getTime() - d.getTime()) / 60e3));
         // 1분 전: 칸 색과 말을 바꿔 자리에 앉게 한다
-        if (st.startsAt.getTime() - d.getTime() <= 60e3) return { kind: 'soon', label: `곧 ${next}`, big: TALK.soon.ko, tr: TALK.soon, sub: `${hm(st.startsAt)}에 시작`, left: '1분 전', expr: 'happy', prop: 'wave' };
-        if (st.kind === 'before') return { kind: 'before', label: TALK.before.ko, big: next, tr: TALK.before, sub: `${hm(st.startsAt)}에 시작`, left: `${mins}분 뒤`, expr: 'happy', prop: 'wave' };
-        if (st.kind === 'lunch') return { kind: 'lunch', label: '맛있게 먹어요', big: TALK.lunch.ko, tr: TALK.lunch, sub: `다음은 ${next}`, left: `${hm(st.startsAt)} 시작`, expr: 'happy', prop: 'spoon' };
-        return { kind: 'break', label: '잠깐 쉬어요', big: TALK.break.ko, tr: TALK.break, sub: `다음은 ${next}`, left: `${mins}분 뒤 시작`, expr: 'happy', prop: 'cup' };
+        if (st.startsAt.getTime() - d.getTime() <= 60e3) return { kind: 'soon', label: `곧 ${next}`, big: TALK.soon.ko, tr: TALK.soon, sub: `${hm(st.startsAt)}에 시작`, left: '1분 전', expr: 'happy' };
+        if (st.kind === 'before') return { kind: 'before', label: TALK.before.ko, big: next, tr: TALK.before, sub: `${hm(st.startsAt)}에 시작`, left: `${mins}분 뒤`, expr: 'happy' };
+        if (st.kind === 'lunch') return { kind: 'lunch', label: '맛있게 먹어요', big: TALK.lunch.ko, tr: TALK.lunch, sub: `다음은 ${next}`, left: `${hm(st.startsAt)} 시작`, expr: 'happy' };
+        return { kind: 'break', label: '잠깐 쉬어요', big: TALK.break.ko, tr: TALK.break, sub: `다음은 ${next}`, left: `${mins}분 뒤 시작`, expr: 'happy' };
       }
-      case 'after': return { kind: 'after', label: '오늘도 수고했어요', big: TALK.after.ko, tr: TALK.after, sub: meet(d), expr: 'happy', prop: 'wave' };
-      default: return { kind: 'weekend', label: '오늘은 쉬는 날', big: TALK.weekend.ko, tr: TALK.weekend, sub: meet(d), expr: 'sleep', prop: 'zzz' };
+      case 'after': return { kind: 'after', label: '오늘도 수고했어요', big: TALK.after.ko, tr: TALK.after, sub: meet(d), expr: 'happy' };
+      default: return { kind: 'weekend', label: '오늘은 쉬는 날', big: TALK.weekend.ko, tr: TALK.weekend, sub: meet(d), expr: 'sleep' };
     }
   };
 
@@ -194,7 +194,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
       line.append(bar);
     }
     if (c.left) line.append(h('span', { className: 'dash-now-left' }, c.left));
-    const art = html(mascotSvg(mascotFor(s().mascot, d), { expr: c.expr, prop: c.prop, cls: 'dash-mascot' }));
+    const art = html(mascotSvg(mascotFor(s().mascot, d), { expr: c.expr, cls: 'dash-mascot' }));
     now.replaceChildren(h('div', { className: 'dash-now-body' }, h('div', { className: 'dash-now-text' }, ...kids), art), line);
     fitNow();
   };

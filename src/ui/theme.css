@@ -35,6 +35,8 @@ input, select, textarea { caret-color: var(--pink-deep); accent-color: var(--acc
 .hand { position: relative; border-radius: var(--r); }
 .focal { background: var(--main); color: var(--main-ink); --btn: var(--paper); }
 [data-look="crayon"] .focal::before, .focal[data-look="crayon"]::before { content: ""; position: absolute; inset: 0; border: 5px solid var(--line); border-radius: inherit; filter: url(#ct-wobble); pointer-events: none; }
+/* 발밑 그늘은 캐릭터가 그림 속 땅에 서는 화면에서만 켠다 */
+.mascot-shade { display: none; fill: #4a3b36; opacity: 0.14; }
 /* 짙은 칠판 위 캐릭터는 흰 테를 두른 스티커처럼 */
 [data-look="board"] :is(.focal, .break-overlay:not(.soon)) svg[data-mascot] { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
 
