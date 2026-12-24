@@ -65,3 +65,14 @@ export const toggle = (list: string[], id: string) => (list.includes(id) ? list.
 
 // 이름 너비 어림(한글 한 글자 = 1). 글자 크기를 칸에 맞출 때 쓴다
 export const nameWidth = (name: string) => Math.max(1, [...name].reduce((w, c) => w + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af]/.test(c) ? 1 : 0.64), 0));
+
+// 이름 count개를 w×h(u) 칸에 같은 크기로 놓을 때, 글자가 가장 커지는 줄 나누기
+export function fitNames(names: string[], count: number, w: number, h: number, max: number): { cols: number; size: number } {
+  const longest = Math.max(1, ...names.map(nameWidth));
+  let best = { cols: 1, size: 0 };
+  for (let cols = 1; cols <= Math.min(3, count); cols++) {
+    const size = Math.min(max, (w - 3 * (cols - 1)) / cols / longest, h / Math.ceil(count / cols) / 1.12);
+    if (size > best.size) best = { cols, size };
+  }
+  return best;
+}

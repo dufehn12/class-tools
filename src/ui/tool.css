@@ -28,5 +28,12 @@
 .tool-dialog textarea { width: 100%; line-height: 1.5; resize: vertical; }
 .tool-dialog input[type="number"] { width: 5em; }
 
-@media (max-aspect-ratio: 1/1) { .tool { --u: 1.6vw; } }
+/* 세로로 긴 창: 조작 단추는 다음 줄로, 맨 아래 한 줄은 '쉬는 시간' 버튼 자리로 통째로 비운다 */
+@media (max-aspect-ratio: 1/1) {
+  .tool { --u: min(1.6vw, 1.15vh); padding-block: 12px 76px; }
+  .tool .tool-bar { flex-wrap: wrap; row-gap: 8px; }
+  .tool .tool-title { min-height: 46px; }
+  .tool .tool-actions { flex: 1 0 calc(100% + 150px); margin-left: -150px; flex-wrap: wrap; justify-content: flex-start; }
+  .tool .segmented { flex-wrap: wrap; }
+}
 @media (prefers-reduced-motion: reduce) { .tool *, .tool-dialog * { animation: none !important; transition: none !important; } }

@@ -13,8 +13,14 @@
 .wd-card .flag { height: 0.75em; }
 .wd-none { grid-area: 1 / 1 / 3 / 5; place-self: center; font-size: calc(var(--u) * 2.6); font-weight: 800; }
 .wd-big-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
-.wd-big { flex: 1; min-height: 0; overflow: hidden; background: var(--face); display: flex; align-items: safe center; justify-content: safe center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 2); font-size: calc(var(--u) * 9 * var(--fit, 1)); line-height: 1.2; }
+.wd-big { flex: 1; min-height: 0; overflow: hidden; background: var(--face); display: flex; align-items: safe center; justify-content: safe center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 2); font-size: calc(var(--u) * 9 * var(--fit, 1)); line-height: 1.2; cursor: pointer; }
 .wd-big > .icon { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
 .wd-big .multi { min-width: 0; }
 .wd-big .tr { font-size: 0.55em; opacity: 1; justify-content: flex-start; margin-top: 0.35em; }
 .wd-controls { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.8); font-size: max(16px, calc(var(--u) * 1.6)); }
+@media (max-aspect-ratio: 1/1) {
+  .tool-words .tool-stage { margin-bottom: 0; }
+  .wd-grid { grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+  .wd-none { grid-area: 1 / 1 / -1 / -1; }
+  .wd-big { flex-direction: column; }
+}

@@ -139,8 +139,9 @@ button.dash-day:hover { background: var(--paper); }
 
 /* 세로로 긴 화면(교사 PC 창을 줄였을 때)에서는 한 줄씩 쌓는다 */
 @media (max-aspect-ratio: 1/1) {
-  .dash { --u: 1.6vw; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; overflow: auto; }
+  .dash { --u: 1.6vw; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; overflow: auto; }
   .dash-top, .dash-tools { flex-wrap: wrap; }
   .dash-now, .dash-msg { height: calc(var(--u) * 26); box-sizing: border-box; }
-  .dash-bottom { grid-template-rows: none; grid-auto-rows: calc(var(--u) * 15); }
+  .dash-days { flex: 1 0 100%; flex-flow: row wrap; padding-left: 0; order: 1; }
+  .dash-bottom { grid-template-rows: none; grid-auto-rows: calc(var(--u) * 15); min-height: max-content; }
 }

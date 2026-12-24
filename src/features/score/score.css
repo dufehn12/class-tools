@@ -45,3 +45,4 @@
 .score-mascot { width: calc(var(--u) * 24); height: calc(var(--u) * 20); animation: score-hop 0.7s ease-out 2; }
 .score-party-reward { margin: 0; display: flex; align-items: center; gap: 0.4em; font-size: calc(var(--u) * 4.4); font-weight: 800; color: var(--peach-ink); }
 @keyframes score-hop { 50% { transform: translateY(calc(var(--u) * -1.6)); } }
+@media (max-aspect-ratio: 1/1) { .score-foot { margin-bottom: 0; padding: 0; height: auto; min-height: 44px; flex-wrap: wrap; } }

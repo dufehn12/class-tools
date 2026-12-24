@@ -59,3 +59,4 @@
 .notice-hits span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool-dialog input[data-field="search"] { width: 100%; }
 @media (max-aspect-ratio: 1/1) { .tool-notice .tool-actions { flex-wrap: wrap; } .tool-notice .tool-stage { grid-template: minmax(0, 1fr) calc(var(--u) * 26) auto / minmax(0, 1fr); } }
+@media (max-width: 1100px) { .tool-notice .tool-actions { flex-wrap: wrap; } }

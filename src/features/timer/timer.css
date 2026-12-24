@@ -115,5 +115,7 @@ body:has(.dash):has(.break-overlay.minimized) .timer-pill { left: 134px; }
 @media (max-aspect-ratio: 1/1) {
   .timer-pick, .timer-plan, .timer-watch.with-laps { grid-template-columns: 1fr; }
   .timer-now { flex-wrap: wrap; }
+  .timer-pick, .timer-plan { padding-bottom: 0; }
+  .timer-custom input { width: 2.9em; padding-inline: 2px !important; appearance: textfield; }
 }
 @media (prefers-reduced-motion: reduce) { .timer-alert, .timer-pill { animation: none; transition: none; } }

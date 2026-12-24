@@ -3,7 +3,8 @@
   grid-template-rows: minmax(0, 1fr) max(50px, calc(var(--u) * 4.4)); }
 .pick-main { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1.6); min-height: 0; }
 .pick-result { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1); text-align: center; }
-.pick-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--u) * 0.4) calc(var(--u) * 2.4); line-height: 1.12; }
+.pick-names { line-height: 1.12; }
+.pick-names div { display: flex; justify-content: center; gap: calc(var(--u) * 3); }
 .pick-names b { font-weight: 800; white-space: nowrap; }
 .pick-names.spin { color: var(--main-tone); }
 .pick-names.pop { animation: pick-pop 0.35s ease-out; }
@@ -13,6 +14,11 @@
 .pick-pet svg { display: block; height: calc(var(--u) * 15); }
 .pick-none { margin: 0; font-size: calc(var(--u) * 1.8); font-weight: 800; }
 .pick-go { font-size: calc(var(--u) * 3.6); padding: 0.35em 1.8em; }
+
+/* 뽑은 뒤: 이름판을 접고 이름이 화면을 다 쓴다. 번역은 옆으로 놓아 이름에 높이를 준다 */
+.wide .pick-main { grid-column: 1 / -1; }
+.wide .pick-side, .wide [data-action="roster"], .pick-layout:not(.wide) [data-action="board"] { display: none; }
+.wide .pick-say { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 calc(var(--u) * 2); font-size: calc(var(--u) * 3.2); }
 
 .pick-today { --btn: var(--soft); background: var(--paper); display: flex; align-items: center; gap: calc(var(--u) * 1); padding: 0 calc(var(--u) * 1.2); grid-column: 1; grid-row: 2; font-size: max(14px, calc(var(--u) * 1.4)); }
 .pick-today strong { white-space: nowrap; font-weight: 800; color: var(--ink-soft); }
@@ -30,6 +36,7 @@
 .pick-chip { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 0.2em; border: 0; border-radius: calc(var(--u) * 1); padding: 0 calc(var(--u) * 0.3);
   background: var(--ground); color: var(--ink); font-weight: 800; line-height: 1.1; transition: background-color 0.15s; }
 .pick-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-chip .two { white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
 .pick-chip small { font-size: max(12px, calc(var(--u) * 1.15)); white-space: nowrap; }
 .pick-chip .icon { width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.9); }
 .pick-chip.used { background: var(--mint-deep); }
@@ -41,3 +48,21 @@
 .pick-foot .btn { white-space: nowrap; padding: 0.5em 0.7em; }
 .pick-label { font-weight: 800; }
 .pick-label + .segmented button { padding: 0.4em 0.75em; }
+
+/* 세로로 긴 창: 뽑기 칸 아래에 이름판을 쌓는다 */
+@media (max-aspect-ratio: 1/1) {
+  .pick-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; }
+  .pick-side, .pick-today, .pick-foot { grid-column: 1; grid-row: auto; }
+  .pick-today { min-height: 50px; }
+  .tool.tool-pick { padding-bottom: 18px; }
+  .pick-foot { min-height: 50px; }
+  .pick-main { min-height: min-content; }
+  .pick-result { min-height: min-content; }
+  .pick-grid { flex: none; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: calc(var(--u) * 3.8); }
+  .pick-grid.wide { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .pick-pet svg { height: calc(var(--u) * 9); }
+  .pick-say { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 calc(var(--u) * 2); }
+  .pick-say .ko { width: 100%; }
+  .wide .pick-names { --u: min(1vw, 0.72vh); } /* 이름 크기는 86u 폭으로 셈한다 */
+}
+@media (max-width: 520px) { .pick-today strong { display: none; } }

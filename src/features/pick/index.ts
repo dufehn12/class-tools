@@ -1,4 +1,4 @@
-// 발표자 뽑기 화면: 큰 이름 + 뽑기 버튼, 오른쪽에 우리 반 이름판(뽑힘·이번만 빼기·결석)
+// 발표자 뽑기 화면: 처음에는 오른쪽에 우리 반 이름판(뽑힘·이번만 빼기·결석), 뽑으면 이름판을 접고 이름이 화면을 다 쓴다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
 import { h } from '../../core/dom';
@@ -11,7 +11,7 @@ import { mascotFor, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from './keys';
-import { candidates, drawNames, forDay, nameWidth, parsePick, remaining, toggle, undoDraw, type Mode, type PickState } from './logic';
+import { candidates, drawNames, fitNames, forDay, nameWidth, parsePick, remaining, toggle, undoDraw, type Mode, type PickState } from './logic';
 import './pick.css';
 
 const WHO: Translatable = { ko: '누가 발표할까요?', tr: { ru: 'Кто будет отвечать?', vi: 'Ai sẽ phát biểu?' } };
@@ -21,7 +21,6 @@ const ALL: Translatable = { ko: '모두 한 번씩 뽑혔어요!', tr: { ru: 'В
 const NEW: Translatable = { ko: '모두 한 번씩 해서 새로 시작했어요!', tr: { ru: 'Все ответили, начинаем снова!', vi: 'Tất cả đã xong, bắt đầu lại!' } };
 
 const STEPS = [70, 80, 95, 115, 140, 175, 220, 270]; // 점점 느려지고 모두 1.2초 안
-const FULL = [16, 11, 8, 8, 7]; // 뽑힌 사람 수별 가장 큰 글자(u)
 
 export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Date(), rnd = Math.random as Rnd } = {}): () => void {
   const today = () => ymd(now());
@@ -29,6 +28,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   const save = (s: PickState) => writeTool(ctx, 'pick', s);
   const { root, bar, stage } = toolFrame('pick', 'star', '발표자 뽑기');
   let tap: 'skip' | 'away' = 'skip';
+  let board = true; // 이름판을 펼쳐 두었나
   let timer = 0; // 0이 아니면 이름이 도는 중
 
   const result = h('div', { className: 'pick-result' });
@@ -38,8 +38,10 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   const strip = h('div', { className: 'pick-today hand thin' });
   const side = h('aside', { className: 'pick-side hand' });
   const main = h('div', { className: 'pick-main hand focal' }, result, go);
+  const showBoard = button('이름판', () => { if (!timer) { board = true; render(); side.querySelector<HTMLElement>('button')?.focus(); } }, { kind: 'quiet', icon: 'group', action: 'board' });
+  const boardLabel = showBoard.lastChild!;
   const layout = h('div', { className: 'pick-layout' }, main, strip, side,
-    h('div', { className: 'pick-foot' },
+    h('div', { className: 'pick-foot' }, showBoard,
       button('명단 고치기', () => openRosterDialog(ctx, render), { kind: 'quiet', icon: 'group', action: 'roster' }),
       button('처음부터', () => {
         if (timer || !confirm('뽑힌 표시를 모두 지우고 처음부터 다시 할까요?')) return;
@@ -47,14 +49,14 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
         render();
       }, { kind: 'quiet', icon: 'undo', action: 'restart' })));
 
-  const names = (list: string[]) => {
-    const full = FULL[list.length - 1] ?? 7;
-    const width = list.length > 1 ? 25 : 52;
-    return h('div', { className: `pick-names n${list.length}` }, ...list.map(name => {
-      const b = h('b', {}, name);
-      b.style.fontSize = `calc(var(--u) * ${Math.min(full, width / nameWidth(name)).toFixed(2)})`;
-      return b;
-    }));
+  // 함께 뽑힌 친구는 모두 같은 크기. sizeBy: 크기를 정할 이름들(도는 동안에는 후보 전체라 크기가 흔들리지 않는다)
+  const names = (list: string[], tight = false, sizeBy = list) => {
+    const wide = layout.classList.contains('wide');
+    const { cols, size } = fitNames(sizeBy, list.length, wide ? 86 : 52, wide ? (tight ? 21.5 : 27) : 20, wide ? 22 : 16);
+    const box = h('div', { className: 'pick-names' });
+    box.style.fontSize = `calc(var(--u) * ${size.toFixed(2)})`;
+    for (let k = 0; k < list.length; k += cols) box.append(h('div', {}, ...list.slice(k, k + cols).map(name => h('b', {}, name))));
+    return box;
   };
   const labels = (ids: string[]) => ids.flatMap(id => ctx.store.get().roster.filter(s => s.id === id).map(labelOf));
   const present = () => presentStudents(ctx.store.get(), today()).map(s => s.id);
@@ -65,6 +67,8 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     const pool = labels(candidates(before, present()));
     const { state, ids } = drawNames(before, present(), rnd);
     if (!ids.length) return;
+    board = false;
+    fold(before, true);
     save(state); // 이름이 도는 동안 새로고침해도 기록은 남는다
     if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) { render(); playSound(ctx, 'pop'); return; }
     go.disabled = true;
@@ -79,12 +83,17 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
         return;
       }
       const at = Math.floor(Math.random() * pool.length);
-      result.replaceChildren(names(ids.map((_, k) => pool[(at + k) % pool.length])));
+      result.replaceChildren(names(ids.map((_, k) => pool[(at + k) % pool.length]), false, pool));
       result.firstElementChild!.classList.add('spin');
       playSound(ctx, 'tick');
       timer = window.setTimeout(spin, STEPS[i++]);
     };
     spin();
+  }
+
+  function fold(s: PickState, picked: boolean): void {
+    layout.classList.toggle('wide', !board && picked);
+    boardLabel.textContent = s.mode === 'once' ? `남은 친구 ${remaining(s, present()).length}명` : '이름판 보기';
   }
 
   function renderBar(): void {
@@ -114,7 +123,8 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
       result.replaceChildren(pet, renderMulti(WHO, ctx.langs(), 'pick-say'));
     } else {
       const done = s.mode === 'once' && !remaining(s, present()).length;
-      result.replaceChildren(names(picked), renderMulti(done ? ALL : last!.prev ? NEW : picked.length > 1 ? TURNS : TURN, ctx.langs(), 'pick-say'));
+      const note = done ? ALL : last!.prev ? NEW : null; // 두 줄이 되는 긴 안내라 이름을 줄여 자리를 낸다
+      result.replaceChildren(names(picked, !!note), renderMulti(note ?? (picked.length > 1 ? TURNS : TURN), ctx.langs(), 'pick-say'));
     }
     if (!pool.length) result.append(h('p', { className: 'pick-none' }, '뽑을 친구가 없어요. 오른쪽에서 이름을 눌러 다시 넣어 주세요.'));
   }
@@ -141,7 +151,9 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
       const name = h('span', {}, labelOf(st));
       const cols = roster.length > 30 ? 4 : 3;
       const room = (cols === 4 ? 7.2 : 10) - (state ? 2.7 : 0);
-      name.style.fontSize = `calc(var(--u) * ${Math.min(2.5, Math.max(1.7, room / nameWidth(labelOf(st)))).toFixed(2)})`;
+      const size = room / nameWidth(labelOf(st));
+      if (size < 1.7) name.className = 'two'; // 아주 긴 이름은 두 줄로
+      name.style.fontSize = `calc(var(--u) * ${size < 1.7 ? 1.5 : Math.min(2.5, size).toFixed(2)})`;
       const b = h('button', { type: 'button', className: `pick-chip ${away ? 'away' : skip ? 'skip' : used ? 'used' : ''}`.trim(), title: labelOf(st), dataset: { student: st.id },
         onclick: () => {
           if (timer) return;
@@ -166,6 +178,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     if (!ctx.store.get().roster.length) { bar.replaceChildren(); stage.replaceChildren(rosterEmpty(ctx, render)); return; }
     const s = load();
     if (layout.parentElement !== stage) stage.replaceChildren(layout);
+    fold(s, !!s.log.length);
     renderBar(); renderResult(s); renderToday(s); renderSide(s);
   }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mountPick } from '../src/features/pick';
-import { drawNames, forDay, parsePick, undoDraw, type PickState } from '../src/features/pick/logic';
+import { drawNames, fitNames, forDay, parsePick, undoDraw, type PickState } from '../src/features/pick/logic';
 import { numberRoster } from '../src/core/roster';
 import { readTool, writeTool } from '../src/core/tools';
 import { makeCtx } from './helpers';
@@ -48,6 +48,16 @@ test('아무나는 바퀴를 건드리지 않고, 날이 바뀌면 오늘 기록
   expect(forDay(r.state, 'e')).toMatchObject({ used: ['a'], log: [], day: 'e' });
 });
 
+test('긴 이름은 아래로 쌓고 짧은 이름은 옆으로 놓아 크게 보이고, 칸을 넘지 않는다', () => {
+  expect(fitNames(['가람', '나래'], 2, 86, 27, 22).cols).toBe(2);
+  expect(fitNames(['응우옌 티 프엉 안', '박하늘'], 2, 86, 27, 22).cols).toBe(1);
+  for (const n of ['가람', '김가나다', '알렉산드라', '응우옌 티 프엉 안']) for (let c = 1; c <= 5; c++) {
+    const { cols, size } = fitNames([n], c, 86, 27, 22);
+    expect(size * Math.ceil(c / cols) * 1.12).toBeLessThanOrEqual(27.01);
+    expect(size).toBeGreaterThan(4);
+  }
+});
+
 test('이상한 저장값에도 던지지 않는다', () => {
   for (const raw of [null, 3, 'x', [], { used: 3, log: [null, { ids: [1] }], count: 'x', skip: {} }, { count: 99 }]) {
     expect(parsePick(raw)).toMatchObject({ mode: 'once', count: 1, used: [], log: [] });
@@ -82,6 +92,17 @@ test('Space로 뽑고 1.2초 안에 공개하며, 도는 동안 또 눌러도 �
   expect($('.pick-names').textContent).toMatch(/번$/);
   $('[data-action="undo"]').click();
   expect(state()).toMatchObject({ used: [], log: [] });
+});
+
+test('뽑으면 이름판을 접고, 이름판 버튼으로 다시 펼치고, 되돌려 아무도 없으면 펼친다', () => {
+  const { $ } = screen(4, true);
+  const wide = () => $('.pick-layout').classList.contains('wide');
+  expect(wide()).toBe(false);
+  space(); expect(wide()).toBe(true);
+  expect($('[data-action="board"]').textContent).toBe('남은 친구 3명');
+  $('[data-action="board"]').click(); expect(wide()).toBe(false);
+  space(); expect(wide()).toBe(true);
+  $('[data-action="undo"]').click(); $('[data-action="undo"]').click(); expect(wide()).toBe(false);
 });
 
 test('움직임 줄이기면 바로 보여 준다', () => {

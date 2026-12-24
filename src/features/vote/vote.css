@@ -53,3 +53,7 @@ p.vote-question { font-weight: 800; }
 .number-box.rolling { animation: number-tilt 0.7s ease-in-out; }
 @keyframes number-tilt { 25% { transform: rotate(-1.5deg); } 65% { transform: rotate(1.5deg); } }
 .number-past { grid-column: 3; grid-row: 1; margin: 0; font-size: calc(var(--u) * 2.4); }
+@media (max-aspect-ratio: 1/1) {
+  .vote-head { flex-wrap: wrap; }
+  .vote-foot { margin-bottom: 0; padding: 0; height: auto; min-height: 44px; flex-wrap: wrap; }
+}

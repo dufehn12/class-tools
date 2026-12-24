@@ -46,3 +46,13 @@
 .sg-preset .btn:first-child { flex: 1; justify-content: flex-start; font-size: 18px; }
 .sg-preset span { font-weight: 400; font-size: 15px; margin-left: auto; }
 .tool-signal .btn[hidden] { display: none; }
+
+/* 세로로 긴 창: 신호등은 가로로, 할 일은 맨 아래로 */
+@media (max-aspect-ratio: 1/1) {
+  .tool-signal .tool-stage { grid-template: calc(var(--u) * 17) max(172px, calc(var(--u) * 22)) minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
+  .sg-lights { grid-column: 1 / -1; grid-row: 1; grid-template: minmax(0, 1fr) / 1fr 1.7fr 1fr; }
+  .sg-tasks { grid-column: 1 / -1; grid-row: 3; margin-bottom: 0; }
+  .sg-hero > .icon { display: none; }
+  .sg-hero .tr { font-size: calc(var(--u) * 2); }
+  .sg-panel .segmented { justify-content: center; }
+}

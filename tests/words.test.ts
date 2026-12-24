@@ -69,6 +69,8 @@ test('크게 보기: 앞뒤로 넘기고 Esc로 돌아온다. 목소리가 없�
   expect($('.wd-big .ko').textContent).toBe('다 했어요');
   key('Escape');
   expect(cards()).toHaveLength(8);
+  $('[data-word="dontknow"]').click(); $('.wd-big').click(); // 큰 카드를 다시 눌러도 돌아온다
+  expect(cards()).toHaveLength(8);
 });
 
 test('있는 목소리만 듣기 버튼이 되고, 늦게 온 목소리도 나타난다', () => {

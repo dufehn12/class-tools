@@ -80,3 +80,11 @@ button.seat.covered:hover { background: var(--butter); }
   .seats-print .seat.empty { border: 0.3mm dashed #888; }
   .seats-print .seat.gone { border: 0; }
 }
+
+/* 세로로 긴 창: 자리표는 100u 폭으로 셈하므로 창 폭에 맞춰 줄인다 */
+@media screen and (max-aspect-ratio: 1/1) {
+  .seats-main .seats-room { --u: 0.96vw; }
+  .seats-main .multi .tr { font-size: min(12px, 1.9vw); }
+  .seats-foot { padding-right: 0; flex-wrap: wrap; }
+  .seats-status { flex-basis: 100%; }
+}

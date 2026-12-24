@@ -68,7 +68,7 @@ export function mountWords(el: HTMLElement, ctx: AppContext, o: { synth?: Speech
     ];
     stage.className = 'tool-stage wd-big-stage';
     stage.replaceChildren(
-      h('div', { className: `wd-big hand wd-${w.group}` }, wordIcon(w.icon), renderMulti(w, ctx.langs())),
+      h('div', { className: `wd-big hand wd-${w.group}`, title: '누르면 모두 보기', onclick: () => show(null) }, wordIcon(w.icon), renderMulti(w, ctx.langs())),
       h('div', { className: 'wd-controls' },
         button('모두 보기', () => show(null), { icon: 'grid', action: 'close' }),
         button('이전', () => step(-1), { action: 'prev' }), button('다음', () => step(1), { action: 'next' }), ...voices));
@@ -77,7 +77,7 @@ export function mountWords(el: HTMLElement, ctx: AppContext, o: { synth?: Speech
   function fit(): void {
     // 카드 글씨는 가장 긴 낱말에 맞춰 모두 같은 크기로
     const all = [...stage.querySelectorAll<HTMLElement>('.wd-card, .wd-big')];
-    all.forEach(c => fitBox(c, 1.1, 0.7));
+    all.forEach(c => fitBox(c, open ? 1.6 : 1.1, 0.7));
     const min = Math.min(...all.map(c => Number(c.style.getPropertyValue('--fit'))));
     all.forEach(c => c.style.setProperty('--fit', String(min)));
   }

@@ -51,4 +51,10 @@
 .board-bgs button[aria-pressed="true"] { background: var(--butter-deep); }
 .board-bgs canvas { width: 100%; border: 2px solid var(--field); border-radius: 10px; box-sizing: border-box; }
 
-@media (max-width: 1100px) { .board-tool span { display: none; } }
+@media (max-width: 1100px) { .board-tool span { display: none; } .board-foot { margin-left: 0; } }
+@media (max-aspect-ratio: 1/1) {
+  .tool-board { padding-bottom: 76px; }
+  .tool-board .tool-actions { flex-wrap: wrap; }
+  .board-foot { margin: 0; flex-wrap: wrap; }
+  .board-extra { flex-wrap: wrap; justify-content: center; }
+}
