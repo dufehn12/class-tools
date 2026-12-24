@@ -1,7 +1,7 @@
 import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../src/ui/sound', () => ({ playSound: vi.fn() }));
 import { playSound } from '../src/ui/sound';
-import { addMinute, advance, formatWatch, leftOf, lengthText, nextStep, parseTimer, startCountdown, togglePause, toggleWatch, watchMs, DEFAULT_STEPS } from '../src/features/timer/clock';
+import { addMinute, advance, clockText, formatWatch, leftOf, lengthText, nextStep, parseTimer, roadPos, startCountdown, togglePause, toggleWatch, watchMs, DEFAULT_STEPS } from '../src/features/timer/clock';
 import { resetTimers, state } from '../src/features/timer/engine';
 import { mountTimer } from '../src/features/timer';
 import { makeCtx } from './helpers';
@@ -29,6 +29,20 @@ test('끝난 뒤 1분 더하면 1분이 새로 간다', () => {
   const c = startCountdown([{ name: '', sec: 5 }], 0);
   advance(c, 6000); addMinute(c, 10_000);
   expect(c.done).toBe(false); expect(leftOf(c, 10_000)).toBe(60_000);
+});
+test('길: 처음 0, 절반 0.5, 끝 1. 멈추면 서 있고 1분을 더해도 뒤로 가지 않는다', () => {
+  const c = startCountdown([{ name: '', sec: 60 }], 0);
+  expect(roadPos(c, 0)).toBe(0); expect(roadPos(c, 1900)).toBe(0); expect(roadPos(c, 30_000)).toBeCloseTo(0.5);
+  togglePause(c, 30_000);
+  expect(roadPos(c, 99_000)).toBeCloseTo(0.5);
+  addMinute(c, 99_000);
+  expect(roadPos(c, 99_000)).toBeCloseTo(0.5);
+  togglePause(c, 100_000);
+  expect(roadPos(c, 145_000)).toBeCloseTo(0.75);
+  advance(c, 190_000);
+  expect(roadPos(c, 190_000)).toBe(1);
+  addMinute(c, 200_000);
+  expect(roadPos(c, 200_000)).toBe(0);
 });
 test('활동 순서: 차례로 넘어가고, 오래 가려졌다 와도 시각에 맞는다', () => {
   const c = startCountdown(two(), 0);
@@ -68,6 +82,7 @@ afterEach(() => { off(); resetTimers(); vi.useRealTimers(); });
 test('버튼 한 번으로 시작하고, 마지막 10초 강조 뒤 끝을 알린다', () => {
   click('[data-preset="3"]');
   expect($('.timer-time').textContent).toBe('3:00');
+  expect($('.timer-note').textContent).toContain(`${clockText(t + 180e3).ko}에 끝나요`);
   go(171e3);
   expect($('.timer-time').textContent).toBe('0:09');
   expect($('.timer-run').classList).toContain('last');
@@ -77,6 +92,21 @@ test('버튼 한 번으로 시작하고, 마지막 10초 강조 뒤 끝을 알�
   expect(playSound).toHaveBeenCalledWith(ctx, 'done');
   expect($('.timer-alert')).toBeNull(); // 화면에 이미 보인다
   expect(ctx.store.get().tools.timer).toMatchObject({ last: 180 });
+});
+test('1분 남으면 한 번만 알리고, 1분 타이머는 알리지 않는다', () => {
+  const pops = () => vi.mocked(playSound).mock.calls.filter(c => c[1] === 'pop').length;
+  const shown = () => [...document.querySelectorAll<HTMLElement>('.timer-soon:not([hidden])')].map(e => e.textContent).join();
+  click('[data-preset="3"]');
+  go(119e3); expect(pops()).toBe(0); expect(shown()).toBe('');
+  go(1e3); go(5e3); expect(pops()).toBe(1); expect(shown()).toContain('1분 남았어요'); expect($('.timer-note').hidden).toBe(true);
+  click('[data-action="add"]'); expect(shown()).toBe('');
+  go(60e3); expect(pops()).toBe(2);
+  off(); resetTimers(); off = mount(); click('[data-preset="1"]');
+  go(30e3); expect(pops()).toBe(2); expect(shown()).toBe('');
+});
+test('끝나는 시각 글자', () => {
+  expect(clockText(new Date(2026, 0, 1, 13, 5).getTime())).toEqual({ ko: '1시 5분', short: '13:05' });
+  expect(clockText(new Date(2026, 0, 1, 12, 0).getTime())).toEqual({ ko: '12시', short: '12:00' });
 });
 test('Space로 시작·멈춤·이어서, 입력 칸에서는 무시', () => {
   press(' ', $('[data-field="min"]'));

@@ -8,7 +8,7 @@ import { iconEl } from '../../ui/icons';
 import { playSound } from '../../ui/sound';
 import { button } from '../../ui/tool';
 import { formatRemaining } from '../break/schedule';
-import { advance, formatWatch, leftOf, watchMs, type Countdown, type Watch } from './clock';
+import { advance, formatWatch, leftOf, tellMinute, watchMs, type Countdown, type Watch } from './clock';
 import './timer.css';
 
 export type Slot = 'timer' | 'steps' | 'watch';
@@ -47,6 +47,7 @@ export function sync(): void {
   for (const k of ['timer', 'steps'] as const) {
     const c = state[k];
     const r = c && advance(c, nowMs());
+    if (c && ctx && tellMinute(c, nowMs())) playSound(ctx, 'pop');
     if (!r || !ctx) continue;
     if (r === 'step') playSound(ctx, 'pop');
     else { playSound(ctx, 'done'); if (screen?.slot !== k) showAlert(k); }

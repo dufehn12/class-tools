@@ -2,19 +2,18 @@
 import type { AppContext, FeatureModule } from '../../core/registry';
 import { h } from '../../core/dom';
 import { UI } from '../../i18n/ui';
-import { renderMulti } from '../../i18n/multi';
+import { fillTemplate, renderMulti } from '../../i18n/multi';
 import { readTool, writeTool } from '../../core/tools';
 import { button, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { iconEl } from '../../ui/icons';
 import { mascotFor, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { formatRemaining } from '../break/schedule';
-import { addMinute, formatWatch, leftOf, lengthText, MAX_SEC, MAX_STEPS, nextStep, parseTimer, startCountdown, togglePause, toggleWatch, watchMs, type Countdown } from './clock';
+import { addMinute, clockText, formatWatch, lastMinute, leftOf, lengthText, MAX_SEC, MAX_STEPS, nextStep, parseTimer, roadPos, startCountdown, togglePause, toggleWatch, watchMs, type Countdown } from './clock';
 import { attach, closeAlert, detach, nowMs, state, sync, type Slot } from './engine';
 import './timer.css';
 
 const PRESETS = [1, 3, 5, 10, 15];
-const PIE = 2 * Math.PI * 25;
 
 export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () => Date } = {}): () => void {
   const { root, bar, stage } = toolFrame('timer', 'timer', '타이머');
@@ -66,11 +65,14 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
         button('시작', go, { icon: 'play', action: 'custom' }))));
   }
 
-  // ── 가는 중: 줄어드는 큰 원 + 아주 큰 숫자
+  // ── 가는 중: 아주 큰 숫자 + 캐릭터가 도착까지 걸어가는 길. 남은 길이 남은 시간이다
   function runView(c: Countdown, slot: 'timer' | 'steps'): HTMLElement {
-    const disc = h('div', { className: 'timer-disc hand' });
-    disc.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="25" stroke-dasharray="${PIE}"/></svg>`;
-    const pie = disc.querySelector('circle')!;
+    const road = h('div', { className: 'timer-road' });
+    road.setAttribute('aria-hidden', 'true');
+    road.innerHTML = `<div class="road-line"><i></i></div><div class="road-walker"><div>${mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { cls: 'road-mascot' })}</div></div>`;
+    const walker = road.querySelector<HTMLElement>('.road-walker > div')!;
+    walker.onanimationend = () => walker.classList.remove('walking');
+    let at = -1;
     const time = h('div', { className: 'timer-time', role: 'timer' });
     const note = h('div', { className: 'timer-note' });
     const paused = c.left !== null;
@@ -78,6 +80,11 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     const langs = ctx.langs();
     if (paused) note.append(renderMulti(UI.paused, langs));
     else if (next) note.append(renderMulti(UI.nextStep, langs), h('b', { className: 'timer-next' }, `${next.name} ${lengthText(next.sec)}`));
+    else {
+      const { ko, short } = clockText(c.endAt);
+      note.append(renderMulti(fillTemplate(UI.endsAt, { time: { ko, tr: { ru: short, vi: short } } }), langs));
+    }
+    const minute = renderMulti(UI.minuteLeft, langs, 'timer-soon');
     const soon = renderMulti(UI.almostDone, langs, 'timer-soon');
     const act = (fn: (c: Countdown, t: number) => void) => () => { fn(c, nowMs()); shown = ''; sync(); };
     const view = h('div', { className: `timer-run ${slot}` },
@@ -86,24 +93,34 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
         if (i === c.index) li.setAttribute('aria-current', 'step');
         return li;
       })) : '',
-      disc,
-      h('div', { className: 'timer-side' },
-        slot === 'steps' ? h('div', { className: 'timer-step' }, c.steps[c.index].name) : '',
-        time, note, soon,
+      h('div', { className: 'timer-main' },
+        h('div', { className: 'timer-now' }, slot === 'steps' ? h('div', { className: c.steps[c.index].name.length > 6 ? 'timer-step long' : 'timer-step' }, c.steps[c.index].name) : '', time),
+        note, minute, soon,
         h('div', { className: 'timer-controls' },
           button(paused ? '이어서' : '멈춤', act(togglePause), { icon: paused ? 'play' : 'pause', kind: 'primary', action: 'pause' }),
           button('1분', act(addMinute), { icon: 'plus', action: 'add', title: '1분 더하기' }),
           next ? button('다음 활동', act(nextStep), { action: 'next' }) : '',
           button('다시', () => restart(c, slot), { icon: 'undo', action: 'restart' }),
-          button('끝내기', () => { state[slot] = null; sync(); }, { icon: 'close', action: 'stop' }))));
+          button('끝내기', () => { state[slot] = null; sync(); }, { icon: 'close', action: 'stop' }))),
+      road);
     paint = () => {
       const left = leftOf(c, nowMs());
       const text = formatRemaining(left);
       if (time.textContent !== text) time.textContent = text;
       time.classList.toggle('long', text.length > 5);
-      pie.style.strokeDashoffset = String(PIE * (1 - Math.min(1, left / c.total)));
+      const pos = roadPos(c, nowMs());
+      if (pos !== at) {
+        road.style.setProperty('--at', String(pos));
+        if (at >= 0) walker.classList.add('walking');
+        at = pos;
+      }
       const last = left <= 10e3 && !paused;
+      const lastMin = lastMinute(c, nowMs());
+      view.classList.toggle('minute', lastMin);
       view.classList.toggle('last', last);
+      soon.hidden = !last;
+      minute.hidden = last || paused || !!next || !lastMin; // 다음 활동이 있으면 그 안내를 남긴다
+      note.hidden = last || !minute.hidden;
       const s = Math.ceil(left / 1000);
       if (last && s <= 5 && s > 0 && s !== lastTick) { lastTick = s; playSound(ctx, 'tick'); }
     };

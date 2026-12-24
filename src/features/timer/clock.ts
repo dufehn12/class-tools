@@ -7,6 +7,8 @@ export interface Countdown {
   total: number; endAt: number; // 지금 단계의 전체 길이(ms)와 끝나는 시각
   left: number | null; // 멈췄을 때 남은 ms
   done: boolean;
+  from: number; span: number; // 길: 시간을 마지막으로 바꿨을 때 캐릭터 자리(0~1)와 그때 남은 ms
+  told: boolean; // 1분 남았다고 알렸나
 }
 export interface Watch { base: number; since: number | null; laps: number[] } // since: 다시 가기 시작한 시각, null이면 멈춤
 export interface TimerSaved { last: number; steps: Step[] }
@@ -17,14 +19,33 @@ export const DEFAULT_STEPS: Step[] = [{ name: '책 읽기', sec: 300 }, { name: 
 
 const enter = (c: Countdown, index: number, start: number) => {
   c.index = index; c.total = c.steps[index].sec * 1000; c.endAt = start + c.total; c.left = null; c.done = false;
+  c.from = 0; c.span = c.total; c.told = false;
 };
 
 export function startCountdown(steps: Step[], now: number): Countdown {
-  const c = { steps, index: 0, total: 0, endAt: 0, left: null, done: false };
+  const c = { steps, index: 0, total: 0, endAt: 0, left: null, done: false, from: 0, span: 0, told: false };
   enter(c, 0, now);
   return c;
 }
 export const leftOf = (c: Countdown, now: number) => (c.done ? 0 : Math.max(0, c.left ?? c.endAt - now));
+
+// 2분이 넘는 타이머만 1분 전에 알린다
+export const lastMinute = (c: Countdown, now: number) => c.total >= 120e3 && leftOf(c, now) <= 60e3;
+export function tellMinute(c: Countdown, now: number): boolean {
+  if (c.told || c.done || c.left !== null || !lastMinute(c, now)) return false;
+  return c.told = true;
+}
+export function clockText(ms: number): { ko: string; short: string } {
+  const d = new Date(ms), m = d.getMinutes();
+  return { ko: `${d.getHours() % 12 || 12}시${m ? ` ${m}분` : ''}`, short: `${d.getHours()}:${String(m).padStart(2, '0')}` };
+}
+
+// 길 위 캐릭터 자리(0 출발, 1 도착). 서른 번에 나눠 걷고 쉰다
+export const WALKS = 30;
+export function roadPos(c: Countdown, now: number): number {
+  const gone = c.done ? 1 : Math.max(0, 1 - leftOf(c, now) / c.span);
+  return c.from + (1 - c.from) * Math.floor(gone * WALKS + 1e-6) / WALKS;
+}
 
 // 시각에 맞춰 나아간다. 탭이 오래 가려졌으면 여러 단계를 한꺼번에 건너뛴다
 export function advance(c: Countdown, now: number): 'step' | 'done' | null {
@@ -42,9 +63,12 @@ export function togglePause(c: Countdown, now: number): void {
   else { c.endAt = now + c.left; c.left = null; }
 }
 export function addMinute(c: Countdown, now: number): void {
-  if (c.done) { c.done = false; c.total = 60e3; c.endAt = now + 60e3; return; }
+  if (c.done) { c.done = false; c.total = c.span = 60e3; c.from = 0; c.endAt = now + 60e3; return; }
+  c.from = roadPos(c, now); // 1분을 더해도 뒤로 가지 않는다
   c.total += 60e3;
   if (c.left === null) c.endAt += 60e3; else c.left += 60e3;
+  c.span = leftOf(c, now);
+  c.told = false;
 }
 export function nextStep(c: Countdown, now: number): void {
   if (c.index + 1 < c.steps.length) enter(c, c.index + 1, now);
