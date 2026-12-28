@@ -24,3 +24,16 @@
   .wd-none { grid-area: 1 / 1 / -1 / -1; }
   .wd-big { flex-direction: column; }
 }
+.wd-place { --face: var(--peach); --face-ink: var(--peach-ink); } .wd-thing { --face: var(--sky); --face-ink: var(--sky-ink); } .wd-mine, .wd-add { --face: var(--mint); --face-ink: var(--mint-ink); }
+.tool-words { position: relative; }
+.wd-tabs .segmented { font-size: max(14px, calc(var(--u) * 1.35)); }
+.wd-tabs .segmented button { padding-inline: 0.7em; }
+.wd-add { background: transparent; box-shadow: inset 0 0 0 3px var(--field); }
+.wd-quiz .wd-card > .icon { width: calc(var(--u) * 11); max-height: calc(var(--u) * 12); }
+.wd-hidden { opacity: 0.6; }
+.wd-foot { position: absolute; left: calc(var(--u) * 2.4); bottom: 20px; display: flex; align-items: center; gap: 20px; font-size: max(16px, calc(var(--u) * 1.5)); }
+.wd-foot .btn.on { background: var(--sel); color: var(--sel-ink); }
+.wd-pages { display: flex; align-items: center; gap: 12px; font-size: max(16px, calc(var(--u) * 1.5)); font-weight: 800; }
+.wd-pics { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; font-size: 24px; }
+.wd-pics button { border: 0; border-radius: 10px; background: var(--soft); padding: 8px 0; display: grid; place-items: center; }
+.wd-pics button.selected { background: var(--mint-deep); }

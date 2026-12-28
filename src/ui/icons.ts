@@ -37,6 +37,10 @@ const LINE: Record<string, string> = {
   speaker: '<path d="M5 13v6h5l7 6V7l-7 6z"/><path d="M22 12c2 2 2 6 0 8"/>',
   mute: '<path d="M5 13v6h5l7 6V7l-7 6z"/><path d="M22 13l6 6M28 13l-6 6"/>',
   print: '<path d="M9 12V4h14v8M9 23H5V12h22v11h-4"/><rect x="9" y="19" width="14" height="9"/>',
+  sun: '<circle cx="16" cy="16" r="5.5"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.5 7.5l2.1 2.1M22.4 22.4l2.1 2.1M7.5 24.5l2.1-2.1M22.4 9.6l2.1-2.1"/>',
+  question: '<circle cx="16" cy="16" r="12"/><path d="M12.5 12.5c0-5 7-5 7 0 0 3-3.5 3-3.5 6M16 22.5h.01"/>',
+  list: '<path d="M4 8l2 2 4-4M4 17l2 2 4-4M4 26l2 2 4-4M15 8h13M15 17h13M15 26h13"/>',
+  umbrella: '<path d="M4 16a12 12 0 0 1 24 0zM16 4v-1M16 16v9a3 3 0 0 0 6 0"/>',
   school: '<path d="M4 27h24M7 27V14l9-6 9 6v13"/><path d="M13 27v-6h6v6M16 8V4l4 1.5L16 7"/>',
 };
 

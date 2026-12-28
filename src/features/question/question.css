@@ -1,0 +1,13 @@
+/* 오늘의 질문: 질문은 크게, 대답 틀은 버터색 띠 */
+.tool-question .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); }
+.qs-card { flex: 1; min-height: 0; display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * 2) calc(var(--u) * 3); }
+.qs-text { flex: 1; min-width: 0; height: 100%; overflow: hidden; display: flex; align-items: safe center; font-size: calc(var(--u) * 6 * var(--fit, 1)); line-height: 1.25; }
+.qs-text .multi { min-width: 0; text-wrap: balance; }
+.qs-text .tr { font-size: 0.46em; justify-content: flex-start; margin-top: 0.35em; opacity: 1; color: var(--main-tone); }
+.qs-art svg { display: block; width: calc(var(--u) * 15); height: auto; }
+.qs-frame { flex: none; background: var(--butter); padding: calc(var(--u) * 1.2) calc(var(--u) * 3); }
+.qs-frame-title { display: flex; align-items: baseline; gap: 1em; font-size: calc(var(--u) * 1.9); color: var(--butter-ink); }
+.qs-frame-title .tr { font-size: 0.9em; }
+.qs-frame p { margin: calc(var(--u) * 0.3) 0 0; font-size: calc(var(--u) * 3.8); font-weight: 800; line-height: 1.25; }
+.qs-controls { flex: none; display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.8); min-height: 44px; padding-right: 180px; font-size: max(16px, calc(var(--u) * 1.6)); }
+@media (max-aspect-ratio: 1/1) { .qs-art { display: none; } }

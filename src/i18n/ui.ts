@@ -2,7 +2,7 @@
 import type { Translatable } from '../core/types';
 
 export const UI: Record<
-  'breakTitle' | 'untilClass' | 'classStart' | 'bookTask' | 'bookPageTask' | 'sitReady' | 'endPage' | 'timeUp' | 'almostDone' | 'paused' | 'nextStep' | 'endsAt' | 'minuteLeft', Translatable> = {
+  'breakTitle' | 'untilClass' | 'classStart' | 'bookTask' | 'bookPageTask' | 'sitReady' | 'endPage' | 'timeUp' | 'almostDone' | 'paused' | 'nextStep' | 'endsAt' | 'minuteLeft' | 'playOut' | 'playIn', Translatable> = {
   breakTitle: { ko: '쉬는 시간', tr: { ru: 'Перемена', vi: 'Giờ ra chơi' } },
   untilClass: { ko: '다음 수업까지', tr: { ru: 'До урока', vi: 'Đến giờ học còn' } },
   classStart: { ko: '수업 시작!', tr: { ru: 'Урок начинается!', vi: 'Vào học thôi!' } },
@@ -15,5 +15,7 @@ export const UI: Record<
   paused: { ko: '잠깐 멈췄어요', tr: { ru: 'Пауза', vi: 'Tạm dừng' } },
   nextStep: { ko: '다음에는', tr: { ru: 'Дальше', vi: 'Tiếp theo' } },
   endsAt: { ko: '{time}에 끝나요', tr: { ru: 'Конец в {time}', vi: 'Kết thúc lúc {time}' } },
+  playOut: { ko: '밖에서 놀아도 돼요', tr: { ru: 'Можно играть на улице', vi: 'Được chơi ngoài trời' } },
+  playIn: { ko: '교실에서 놀아요', tr: { ru: 'Играем в классе', vi: 'Chơi trong lớp nhé' } },
   minuteLeft: { ko: '1분 남았어요', tr: { ru: 'Осталась 1 минута', vi: 'Còn 1 phút' } },
 };

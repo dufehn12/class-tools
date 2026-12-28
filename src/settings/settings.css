@@ -106,3 +106,12 @@
   .settings-tabs { display: flex; flex-wrap: wrap; }
   .settings-panel { padding-bottom: 90px; }
 }
+
+.settings h3 { margin: 18px 0 6px; font-size: 18px; color: var(--face-ink); }
+.settings .setup-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+.settings .setup-step { justify-content: flex-start; text-align: left; background: var(--butter); }
+.settings .setup-step.done { background: var(--mint); }
+.settings .setup-step span { display: flex; flex-direction: column; }
+.settings .setup-step small { font-weight: 400; font-size: 14px; }
+.settings .phrase-ko { flex: 1.2; min-width: 0; font-weight: 800; }
+.settings .timetable.paste td { text-align: center; background: var(--ground); border-radius: 8px; }

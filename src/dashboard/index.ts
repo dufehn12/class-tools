@@ -7,7 +7,12 @@ import { LANGUAGES } from '../i18n/languages';
 import { translationsFor } from '../i18n/multi';
 import { iconEl, weatherIcon, dustFace } from '../ui/icons';
 import { mascotSvg, mascotFor, type Expr } from '../ui/mascots';
-import { dayName, dayState, nextSchoolDay, notesFor, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
+import { dayName, dayState, nextSchoolDay, notesFor, planMessage, plannedMessage, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
+import { openDayDialog } from './dayDialog';
+import { dishItem, noCodes, openMeal, openWeather } from './big';
+import { weatherTips } from './tips';
+import { translate } from '../i18n/phrasebook';
+import { watchedAllergens } from '../data/allergens';
 import { favoritesOf } from './tools';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
@@ -29,6 +34,7 @@ const TALK = {
   soon: { ko: '자리에 앉아요', tr: { ru: 'Садимся на места', vi: 'Về chỗ ngồi nào' } },
   after: { ko: '수업 끝!', tr: { ru: 'Уроки закончились', vi: 'Hết giờ học rồi' } },
   weekend: { ko: '즐거운 주말', tr: { ru: 'Хороших выходных', vi: 'Cuối tuần vui vẻ' } },
+  holiday: { ko: '즐거운 쉬는 날', tr: { ru: 'Хорошего отдыха', vi: 'Ngày nghỉ vui vẻ' } },
 } satisfies Record<string, Translatable>;
 
 // 글자를 max(u)부터 줄여 가며 칸에 들어가는 가장 큰 크기를 찾는다
@@ -73,12 +79,16 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   const hasSchool = () => !!s().school.code;
   const subjectOf = (id: string | null) => s().subjects.find(x => x.id === id);
 
+  let closeBig = () => {};
+  // 학사일정의 쉬는 날 (첫 화면에서 숨긴 행사는 뺀다)
+  const offDays = () => new Set(schoolEvents.filter(e => e.off && !s().hiddenEvents.includes(e.name)).map(e => e.date));
+  const stateOf = (d: Date) => dayState(d, s(), offDays().has(ymd(d)));
+
   // 수업이 끝난 뒤와 주말에는 시간표·급식·준비물이 다음 수업일로 넘어간다. null = 한동안 수업 없음
   const target = (d: Date): { day: Date | null; name: string } => {
-    const { kind } = dayState(d, s());
+    const { kind } = stateOf(d);
     if (kind !== 'after' && kind !== 'weekend') return { day: d, name: '오늘' };
-    const off = new Set(schoolEvents.filter(e => e.off && !s().hiddenEvents.includes(e.name)).map(e => e.date));
-    const day = nextSchoolDay(d, off);
+    const day = nextSchoolDay(d, offDays(), s());
     return { day, name: day ? dayName(d, day) : '오늘' };
   };
 
@@ -110,6 +120,11 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
 
   const renderWeather = (): HTMLElement => {
     const box = h('div', { className: 'dash-weather' });
+    const fresh = !s().school.code && !s().roster.length && !Object.values(s().timetable).flat().some(Boolean);
+    if (fresh) { // 처음 켠 컴퓨터
+      box.append(h('a', { className: 'dash-hint', href: '#/settings' }, iconEl('school'), '설정에서 학교를 고르면 날씨와 급식이 나와요. 쓰던 백업도 불러와요'));
+      return box;
+    }
     if (!hasSchool()) {
       box.append(h('a', { className: 'dash-hint', href: '#/settings' }, iconEl('school'), '설정에서 학교를 고르면 날씨와 급식이 나와요'));
       return box;
@@ -117,14 +132,19 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     if (weather === 'loading') { box.append(h('span', { className: 'dash-faint' }, '날씨 불러오는 중…')); return box; }
     if (!weather || weather === 'error') { box.append(h('span', { className: 'dash-faint' }, '날씨를 불러오지 못했어요')); return box; }
     const kind = weatherKind(weather.code);
-    box.append(html(weatherIcon(kind)), h('span', { className: 'dash-temp', title: WEATHER_LABEL[kind] }, `${weather.temp}°`),
+    const w = weather;
+    const row = h('button', { type: 'button', className: 'dash-wx', title: '눌러서 날씨 크게 보기', dataset: { action: 'big-weather' }, onclick: () => { closeBig = openWeather(ctx, w, deps.now()); } });
+    box.append(row);
+    row.append(html(weatherIcon(kind)), h('span', { className: 'dash-temp', title: WEATHER_LABEL[kind] }, `${weather.temp}°`),
       h('span', { className: 'dash-range' }, `낮 ${weather.max}° · 밤 ${weather.min}°`));
     const g = dustGrade(weather.pm10, weather.pm25);
     if (g !== null) {
       const chip = h('span', { className: `dash-dust g${g}`, title: `PM10 ${weather.pm10 ?? '-'} · PM2.5 ${weather.pm25 ?? '-'} ㎍/㎥` });
       chip.append(html(dustFace(g)), `미세먼지 ${DUST_LABEL[g]}`);
-      box.append(chip);
+      row.append(chip);
     }
+    const tip = weatherTips(w, deps.now(), ymd(deps.now())).find(t => t.notable);
+    if (tip) box.append(h('span', { className: 'dash-tip' }, tip.ko));
     return box;
   };
 
@@ -135,13 +155,13 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
         const subj = subjectOf(st.slot.subjectId);
         const total = st.endsAt.getTime() - st.startsAt.getTime();
         const leftMs = st.endsAt.getTime() - d.getTime();
-        return { kind: 'class', label: subj ? `지금은 ${st.slot.period.label}` : '지금은', big: subj?.ko ?? st.slot.period.label,
+        return { kind: 'class', label: `${subj ? `지금은 ${st.slot.period.label}` : '지금은'}${st.slot.note ? ` · ${st.slot.note}` : ''}`, big: subj?.ko ?? st.slot.period.label,
           tr: subj,
           bar: 1 - leftMs / total, sub: `${hm(st.endsAt)}까지`, left: `${Math.max(1, Math.ceil(leftMs / 60e3))}분 남음`, expr: 'happy' };
       }
       case 'break': case 'lunch': case 'before': {
         const subj = subjectOf(st.next.subjectId);
-        const next = `${st.next.period.label}${subj ? ` ${subj.ko}` : ''}`;
+        const next = `${st.next.period.label}${subj ? ` ${subj.ko}` : ''}${st.next.note ? ` (${st.next.note})` : ''}`;
         const mins = Math.max(1, Math.ceil((st.startsAt.getTime() - d.getTime()) / 60e3));
         // 1분 전: 칸 색과 말을 바꿔 자리에 앉게 한다
         if (st.startsAt.getTime() - d.getTime() <= 60e3) return { kind: 'soon', label: `곧 ${next}`, big: TALK.soon.ko, tr: TALK.soon, sub: `${hm(st.startsAt)}에 시작`, left: '1분 전', expr: 'happy' };
@@ -149,8 +169,9 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
         if (st.kind === 'lunch') return { kind: 'lunch', label: '맛있게 먹어요', big: TALK.lunch.ko, tr: TALK.lunch, sub: `다음은 ${next}`, left: `${hm(st.startsAt)} 시작`, expr: 'happy' };
         return { kind: 'break', label: '잠깐 쉬어요', big: TALK.break.ko, tr: TALK.break, sub: `다음은 ${next}`, left: `${mins}분 뒤 시작`, expr: 'happy' };
       }
+      case 'last-lunch': return { kind: 'lunch', label: '맛있게 먹어요', big: TALK.lunch.ko, tr: TALK.lunch, sub: '먹고 나면 집에 갈 준비를 해요', left: `${hm(st.endsAt)}까지`, expr: 'happy' };
       case 'after': return { kind: 'after', label: '오늘도 수고했어요', big: TALK.after.ko, tr: TALK.after, sub: meet(d), expr: 'happy' };
-      default: return { kind: 'weekend', label: '오늘은 쉬는 날', big: TALK.weekend.ko, tr: TALK.weekend, sub: meet(d), expr: 'sleep' };
+      default: return { kind: 'weekend', label: '오늘은 쉬는 날', big: (st.holiday ? TALK.holiday : TALK.weekend).ko, tr: st.holiday ? TALK.holiday : TALK.weekend, sub: meet(d), expr: 'sleep' };
     }
   };
 
@@ -176,14 +197,18 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
 
   const renderNow = () => {
     const d = deps.now();
-    const c = nowContent(dayState(d, s()), d);
+    const st = stateOf(d);
+    const c = nowContent(st, d);
     now.dataset.state = c.kind;
-    const st = dayState(d, s());
     const bookId = st.kind === 'class' ? st.slot.subjectId : st.kind === 'break' || st.kind === 'lunch' || st.kind === 'before' ? st.next.subjectId : null;
     const book = subjectOf(bookId);
     const pageBtn = book && !book.noBook ? pageButton(book.id, book.ko, pageOf(book)) : null;
     const big = h('div', { className: 'dash-now-big' }, c.big);
-    const kids: Node[] = [h('div', { className: 'dash-now-label' }, c.label), st.kind === 'class' && pageBtn ? h('div', { className: 'dash-now-bigrow' }, big, pageBtn) : big];
+    // 아침·점심·하교 때는 그때 할 일(하루 습관) 화면으로 바로 갈 수 있다
+    const habit = { before: '아침에 할 일', lunch: '점심에 할 일', after: '집에 갈 때' }[c.kind];
+    const label = h('div', { className: 'dash-now-label' }, c.label);
+    if (habit && features.some(f => f.id === 'routine')) label.append(h('a', { className: 'dash-habit', href: '#/f/routine' }, iconEl('list'), habit));
+    const kids: Node[] = [label, st.kind === 'class' && pageBtn ? h('div', { className: 'dash-now-bigrow' }, big, pageBtn) : big];
     if (c.tr && translationsFor(c.tr, ctx.langs()).length) kids.push(trLine(c.tr));
     const line = h('div', { className: 'dash-now-line' });
     if (c.sub) line.append(h('span', { className: 'dash-now-sub' }, c.sub));
@@ -225,7 +250,10 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
         onclick: () => { editing = true; renderMsg(); } }, h('span', {}, m.text));
       title.append(h('span', { className: 'dash-msg-hint' }, iconEl('pencil'), m.custom ? '눌러서 고치기' : '눌러서 쓰기'));
       const list = notes(d);
-      msg.replaceChildren(title, text, list.length ? h('ul', { className: 'dash-weekly' }, ...list.map(([label, t]) => h('li', {}, h('b', {}, `${label}:`), ` ${t}`))) : '');
+      const tr = (ko: string) => translationsFor(translate(s(), ko), ctx.langs()).map(x => h('span', { lang: x.lang }, x.text));
+      const said = tr(m.text);
+      msg.replaceChildren(title, text, said.length ? h('div', { className: 'dash-msg-tr' }, ...said) : '',
+        list.length ? h('ul', { className: 'dash-weekly' }, ...list.map(([label, t]) => { const x = tr(t); return h('li', {}, h('b', {}, `${label}:`), ` ${t}`, x.length ? h('small', {}, ...x) : ''); })) : '');
       fitMsg();
       return;
     }
@@ -234,18 +262,29 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     const save = () => {
       const v = area.value.trim();
       editing = false;
-      ctx.store.update(st => { st.message.text = v; st.message.date = v ? ymd(deps.now()) : ''; });
+      const day = ymd(deps.now());
+      ctx.store.update(st => { st.message.text = v; st.message.date = v ? day : ''; planMessage(st, day, '', day); });
       renderMsg();
     };
+    // 다음 수업일에 보일 한마디를 미리 쓴다. 비우고 누르면 미리 쓴 것을 지운다
+    const next = nextSchoolDay(deps.now(), offDays(), s());
+    const nextName = next ? dayName(deps.now(), next) : '';
+    const planned = next ? plannedMessage(s(), ymd(next)) : '';
+    const plan = () => { editing = false; ctx.store.update(st => planMessage(st, ymd(next!), area.value, ymd(deps.now()))); renderMsg(); };
+    // 기본 문구를 차례로 넣어 본다
+    const ideas = s().message.defaults.filter(x => x.trim());
+    let idea = -1;
     area.onkeydown = e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
       if (e.key === 'Escape') done();
     };
     const actions = h('div', { className: 'dash-msg-actions' },
+      ideas.length ? h('button', { className: 'btn quiet', dataset: { action: 'idea-message' }, onclick: () => { idea = (idea + 1) % ideas.length; area.value = ideas[idea]; area.focus(); } }, '문구 고르기') : '',
       h('button', { className: 'btn quiet', onclick: done }, '취소'),
       m.custom ? h('button', { className: 'btn quiet', dataset: { action: 'clear-message' }, onclick: () => { area.value = ''; save(); } }, '기본 문구로') : '',
+      next ? h('button', { className: 'btn', dataset: { action: 'plan-message' }, title: `${nextName}에 보일 한마디로 미리 써 두기`, onclick: plan }, `${nextName === '내일' ? '내일' : `${nextName}에`} 보이기`) : '',
       h('button', { className: 'btn primary', dataset: { action: 'save-message' }, onclick: save }, iconEl('check'), '오늘 한마디로'));
-    msg.replaceChildren(title, area, h('p', { className: 'dash-msg-note' }, '오늘 하루만 보여요. Enter 저장, Esc 취소'), actions);
+    msg.replaceChildren(title, area, h('p', { className: 'dash-msg-note' }, planned ? `${nextName}에 보일 한마디: ${planned}` : '하루만 보여요. Enter 저장, Esc 취소'), actions);
     area.focus();
   };
 
@@ -257,10 +296,11 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   // ── 왼쪽 아래: 오늘 시간표 (수업이 끝나면 다음 수업일)
   const renderTT = () => {
     const d = deps.now();
-    const st = dayState(d, s());
+    const st = stateOf(d);
     const t = target(d);
     const today = t.name === '오늘';
-    const title = h('h2', { className: 'dash-corner-title' }, iconEl('calendar'), `${t.name} 시간표`);
+    const title = h('h2', { className: 'dash-corner-title' }, iconEl('calendar'), `${t.name} 시간표`,
+      h('button', { type: 'button', className: 'dash-tt-edit', dataset: { action: 'change-day' }, onclick: () => { closeBig = openDayDialog(ctx, st.kind === 'weekend' && !st.holiday ? t.day ?? d : st.kind === 'after' ? t.day ?? d : d, deps.now); } }, iconEl('pencil'), '하루만 바꾸기'));
     tt.classList.toggle('next-day', !today);
     if (!t.day) { tt.replaceChildren(title, h('p', { className: 'dash-faint' }, '한동안 수업이 없어요')); return; }
     if (!today && !/^\d/.test(t.name)) title.append(h('span', { className: 'dash-tt-date' }, `${t.day.getMonth() + 1}월 ${t.day.getDate()}일 ${DAYS[t.day.getDay()]}요일`));
@@ -268,18 +308,18 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     if (!rows.some(r => r.kind === 'period' && r.slot.subjectId)) title.append(h('a', { className: 'dash-tt-date', href: '#/settings' }, '설정에서 시간표를 넣어 주세요'));
     const curIdx = st.kind === 'class' ? st.slot.index : -1;
     const nextIdx = st.kind === 'break' || st.kind === 'lunch' || st.kind === 'before' ? st.next.index : -1;
-    const lastDone = !today ? -1 : st.kind === 'class' ? st.slot.index : nextIdx;
+    const lastDone = !today ? -1 : st.kind === 'class' ? st.slot.index : st.kind === 'last-lunch' ? 99 : nextIdx;
     const list = h('ol', { className: 'dash-tt-list' });
     for (const row of rows) {
       if (row.kind === 'lunch') {
-        const lunchNow = st.kind === 'lunch';
+        const lunchNow = st.kind === 'lunch' || st.kind === 'last-lunch';
         list.append(h('li', { className: `lunch${lunchNow ? ' cur' : ''}` }, h('span', {}, '점심'), h('small', {}, row.start)));
         continue;
       }
       const i = row.slot.index;
       const subj = subjectOf(row.slot.subjectId);
       const cls = i === curIdx ? 'cur' : i === nextIdx ? 'next' : i < lastDone ? 'done' : '';
-      list.append(h('li', { className: cls, ariaCurrent: i === curIdx ? 'step' : null } as any, h('span', {}, subj?.ko ?? '—'), h('small', {}, row.slot.period.label)));
+      list.append(h('li', { className: cls, ariaCurrent: i === curIdx ? 'step' : null } as any, h('span', {}, subj?.ko ?? '—'), h('small', {}, row.slot.note || row.slot.period.label), row.slot.changed ? h('i', { className: 'dash-tt-new' }, '바뀜') : ''));
     }
     tt.replaceChildren(title, list);
     fitTT();
@@ -299,8 +339,12 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     if (mealData === 'loading') { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, '불러오는 중…')); return; }
     if (mealData === 'error') { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, '급식을 불러오지 못했어요')); return; }
     if (!mealData) { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, `${name}은 급식이 없어요`)); return; }
-    if (mealData.kcal) title.append(h('span', { className: 'dash-kcal' }, `${mealData.kcal} kcal`));
-    meal.replaceChildren(title, h('ul', { className: 'dash-meal-list' }, ...mealData.dishes.map(x => h('li', {}, x))));
+    const watch = watchedAllergens(s()), data = mealData;
+    if (noCodes(data, watch)) title.append(h('span', { className: 'dash-kcal' }, '알레르기 번호 없음'));
+    else if (mealData.kcal) title.append(h('span', { className: 'dash-kcal' }, `${mealData.kcal} kcal`));
+    meal.replaceChildren(title, h('ul', { className: 'dash-meal-list' }, ...data.dishes.map((_, i) => dishItem(data, i, watch))),
+      h('button', { type: 'button', className: 'dash-meal-open', title: '눌러서 이번 주 급식 크게 보기', ariaLabel: '이번 주 급식 크게 보기', dataset: { action: 'big-meal' },
+        onclick: () => { closeBig = openMeal(ctx, target(deps.now()).day ?? deps.now(), deps.fetch); } }));
     fitMeal();
   };
   const fitMeal = () => {
@@ -392,6 +436,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     if (st.school.code !== lastSchool || st.classroom.grade !== lastGrade) { lastGrade = st.classroom.grade; schoolEvents = []; eventsDay = ''; loadEvents(); }
     if (st.school.code !== lastSchool) { lastSchool = st.school.code; mealDay = ''; weather = 'loading'; mealData = 'loading'; loadWeather(); loadMeal(); }
     renderAll();
+    loadMeal(); // 하루만 바꾸기로 보여 줄 날이 달라졌을 수 있다
   });
 
   // 창 크기나 글꼴이 바뀌면 글자 크기를 다시 맞춘다
@@ -399,6 +444,6 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   window.addEventListener('resize', refit);
   document.fonts?.addEventListener('loadingdone', refit);
   window.addEventListener(BACKUP_EVENT, renderTools);
-  return () => { window.removeEventListener('resize', refit); document.fonts?.removeEventListener('loadingdone', refit); clearInterval(tick); clearInterval(wx); unsub(); window.removeEventListener(BACKUP_EVENT, renderTools); root.remove(); };
+  return () => { closeBig(); window.removeEventListener('resize', refit); document.fonts?.removeEventListener('loadingdone', refit); clearInterval(tick); clearInterval(wx); unsub(); window.removeEventListener(BACKUP_EVENT, renderTools); root.remove(); };
 }
 

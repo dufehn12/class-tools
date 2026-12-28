@@ -92,3 +92,16 @@ body:has(.dash) .minimized .break-pill-label { display: none; }
   .dialog .chip { padding: 4px 11px; font-size: 16px; }
   .dialog:has(.break-start) { padding-block: 14px; }
 }
+
+/* 할 일을 누르면 다 한 일: 흐리게 + 체크 표시 */
+button.task { border: 0; font: inherit; font-size: inherit; color: inherit; cursor: pointer; width: 100%; }
+.task-done { margin-left: auto; font-size: 1.1em; color: var(--mint-ink); visibility: hidden; display: inline-flex; }
+.task.done { background: var(--mint); }
+.task.done .multi, .task.done .task-icon { opacity: 0.55; }
+.task.done .task-done { visibility: visible; }
+.break-sets { margin-bottom: 8px; }
+.break-advice { align-self: center; color: var(--ink-soft); font-size: 15px; }
+.chips .chip.page { margin-top: 0; }
+.break-line { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.dialog .break-line h3 { flex: none; width: 3.6em; margin: 0; }
+@media (max-height: 800px) { .dialog:has(.break-start) h3 { margin: 12px 0 6px; } .dialog:has(.break-start) .actions { margin-top: 10px; } .break-line { margin-top: 10px; } }
