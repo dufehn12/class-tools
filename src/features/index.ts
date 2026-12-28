@@ -6,7 +6,7 @@ export const FEATURES: FeatureDef[] = [
   { id: 'timer', icon: 'timer', title: { ko: '타이머', tr: { ru: 'Таймер', vi: 'Hẹn giờ' } }, desc: '남은 시간·스톱워치·활동 순서', group: 'lesson', load: () => import('./timer').then(m => m.default) },
   { id: 'signal', icon: 'light', title: { ko: '활동 안내', tr: { ru: 'Задание', vi: 'Hoạt động' } }, desc: '혼자·짝·모둠, 목소리, 할 일', group: 'lesson', load: () => import('./signal').then(m => m.default) },
   { id: 'board', icon: 'board', title: { ko: '칠판', tr: { ru: 'Доска', vi: 'Bảng' } }, desc: '바로 쓰고 그리는 판', group: 'lesson', load: () => import('./board').then(m => m.default) },
-  { id: 'vote', icon: 'hand', title: { ko: '투표·주사위', tr: { ru: 'Голосование', vi: 'Bỏ phiếu' } }, desc: '손들기 집계와 주사위', group: 'lesson', load: () => import('./vote').then(m => m.default) },
+  { id: 'vote', icon: 'hand', title: { ko: '투표·주사위', tr: { ru: 'Голосование', vi: 'Bỏ phiếu' } }, desc: '손들기·주사위·돌림판', group: 'lesson', load: () => import('./vote').then(m => m.default) },
   { id: 'pick', icon: 'star', title: { ko: '발표자 뽑기', tr: { ru: 'Кто отвечает?', vi: 'Chọn bạn' } }, desc: '한 번씩 고르게 뽑아요', group: 'pick', load: () => import('./pick').then(m => m.default) },
   { id: 'groups', icon: 'group', title: { ko: '모둠 짜기', tr: { ru: 'Группы', vi: 'Chia nhóm' } }, desc: '누르면 바로 모둠이 돼요', group: 'pick', load: () => import('./groups').then(m => m.default) },
   { id: 'seats', icon: 'seat', title: { ko: '자리 바꾸기', tr: { ru: 'Места', vi: 'Đổi chỗ' } }, desc: '짝이 겹치지 않게 섞어요', group: 'pick', load: () => import('./seats').then(m => m.default) },

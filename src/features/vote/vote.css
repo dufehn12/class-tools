@@ -53,7 +53,53 @@ p.vote-question { font-weight: 800; }
 .number-box.rolling { animation: number-tilt 0.7s ease-in-out; }
 @keyframes number-tilt { 25% { transform: rotate(-1.5deg); } 65% { transform: rotate(1.5deg); } }
 .number-past { grid-column: 3; grid-row: 1; margin: 0; font-size: calc(var(--u) * 2.4); }
+.tool-vote [hidden] { display: none; }
+/* 가장 많이 고른 것 */
+.vote-top { flex: none; display: grid; place-items: center; width: calc(var(--u) * 5); height: calc(var(--u) * 5); margin-right: calc(var(--u) * 1); border-radius: 50%; background: var(--butter-deep); color: var(--ink); font-size: calc(var(--u) * 2.4); }
+.vote-log { display: grid; gap: 10px; max-height: 56vh; overflow: auto; }
+.vote-log > div { padding: 12px 16px; border-radius: var(--r-in); background: var(--ground); }
+.vote-log b { margin-left: 10px; font-size: 18px; }
+.vote-log p { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.vote-log .top { font-weight: 800; }
+
+/* 숫자 주사위와 셈 문제 */
+.die.num { display: grid; grid-template: none; padding: 0; }
+.die.num b { font-size: calc(var(--u) * 12); line-height: 1; font-variant-numeric: tabular-nums; }
+.rolling .die.num b { visibility: hidden; }
+.dice-box.calc { gap: calc(var(--u) * 2.4); }
+.dice-box.calc .die { zoom: 0.86; }
+.dice-box.calc.d3 .die { zoom: 0.66; }
+.dice-op, .dice-answer { font-size: calc(var(--u) * 10); font-weight: 800; line-height: 1; }
+.dice-answer { min-width: 1.75em; text-align: center; font-variant-numeric: tabular-nums; }
+.calc.d3 .dice-op { font-size: calc(var(--u) * 6.4); }
+.vote-go [data-action="answer"] { grid-column: 3; justify-self: start; font-size: calc(var(--u) * 2.4); }
+
+/* 돌림판 */
+.wheel-box { flex: 1; min-height: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(var(--u) * 3); padding: calc(var(--u) * 1.4) calc(var(--u) * 3); }
+.wheel { position: relative; width: calc(var(--u) * 38); aspect-ratio: 1; }
+.wheel-disc { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--paper); }
+.wheel-disc text { font-weight: 800; fill: var(--ink); }
+.wheel-pin { position: absolute; left: 50%; top: calc(var(--u) * -0.8); width: calc(var(--u) * 3.6); height: calc(var(--u) * 4); transform: translateX(-50%); background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.wheel-side { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 4); text-align: center; }
+.wheel-side .btn { font-size: calc(var(--u) * 3); padding: 0.4em 1.6em; }
+.wheel-say { min-height: calc(var(--u) * 17); display: grid; place-items: center; font-size: calc(var(--u) * 4); line-height: 1.2; overflow-wrap: anywhere; }
+.wheel-say .found { font-size: calc(var(--u) * 6.4); }
+.wheel-say .tr { font-size: calc(var(--u) * 2.6); margin-top: 0.2em; }
+
+/* 가위바위보 */
+.rps-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); line-height: 1.2; }
+.rps-box:has(.rps-three) { flex-direction: column; gap: calc(var(--u) * 3); }
+.rps-box > .icon { width: calc(var(--u) * 28); height: calc(var(--u) * 28); }
+.rps-three { display: flex; gap: calc(var(--u) * 5); }
+.rps-three .icon { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+.rps-beat { font-size: calc(var(--u) * 20); line-height: 1; }
+.rps-name { font-size: calc(var(--u) * 9); line-height: 1.1; }
+.rps-name .tr { font-size: calc(var(--u) * 3); }
+.rps-win { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 4); }
+.rps-win .tr { font-size: calc(var(--u) * 2.4); }
+
 @media (max-aspect-ratio: 1/1) {
+  .wheel-box { grid-template-columns: 1fr; justify-items: center; }
   .vote-head { flex-wrap: wrap; }
   .vote-foot { margin-bottom: 0; padding: 0; height: auto; min-height: 44px; flex-wrap: wrap; }
 }
