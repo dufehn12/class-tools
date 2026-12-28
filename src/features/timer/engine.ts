@@ -14,7 +14,7 @@ import './timer.css';
 export type Slot = 'timer' | 'steps' | 'watch';
 export const state: { timer: Countdown | null; steps: Countdown | null; watch: Watch | null } = { timer: null, steps: null, watch: null };
 
-// 타이머 화면이 열려 있을 때만 있다. slot: 지금 보이는 탭
+// 타이머를 보여 주는 화면(타이머, 활동 안내)이 열려 있을 때만 있다. slot: 지금 보이는 것
 export interface Screen { slot: Slot; draw(): void; open(slot: Slot): void }
 let screen: Screen | null = null;
 let ctx: AppContext | null = null;
@@ -88,7 +88,10 @@ function drawPill(): void {
 }
 
 function go(slot: Slot): void {
-  if (screen) return screen.open(slot);
+  if (screen) screen.open(slot); else openTimer(slot);
+}
+// 다른 도구에서 타이머 화면으로 옮겨 간다
+export function openTimer(slot: Slot): void {
   wanted = slot;
   location.hash = '#/f/timer';
 }

@@ -4,12 +4,13 @@ import { h } from '../../core/dom';
 import { UI } from '../../i18n/ui';
 import { fillTemplate, renderMulti } from '../../i18n/multi';
 import { readTool, writeTool } from '../../core/tools';
-import { button, segmented, soundButton, toolFrame } from '../../ui/tool';
+import { button, openDialog, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { iconEl } from '../../ui/icons';
 import { mascotFor, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { formatRemaining } from '../break/schedule';
-import { addMinute, clockText, formatWatch, lastMinute, leftOf, lengthText, MAX_SEC, MAX_STEPS, nextStep, parseTimer, roadPos, startCountdown, togglePause, toggleWatch, watchMs, type Countdown } from './clock';
+import { withTranslation } from '../signal/model';
+import { addMinute, canSubtract, clockText, formatWatch, lastMinute, leftOf, lengthText, MAX_PLANS, MAX_SEC, MAX_STEPS, nextStep, parseTimer, periodNow, pieLeft, pieTicks, roadPos, secUntil, startCountdown, subMinute, togglePause, toggleWatch, watchMs, type Countdown, type Face } from './clock';
 import { attach, closeAlert, detach, nowMs, state, sync, type Slot } from './engine';
 import './timer.css';
 
@@ -23,6 +24,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
   let shown = ''; // 지금 그려진 화면의 모양. 달라질 때만 새로 그리고, 평소에는 숫자만 바꾼다
   let paint: () => void = () => {};
   let lastTick = -1;
+  let closePlans = () => {};
 
   const screen = { slot: 'timer' as Slot, draw, open(slot: Slot) { screen.slot = slot; closeAlert(); shown = ''; sync(); } };
   screen.slot = attach(ctx, deps.now ?? (() => new Date()), screen) ?? 'timer';
@@ -37,7 +39,9 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     if (key !== shown) {
       shown = key;
       lastTick = -1;
-      bar.replaceChildren(segmented('방식', [['timer', '타이머'], ['steps', '활동 순서'], ['watch', '스톱워치']] as const, slot, v => screen.open(v)), soundButton(ctx));
+      const face = c && !c.done ? [segmented('모양', [['road', '길'], ['pie', '원']] as const, saved.face, (v: Face) => { saved.face = v; save(); shown = ''; draw(); })] : [];
+      const plans = slot === 'steps' && !c ? [button('순서 보관함', openPlans, { icon: 'star', action: 'plans' })] : [];
+      bar.replaceChildren(...plans, ...face, segmented('방식', [['timer', '타이머'], ['steps', '활동 순서'], ['watch', '스톱워치']] as const, slot, v => screen.open(v)), soundButton(ctx));
       paint = () => {};
       stage.replaceChildren(slot === 'watch' ? watchView() : !c ? (slot === 'timer' ? pickView() : stepsView()) : c.done ? doneView(c, slot) : runView(c, slot));
     }
@@ -62,7 +66,24 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
       h('div', { className: 'timer-presets' }, ...PRESETS.map(m =>
         h('button', { type: 'button', className: 'timer-preset hand', dataset: { preset: String(m) }, onclick: () => startTimer(m * 60) }, h('b', {}, String(m)), '분')),
       h('div', { className: 'timer-custom hand' }, h('span', {}, '직접'), h('label', {}, min, '분'), h('label', {}, sec, '초'),
-        button('시작', go, { icon: 'play', action: 'custom' }))));
+        button('시작', go, { icon: 'play', action: 'custom' })), untilRow()));
+  }
+  // 시계에 맞춰 끝내기: 지금 교시가 끝날 때까지 한 번에, 또는 시각을 적어서
+  function untilRow(): HTMLElement {
+    const time = h('input', { type: 'time', ariaLabel: '끝나는 시각', dataset: { field: 'until' } });
+    const say = h('small', {});
+    say.setAttribute('role', 'status');
+    const until = (hm: string) => {
+      const sec = secUntil(hm, nowMs());
+      if (sec === null) { say.textContent = hm ? '지금부터 3시간 안으로 적어 주세요' : '시각을 적어 주세요'; return time.focus(); }
+      state.timer = startCountdown([{ name: '', sec }], nowMs()); // '지난번처럼'은 바꾸지 않는다
+      sync();
+    };
+    time.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); until(time.value); } };
+    const p = periodNow(ctx.store.get().bellSchedule, nowMs());
+    return h('div', { className: 'timer-until hand' },
+      p ? button(`${p.label} 끝(${p.end})까지`, () => until(p.end), { action: 'until-period' }) : '',
+      h('label', {}, '시각', time), button('시작', () => until(time.value), { action: 'until' }), say);
   }
 
   // ── 가는 중: 아주 큰 숫자 + 캐릭터가 도착까지 걸어가는 길. 남은 길이 남은 시간이다
@@ -73,6 +94,12 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     const walker = road.querySelector<HTMLElement>('.road-walker > div')!;
     walker.onanimationend = () => walker.classList.remove('walking');
     let at = -1;
+    const pie = h('div', { className: 'timer-pie' }, h('i'));
+    pie.setAttribute('aria-hidden', 'true');
+    const isPie = saved.face === 'pie';
+    const name = c.steps[c.index].name;
+    const nameTr = slot === 'steps' ? renderMulti(withTranslation(name, ctx.store.get().phrases), ctx.langs(), 'timer-step-tr') : null;
+    nameTr?.querySelector('.ko')?.remove(); // 한국어는 옆의 큰 글자로 이미 있다
     const time = h('div', { className: 'timer-time', role: 'timer' });
     const note = h('div', { className: 'timer-note' });
     const paused = c.left !== null;
@@ -87,24 +114,32 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     const minute = renderMulti(UI.minuteLeft, langs, 'timer-soon');
     const soon = renderMulti(UI.almostDone, langs, 'timer-soon');
     const act = (fn: (c: Countdown, t: number) => void) => () => { fn(c, nowMs()); shown = ''; sync(); };
-    const view = h('div', { className: `timer-run ${slot}` },
+    const minusBtn = button('1분', act(subMinute), { icon: 'minus', action: 'sub', title: '1분 빼기' });
+    const view = h('div', { className: `timer-run ${slot}${isPie ? ' with-pie' : ''}` },
       slot === 'steps' ? h('ol', { className: 'timer-strip' }, ...c.steps.map((s, i) => {
         const li = h('li', { className: i < c.index ? 'past' : i === c.index ? 'cur' : '' }, i < c.index ? iconEl('check') : h('i', {}, String(i + 1)), h('span', {}, s.name));
         if (i === c.index) li.setAttribute('aria-current', 'step');
         return li;
       })) : '',
       h('div', { className: 'timer-main' },
-        h('div', { className: 'timer-now' }, slot === 'steps' ? h('div', { className: c.steps[c.index].name.length > 6 ? 'timer-step long' : 'timer-step' }, c.steps[c.index].name) : '', time),
+        h('div', { className: 'timer-now' }, isPie ? pie : '', slot === 'steps' ? h('div', { className: 'timer-step-box' }, h('div', { className: name.length > 6 ? 'timer-step long' : 'timer-step' }, name), nameTr!) : '', time),
         note, minute, soon,
         h('div', { className: 'timer-controls' },
           button(paused ? '이어서' : '멈춤', act(togglePause), { icon: paused ? 'play' : 'pause', kind: 'primary', action: 'pause' }),
           button('1분', act(addMinute), { icon: 'plus', action: 'add', title: '1분 더하기' }),
+          minusBtn,
           next ? button('다음 활동', act(nextStep), { action: 'next' }) : '',
           button('다시', () => restart(c, slot), { icon: 'undo', action: 'restart' }),
           button('끝내기', () => { state[slot] = null; sync(); }, { icon: 'close', action: 'stop' }))),
-      road);
+      isPie ? '' : road);
     paint = () => {
       const left = leftOf(c, nowMs());
+      minusBtn.disabled = !canSubtract(c, nowMs());
+      if (isPie) {
+        const part = pieLeft(c, nowMs()).toFixed(3);
+        if (pie.style.getPropertyValue('--left') !== part) pie.style.setProperty('--left', part);
+        pie.style.setProperty('--ticks', String(pieTicks(c.total)));
+      }
       const text = formatRemaining(left);
       if (time.textContent !== text) time.textContent = text;
       time.classList.toggle('long', text.length > 5);
@@ -167,6 +202,34 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
         h('span', {}, '모두'), total, h('span', { className: 'timer-go' }, iconEl('play'), '차례로 시작'), h('small', {}, 'Space')));
   }
 
+  // 자주 쓰는 순서를 이름 붙여 넣어 두고 꺼내 쓴다
+  function openPlans(): void {
+    saveSteps();
+    const name = h('input', { type: 'text', maxLength: 20, placeholder: '예: 국어 모둠 활동', ariaLabel: '새 이름', dataset: { field: 'plan-name' } });
+    const list = h('div', { className: 'timer-plans' });
+    const note = h('p', { className: 'hint' }, '누르면 그 순서로 바뀌어요. 시작은 따로 눌러요.');
+    const drawList = () => list.replaceChildren(...saved.plans.map((p, i) => h('div', {},
+      h('button', { type: 'button', className: 'btn', dataset: { plan: String(i) }, onclick: () => { saved.steps = structuredClone(p.steps); save(); closePlans(); shown = ''; draw(); } },
+        h('b', {}, p.name), h('span', {}, `${p.steps.length}가지 · ${lengthText(p.steps.reduce((a, s) => a + s.sec, 0))}`)),
+      button('', () => { if (confirm(`'${p.name}'을(를) 지울까요?`)) { saved.plans.splice(i, 1); save(); drawList(); } }, { icon: 'trash', kind: 'quiet', title: `${p.name} 지우기` }))),
+    ...(saved.plans.length ? [] : [h('p', { className: 'hint' }, '아직 넣어 둔 순서가 없어요.')]));
+    const add = () => {
+      const n = name.value.trim();
+      if (!n) return name.focus();
+      const i = saved.plans.findIndex(p => p.name === n);
+      if (i < 0 && saved.plans.length >= MAX_PLANS) { note.textContent = `${MAX_PLANS}개가 다 찼어요. 하나를 지우고 넣어 주세요.`; return; }
+      if (i >= 0 && !confirm(`'${n}'이(가) 이미 있어요. 지금 순서로 바꿀까요?`)) return;
+      const plan = { name: n, steps: structuredClone(saved.steps) };
+      if (i >= 0) saved.plans[i] = plan; else saved.plans.push(plan);
+      name.value = ''; save(); drawList();
+    };
+    name.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) add(); };
+    drawList();
+    closePlans = openDialog('순서 보관함', note, list,
+      h('div', { className: 'row' }, '지금 순서 넣기: ', name, button('저장', add, { icon: 'plus', action: 'plan-save' })),
+      h('div', { className: 'actions' }, button('닫기', () => closePlans(), { kind: 'quiet' })));
+  }
+
   // ── 스톱워치
   const toggle = () => { state.watch ??= { base: 0, since: null, laps: [] }; toggleWatch(state.watch, nowMs()); sync(); };
   const lap = () => { if (state.watch && state.watch.since !== null) { state.watch.laps.push(watchMs(state.watch, nowMs())); sync(); } };
@@ -207,6 +270,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
   return () => {
     document.removeEventListener('keydown', onKey);
     saveSteps();
+    closePlans();
     detach();
     root.remove();
   };

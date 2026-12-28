@@ -6,21 +6,27 @@
 .timer-controls { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.8); }
 
 /* 시간 고르기 */
-.timer-pick, .timer-plan { height: 100%; display: grid; grid-template-columns: 2fr 3fr; gap: calc(var(--u) * 2); padding-bottom: calc(var(--u) * 3.4); box-sizing: border-box; }
+.timer-pick, .timer-plan { height: 100%; display: grid; grid-template-columns: 2fr 3fr; gap: calc(var(--u) * 2); padding-bottom: max(52px, calc(var(--u) * 3.4)); box-sizing: border-box; }
 .timer-again { border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6);
   font-size: calc(var(--u) * 2.4); font-weight: 800; transition: filter 0.15s; }
 .timer-again b { font-size: calc(var(--u) * 6.4); line-height: 1.1; }
 .timer-again small { font-size: max(14px, calc(var(--u) * 1.3)); color: var(--main-tone); font-weight: 400; }
 .timer-go { display: inline-flex; align-items: center; gap: 0.3em; background: var(--accent); color: var(--ink); border-radius: calc(var(--u) * 1.4); padding: 0.5em 1.1em; font-size: calc(var(--u) * 2.8); }
-.timer-presets { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: calc(var(--u) * 1.4); }
+.timer-presets { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr auto; gap: calc(var(--u) * 1.4); }
+.timer-until { grid-column: 1 / -1; --btn: var(--soft); background: var(--paper); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 1.9); font-weight: 800; }
+.timer-until [data-action="until-period"] { margin-right: auto; }
+.timer-until small { flex-basis: 100%; }
+.timer-until label { display: flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.timer-until small:empty { display: none; }
+.timer-until small { font-size: max(14px, calc(var(--u) * 1.3)); color: var(--pink-ink); }
 .timer-preset, .timer-custom { border: 0; display: flex; align-items: baseline; justify-content: center; align-content: center; font-size: calc(var(--u) * 3.2); font-weight: 800; background: var(--paper); transition: background-color 0.15s; }
 .timer-preset { align-items: center; gap: 0.15em; }
 .timer-preset b { font-size: calc(var(--u) * 9); line-height: 1; }
 .timer-again:hover { filter: brightness(0.97); }
 .timer-preset:hover { background: var(--soft); }
-.timer-custom { flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.8); --btn: var(--soft); font-size: calc(var(--u) * 1.9); }
+.timer-custom { flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.8); --btn: var(--soft); font-size: calc(var(--u) * 1.8); }
 .timer-custom > span { width: 100%; text-align: center; }
-.timer-custom input { width: 3.4em; margin-right: 0.2em; text-align: center; }
+.tool .timer-custom input { width: 2.7em; padding-inline: 4px; margin-right: 0.2em; text-align: center; }
 
 /* 가는 중 */
 .timer-run { height: 100%; display: flex; flex-direction: column; }
@@ -43,6 +49,30 @@
 .timer-run [hidden] { display: none; }
 .last .timer-time { background: var(--pink); border-radius: calc(var(--u) * 3); padding: 0.14em 0.15em 0.04em; margin-block: -0.04em; }
 
+/* 활동 이름과 번역 */
+.timer-step-box { min-width: 0; }
+.timer-step-tr { font-size: calc(var(--u) * 2.4); }
+.timer-step-tr .tr { font-size: 1em; justify-content: flex-start; }
+.steps .timer-note { font-size: calc(var(--u) * 2.4); }
+
+/* 줄어드는 원: 색칠한 만큼이 남은 시간. 눈금은 1분(길면 5분)마다 */
+.timer-pie { --road: var(--mint-deep); --left: 1; --ticks: 0; flex: none; position: relative; width: calc(var(--u) * 33); aspect-ratio: 1; border-radius: 50%; background: var(--paper); padding: calc(var(--u) * 1.2); box-sizing: border-box; }
+.timer-pie i { display: block; height: 100%; border-radius: 50%; background: conic-gradient(var(--road) calc(var(--left) * 1turn), var(--mint) 0); }
+.timer-pie::after { content: ""; position: absolute; inset: calc(var(--u) * 1.2); border-radius: 50%; background: repeating-conic-gradient(from -0.4deg, var(--paper) 0 0.8deg, transparent 0 calc(1turn / max(1, var(--ticks)))); }
+.minute .timer-pie { --road: #f6b27c; }
+.minute .timer-pie i { background: conic-gradient(var(--road) calc(var(--left) * 1turn), var(--peach) 0); }
+.last .timer-pie { --road: var(--pink-deep); }
+.with-pie .timer-note { max-width: 100%; }
+.with-pie .timer-now { max-width: 100%; gap: calc(var(--u) * 5); }
+.with-pie.steps .timer-pie { width: calc(var(--u) * 27); }
+.with-pie.steps .timer-now { flex-wrap: nowrap; }
+.with-pie.steps .timer-step-box { max-width: calc(var(--u) * 24); }
+
+.timer-plans { display: grid; gap: 8px; max-height: 46vh; overflow: auto; padding: 4px; }
+.timer-plans > div { display: flex; gap: 6px; }
+.timer-plans .btn:first-child { flex: 1; justify-content: flex-start; font-size: 18px; }
+.timer-plans span { font-weight: 400; font-size: 15px; margin-left: auto; }
+
 /* 길: 왼쪽 끝이 출발, 오른쪽 노란 칸이 도착. 캐릭터 발이 길 윗면 안쪽에 닿는다. 아래 여백은 쉬는 시간 버튼 자리 */
 .timer-road { --body: calc(var(--u) * 15); --road: var(--mint-deep); flex: none; position: relative; height: calc(var(--u) * 17); margin-bottom: calc(var(--u) * 3.8); }
 .road-line { position: absolute; inset: auto 0 0; height: calc(var(--u) * 4.4); border-radius: calc(var(--u) * 2.2); background: var(--mint); overflow: hidden; }
@@ -55,7 +85,7 @@
 .road-mascot { display: block; width: 100%; height: auto; }
 .road-mascot .mascot-shade { display: block; }
 /* 그림책 장면: 나무집 앞이 도착. 그림은 아래에 붙여 땅과 길을 맞춘다 */
-[data-look="scene"] .tool-timer:has(.timer-run) { background: #d8eaf1 url(/scenes/road.webp) 50% 100% / 100% auto no-repeat; }
+[data-look="scene"] .tool-timer:has(.timer-run:not(.with-pie)) { background: #d8eaf1 url(/scenes/road.webp) 50% 100% / 100% auto no-repeat; }
 [data-look="scene"] .road-line { background: #fffaf0; }
 .minute .timer-road { --road: #f6b27c; }
 .last .timer-road { --road: var(--pink-deep); }

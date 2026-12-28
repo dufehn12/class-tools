@@ -7,11 +7,13 @@ import { holdWakeLock } from '../../core/wakeLock';
 import { startMic as realStartMic, MicError, type MicErrorKind, type MicHandle } from './mic';
 import { Smoother, NOISE_SMOOTHING, stageFor, displayNumber, calibrateThreshold, VOICE_LEVELS, clampLevel, levelThreshold } from './meter';
 import { QuietClock, freshDay, localDay, fmtDuration, parseWeek, weekDates } from './quiet';
+import { BREATH_MS, BREATHS, FOCUS_MINUTES, breathAt, focusLeft, startFocus, tickFocus, type Focus } from './focus';
+import { formatRemaining } from '../break/schedule';
 import { THEMES, themeById } from './themes';
 import { noiseAsset } from './themes/types';
 import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
-import { button, segmented } from '../../ui/tool';
+import { button, openDialog, segmented } from '../../ui/tool';
 import './themes/themes.css';
 import './noise.css';
 
@@ -49,6 +51,11 @@ const T = {
   ],
   quiet: { ko: '조용히 해 주세요', tr: { ru: 'Тише, пожалуйста', vi: 'Hãy giữ im lặng nhé' } },
   voice: { ko: '평소 목소리로 이야기해 주세요', tr: { ru: 'Поговорите обычным голосом', vi: 'Hãy nói chuyện bằng giọng bình thường' } },
+  focus: { ko: '집중 시간', tr: { ru: 'Время тишины', vi: 'Giờ tập trung' } },
+  focusEnd: { ko: '집중 시간이 끝났어요', tr: { ru: 'Время тишины закончилось', vi: 'Hết giờ tập trung rồi' } },
+  breathIn: { ko: '천천히 들이쉬어요', tr: { ru: 'Медленно вдохни', vi: 'Hít vào từ từ' } },
+  breathOut: { ko: '천천히 내쉬어요', tr: { ru: 'Медленно выдохни', vi: 'Thở ra từ từ' } },
+  breathEnd: { ko: '마음이 편안해졌어요', tr: { ru: 'Теперь мы спокойны', vi: 'Lòng mình bình yên rồi' } },
   goal: { ko: '목표 달성!', tr: { ru: 'Цель достигнута!', vi: 'Đạt mục tiêu rồi!' } },
 } satisfies Record<string, Translatable | Translatable[]>;
 
@@ -177,8 +184,10 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   slider.oninput = () => ctx.store.update(s => { s.noise.thresholdDb = -Number(slider.value); });
   const sens = h('label', { className: 'noise-sens' }, '둔하게', slider, '민감하게');
   const micBtn = button('마이크 켜기', () => void start(), { icon: 'mic', action: 'mic' });
+  const focusBtn = button('집중', () => (focus ? endFocus(false) : pickFocus()), { icon: 'timer', action: 'focus' });
+  const breathBtn = button('숨 고르기', () => startBreath(), { action: 'breath', title: '숨 고르기: 다 같이 다섯 번 천천히 숨 쉬어요 (40초)' });
   const bar = h('div', { className: 'noise-bar', role: 'toolbar', ariaLabel: '선생님 도구' },
-    shushBtn, h('span', { className: 'noise-bar-group' }, '목소리', levelPick), themePick, calibBtn, sens, micBtn);
+    shushBtn, focusBtn, breathBtn, h('span', { className: 'noise-bar-group' }, '목소리', levelPick), themePick, calibBtn, sens, micBtn);
   // 마우스로 누른 단추에 초점이 남아 막대가 계속 떠 있거나 Space로 다시 눌리지 않게 한다
   bar.addEventListener('click', e => { if (e.detail > 0) (document.activeElement as HTMLElement | null)?.blur(); });
 
@@ -200,14 +209,76 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     num.textContent = `약 ${n}`;
   };
 
+  // 집중 시간: 정한 시간 동안 남은 시간을 왼쪽에 크게 보여 준다
+  let focus: Focus | null = null;
+  const focusTime = h('b', { role: 'timer' });
+  const focusFill = h('i');
+  const focusBox = h('div', { className: 'noise-focus', hidden: true }, renderMulti(T.focus, ctx.langs()), focusTime, h('span', { className: 'noise-goal-bar' }, focusFill));
+  const drawFocus = () => {
+    focusBox.hidden = !focus;
+    focusBtn.replaceChildren(iconEl(focus ? 'close' : 'timer'), focus ? '집중 끝내기' : '집중');
+    focusBtn.title = focus ? '집중 시간 그만두기' : '정한 시간 동안 조용히 집중해요';
+  };
+  const beginFocus = (min: number) => { focus = startFocus(min, performance.now()); drawFocus(); paintFocus(performance.now()); };
+  const paintFocus = (now: number) => {
+    if (!focus) return;
+    const left = focusLeft(focus, now), text = formatRemaining(left);
+    if (focusTime.textContent !== text) { focusTime.textContent = text; focusFill.style.width = `${left / focus.totalMs * 100}%`; }
+  };
+  const endFocus = (done: boolean) => {
+    const f = focus;
+    focus = null;
+    drawFocus();
+    if (!f || !done) return;
+    const min = Math.round(f.totalMs / 60e3);
+    showMsg('mint', iconEl('star', 'noise-msg-icon'), renderMulti(T.focusEnd, ctx.langs(), 'noise-say'),
+      h('p', {}, noMic || !mic ? `${min}분 동안 함께 집중했어요` : `${min}분 가운데 ${focusText(f.quietMs)} 동안 조용했어요`),
+      btns(button('확인', hideMsg, { kind: 'primary', icon: 'check', action: 'focus-ok' }), button('한 번 더', () => { hideMsg(); beginFocus(min); }, { icon: 'undo', action: 'focus-again' })));
+    saveDay();
+  };
+  const focusText = (ms: number) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return [m ? `${m}분` : '', s % 60 || !m ? `${s % 60}초` : ''].filter(Boolean).join(' '); };
+  let closePick = () => {};
+  const pickFocus = () => {
+    closePick = openDialog('몇 분 동안 집중할까요?', h('p', { className: 'hint' }, '남은 시간이 크게 보이고, 끝나면 조용했던 시간을 알려 줘요. 소리는 나지 않아요.'),
+      h('div', { className: 'row' }, ...FOCUS_MINUTES.map(m => button(`${m}분`, () => { closePick(); beginFocus(m); }, { action: `focus-${m}` }))),
+      h('div', { className: 'actions' }, button('취소', () => closePick(), { kind: 'quiet' })));
+  };
+  drawFocus();
+
+  // 숨 고르기: 커졌다 작아지는 원을 따라 다 같이 숨 쉰다
+  let breath: ReturnType<typeof setInterval> | undefined;
+  const startBreath = () => {
+    cancelCalib();
+    const ball = h('div', { className: 'noise-breath' }), say = h('div', {}), count = h('span', {});
+    ball.append(count);
+    showMsg('sky', ball, say, btns(button('그만하기', hideMsg, { action: 'breath-stop' })));
+    let at = -1;
+    const step = () => {
+      const b = breathAt(++at * BREATH_MS);
+      if (!b) {
+        showMsg('mint', iconEl('check', 'noise-msg-icon'), renderMulti(T.breathEnd, ctx.langs(), 'noise-say'));
+        noteTimer = setTimeout(hideMsg, 4000);
+        return;
+      }
+      ball.classList.toggle('in', b.phase === 'in');
+      count.textContent = `${b.round} / ${BREATHS}`;
+      say.replaceChildren(renderMulti(b.phase === 'in' ? T.breathIn : T.breathOut, ctx.langs(), 'noise-say'));
+    };
+    void ball.offsetWidth; // 작은 원에서 시작해 커지게
+    step();
+    breath = setInterval(step, BREATH_MS);
+  };
+
   const alertEdge = h('div', { className: 'noise-alert', ariaHidden: 'true' });
   const msg = h('div', { className: 'noise-msg', hidden: true });
-  root.append(scene, alertEdge, bar, levelBtn, h('div', { className: 'noise-side' }, goal, meter), msg);
+  root.append(scene, alertEdge, bar, levelBtn, focusBox, h('div', { className: 'noise-side' }, goal, meter), msg);
   host.append(root);
 
   // 화면을 덮는 안내 한 장. tone = 면 색
   let noteTimer: ReturnType<typeof setTimeout> | null = null;
   const hideMsg = () => {
+    clearInterval(breath);
+    breath = undefined;
     if (noteTimer !== null) { clearTimeout(noteTimer); noteTimer = null; }
     msg.hidden = true;
   };
@@ -299,8 +370,13 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
       const stage = Math.min(raw, STAGE_CAP[n.loud] ?? 3) as Stage;
       if (stage !== shown) theme.setStage((shown = stage));
       alertEdge.classList.toggle('on', n.alertBorder && raw >= 2);
-      if (clock.tick(dt / 1000, raw <= 1 && !calib, n.goalMin)) celebrate();
+      if (focus && !breath) tickFocus(focus, dt, raw <= 1);
+      if (breath === undefined && clock.tick(dt / 1000, raw <= 1 && !calib, n.goalMin)) celebrate(); // 숨 고르기는 끊지 않는다
       renderGoal();
+    }
+    if (focus) {
+      paintFocus(now);
+      if (!breath && !calib && focusLeft(focus, now) === 0) endFocus(true);
     }
     raf = requestAnimationFrame(tick);
   };
@@ -323,6 +399,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     const t = e.target as HTMLElement | null;
     if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || t?.closest?.('input:not([type=range]), textarea, select, [contenteditable]')) return;
     if (e.key === 'Escape' && calib) { stopCalib(); return; }
+    if (e.key === 'Escape' && breath) { hideMsg(); return; }
     if (['0', '1', '2', '3'].includes(e.key)) { setLevel(Number(e.key)); e.preventDefault(); }
     else if (e.code === 'KeyH' || e.key === 'PageUp' || e.key === 'PageDown') { shush(); e.preventDefault(); }
   };
@@ -368,6 +445,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     cancelAnimationFrame(raf);
     cancelCalib();
     hideMsg();
+    closePick();
     clearTimeout(askTimer);
     clearTimeout(idleTimer);
     for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) document.removeEventListener(type, wakeBar);

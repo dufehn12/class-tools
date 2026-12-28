@@ -1,0 +1,45 @@
+/* 시계 공부: 짧은바늘 = 분홍, 긴바늘 = 하늘. 읽는 말과 버튼도 같은 색을 쓴다 */
+.tool-clock .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); --hour: #d9577a; --minute: #2f86c4; }
+.clock-main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 1.15fr 1fr; gap: calc(var(--u) * 1.4); }
+.clock-box { min-height: 0; display: grid; place-items: center; }
+.clock-face { width: 100%; height: 100%; min-height: 0; position: absolute; inset: 0; padding: calc(var(--u) * 0.8); box-sizing: border-box; touch-action: none; user-select: none; }
+.clock-face .dial { fill: #fff; }
+.clock-face .tick { stroke: #b3a7a1; stroke-width: 2; }
+.clock-face .tick.big { stroke: #4a3b36; stroke-width: 4; }
+.clock-face text { text-anchor: middle; dominant-baseline: central; font-weight: 800; }
+.clock-face .num { font-size: 36px; fill: #4a3b36; }
+.clock-face .min { font-size: 19px; fill: currentColor; }
+.clock-face .line { fill: none; stroke-linecap: round; }
+.clock-face .grab { fill: none; stroke: transparent; stroke-width: 40; stroke-linecap: round; }
+.hand-hour .line { stroke: var(--hour); stroke-width: 15; }
+.hand-minute .line { stroke: var(--minute); stroke-width: 9; }
+.clock-face .pin { fill: #4a3b36; pointer-events: none; }
+.turn .clock-face { cursor: pointer; }
+.turn .clock-face [data-hand] { cursor: grab; }
+
+.clock-panel { --btn: var(--soft); background: var(--paper); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 2); text-align: center; min-width: 0; }
+.clock-side { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+.clock-time { font-size: calc(var(--u) * 7); line-height: 1.12; white-space: nowrap; }
+.clock-time .tr { font-size: 0.36em; }
+.clock-read { margin: 0; font-size: calc(var(--u) * 2.6); color: var(--ink-soft); }
+.clock-ask { font-size: calc(var(--u) * 5.6); line-height: 1.2; }
+.clock-ask .tr { font-size: 0.5em; }
+.clock-say { font-size: calc(var(--u) * 2.8); line-height: 1.25; padding: 0.5em; border-radius: var(--r-in); background: var(--soft); }
+.clock-say.right { background: var(--mint); color: var(--mint-ink); }
+.clock-say.again { background: var(--butter); color: var(--butter-ink); }
+.clock-key { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 2.1); }
+.clock-key .hour .ko { color: var(--hour); }
+.clock-key .minute .ko { color: var(--minute); }
+.clock-key .tr { font-size: 0.72em; }
+.clock-nudges { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); font-size: calc(var(--u) * 1.8); }
+.clock-nudges div { display: flex; justify-content: center; gap: calc(var(--u) * 0.8); }
+.clock-nudges .icon { color: var(--hour); }
+.clock-nudges .minute .icon { color: var(--minute); }
+.clock-go { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.8); font-size: calc(var(--u) * 1.6); }
+.clock-panel.set { gap: calc(var(--u) * 1.4); }
+.clock-panel.set .clock-side { gap: calc(var(--u) * 0.6); }
+.clock-panel.set .clock-time { font-size: calc(var(--u) * 5.6); }
+.clock-panel.set .clock-read { display: none; }
+.clock-panel.set .clock-nudges { flex-direction: row; flex-wrap: wrap; justify-content: center; font-size: calc(var(--u) * 1.5); }
+.clock-go .primary { font-size: calc(var(--u) * 3); padding: 0.45em 1.6em; }
+@media (max-aspect-ratio: 1/1) { .clock-main { grid-template-columns: 1fr; grid-template-rows: 1.2fr 1fr; } }

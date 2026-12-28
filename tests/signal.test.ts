@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mountSignal } from '../src/features/signal';
 import { editTasks, parseLines, parseSignal, withTranslation } from '../src/features/signal/model';
+import { resetTimers, state } from '../src/features/timer/engine';
+import { leftOf } from '../src/features/timer/clock';
 import { makeCtx } from './helpers';
 
 let ctx: ReturnType<typeof makeCtx>, box: HTMLElement, off: () => void;
@@ -8,7 +10,7 @@ const $ = <T extends HTMLElement = HTMLButtonElement>(s: string) => document.que
 const key = (k: string, target: EventTarget = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 const saved = () => parseSignal(ctx.store.get().tools.signal);
 beforeEach(() => { document.body.innerHTML = ''; ctx = makeCtx(); ctx.store.get().sound = false; box = document.createElement('div'); document.body.append(box); off = mountSignal(box, ctx); });
-afterEach(() => { off(); vi.restoreAllMocks(); });
+afterEach(() => { off(); resetTimers(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 test('이상한 저장값에도 던지지 않고 기본값을 채운다', () => {
   for (const bad of [undefined, null, 3, 'x', [], { mode: 9, voice: 'a', light: {}, tasks: [null, 1, { text: ' ' }], presets: [null, { name: 3 }] }]) {
@@ -81,4 +83,62 @@ test('나가면 리스너를 정리한다', () => {
   expect(ctx.store.get().tools.signal).toBeUndefined();
   expect(box.childElementCount).toBe(0);
   off = () => {};
+});
+
+// ── 남은 시간·다 했으면·주목
+const remount = (now: () => Date) => { off(); off = mountSignal(box, ctx, { now }); };
+test('여기서 시작한 시간이 끝나면 알리고 신호등이 멈춤으로 바뀐다', () => {
+  vi.useFakeTimers();
+  let t = 1e12;
+  remount(() => new Date(t));
+  $('[data-light="go"]').click();
+  $('[data-action="time-3"]').click();
+  expect($('.sg-time b').textContent).toBe('3:00');
+  expect(document.querySelector('.timer-pill')).toBeNull(); // 화면에 이미 크게 보인다
+  t += 60e3; vi.advanceTimersByTime(100);
+  expect($('.sg-time b').textContent).toBe('2:00');
+  t += 120e3; vi.advanceTimersByTime(100);
+  expect($('.sg-time').textContent).toContain('시간이 다 됐어요');
+  expect(document.querySelector('.timer-alert')).toBeNull();
+  expect(saved().light).toBe('stop');
+  $('[data-light="go"]').click(); vi.advanceTimersByTime(200);
+  expect(saved().light).toBe('go'); // 끝난 뒤 다시 바꾼 것은 그대로
+  $('[data-action="time-stop"]').click();
+  expect($('[data-action="time-3"]')).not.toBeNull();
+});
+test('다른 화면에서 시작한 타이머는 신호등을 바꾸지 않고, 나가면 알약으로 이어진다', () => {
+  vi.useFakeTimers();
+  let t = 1e12;
+  remount(() => new Date(t));
+  $('[data-light="go"]').click();
+  state.timer = { steps: [{ name: '', sec: 60 }], index: 0, total: 60e3, endAt: t + 60e3, left: null, done: false, from: 0, span: 60e3, told: false };
+  $('[data-action="time-add"]')?.click();
+  off();
+  expect(document.querySelector('.timer-pill')).not.toBeNull();
+  off = mountSignal(box, ctx, { now: () => new Date(t) });
+  t += 180e3; vi.advanceTimersByTime(100);
+  expect(state.timer?.done).toBe(true);
+  expect(saved().light).toBe('go');
+});
+test('자주 쓰는 활동에 시간과 다 했으면을 함께 담는다', () => {
+  $('[data-action="presets"]').click(); $('[data-preset="2"]').click();
+  expect(Math.round(leftOf(state.timer!, Date.now()) / 60e3)).toBe(10);
+  expect($('.sg-next').hidden).toBe(false);
+  expect($('.sg-next').textContent).toContain('Đọc sách');
+  $('[data-action="presets"]').click();
+  $<HTMLInputElement>('[data-field="preset-name"]').value = '새것'; $('[data-action="preset-save"]').click();
+  expect(saved().presets.at(-1)).toMatchObject({ name: '새것', min: 10, next: '책 읽기' });
+  expect(parseSignal({ presets: [{ name: '예전 것', mode: 'pair', voice: 1, light: 'go', tasks: ['ㄱ'] }] }).presets[0]).toEqual({ name: '예전 것', mode: 'pair', voice: 1, light: 'go', tasks: ['ㄱ'], next: '', min: 0 });
+});
+test('주목: A 키로 화면 가득 띄우고 Space로 닫는다. 신호등은 그대로', () => {
+  vi.useFakeTimers();
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ㅁ', code: 'KeyA', bubbles: true }));
+  expect($('.sg-look').textContent).toContain('선생님을 봐요');
+  vi.advanceTimersByTime(2000);
+  expect($('.sg-look-count').textContent).toBe('3');
+  vi.advanceTimersByTime(5000);
+  expect($('.sg-look-count svg')).not.toBeNull();
+  key(' ');
+  expect($('.sg-look')).toBeNull();
+  expect(saved().light).toBe('ready');
 });

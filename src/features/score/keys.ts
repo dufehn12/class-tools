@@ -1,4 +1,4 @@
-// 점수·투표 화면이 함께 쓰는 키보드 규칙. 반환값 = 정리 함수
+// 점수 화면이 쓰는 키보드 규칙. 반환값 = 정리 함수
 export interface KeyActions { digit?(n: number, minus: boolean): void; space?(): void; undo?(): void }
 
 export function bindKeys(root: HTMLElement, get: () => KeyActions): () => void {

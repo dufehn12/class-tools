@@ -1,0 +1,34 @@
+/* 수 배열판·곱셈구구 */
+.tool-numbers .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.num-main, .times-main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 1fr calc(var(--u) * 23); gap: calc(var(--u) * 1.4); }
+.num-hundred { min-height: 0; padding: calc(var(--u) * 1); display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); gap: calc(var(--u) * 0.4); }
+.num-cell { min-width: 0; padding: 0; border: 0; border-radius: calc(var(--u) * 0.7); background: var(--paper); color: var(--ink); font-size: calc(var(--u) * 2.6); font-weight: 800; line-height: 1; }
+.num-cell.pink, .num-colors .pink { background: #f7a8bc; }
+.num-cell.butter, .num-colors .butter { background: var(--butter-deep); }
+.num-cell.sky, .num-colors .sky { background: #9bcdf0; }
+.num-cell.off { background: #75655e; }
+.num-side { --btn: var(--soft); background: var(--paper); padding: calc(var(--u) * 1.6); display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 1.6); }
+.num-side h2 { margin: calc(var(--u) * 0.6) 0 0; font-size: calc(var(--u) * 1.7); font-weight: 800; }
+.num-colors { display: flex; gap: calc(var(--u) * 1); }
+.num-colors button { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); border: 0; border-radius: 50%; }
+.num-colors [aria-pressed="true"] { box-shadow: 0 0 0 4px var(--paper), 0 0 0 8px var(--ink); }
+.num-skips { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.6); }
+.num-skips .btn { padding: 0.55em 0; }
+
+.times-main { grid-template-columns: 1fr 1.5fr; }
+.times-list { min-height: 0; background: var(--paper); padding: calc(var(--u) * 1); display: grid; grid-template-rows: repeat(9, minmax(0, 1fr)); gap: calc(var(--u) * 0.3); }
+.times-row { display: grid; grid-template-columns: 1.7fr 1fr; align-items: center; gap: 0.3em; border: 0; border-radius: var(--r-in); background: transparent; color: var(--ink); font-size: calc(var(--u) * 3.1); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.times-row span { text-align: right; }
+.times-row b { text-align: left; }
+.times-row b.off, .times-eq b { color: #c2486a; }
+.times-row:hover { background: var(--soft); }
+.times-row.now { background: var(--butter); }
+.times-pic { min-height: 0; padding: calc(var(--u) * 1.6); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: calc(var(--u) * 1); }
+.times-title { font-size: calc(var(--u) * 3.6); line-height: 1.2; text-align: center; }
+.times-title .tr { font-size: 0.55em; }
+.times-groups { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: calc(var(--u) * 1.2); max-width: calc(var(--u) * 50); }
+.times-group { display: grid; grid-template-columns: repeat(var(--n), auto); align-content: center; gap: calc(var(--u) * 0.45); padding: calc(var(--u) * 0.9); border-radius: var(--r-in); background: var(--paper); }
+.times-group i { width: calc(var(--u) * 1.7); height: calc(var(--u) * 1.7); border-radius: 50%; background: var(--pink-deep); }
+.times-eq { margin: 0; font-size: calc(var(--u) * 5); font-weight: 800; line-height: 1; }
+[data-look="board"] .times-eq b { color: #ffe08a; }
+@media (max-aspect-ratio: 1/1) { .num-main, .times-main { grid-template-columns: 1fr; grid-template-rows: 1.3fr auto; } }

@@ -1,4 +1,4 @@
-// 도구 모음 화면(#/tools): 도구를 세 묶음으로 보여 주고, 별을 눌러 첫 화면에 꺼내 둔다.
+// 도구 모음 화면(#/tools): 도구를 네 묶음으로 보여 주고, 별을 눌러 첫 화면에 꺼내 둔다.
 import type { AppContext, FeatureDef, FeatureModule, ToolGroup } from '../core/registry';
 import type { Settings } from '../core/types';
 import { h } from '../core/dom';
@@ -7,7 +7,7 @@ import { iconEl } from '../ui/icons';
 import './tools.css';
 
 export const MAX_FAVORITES = 5;
-const GROUPS: [ToolGroup, string][] = [['lesson', '수업 진행'], ['pick', '뽑기·모둠'], ['class', '학급 살림']];
+const GROUPS: [ToolGroup, string][] = [['lesson', '수업 진행'], ['play', '공부·놀이'], ['pick', '뽑기·모둠'], ['class', '학급 살림']];
 
 // 첫 화면에 꺼낸 도구: 고른 순서대로, 없어진 도구와 겹친 것은 빼고 최대 5개
 export function favoritesOf(s: Settings, features: FeatureDef[]): FeatureDef[] {

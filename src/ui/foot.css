@@ -1,0 +1,7 @@
+/* 도구 맨 아래 한 줄: 오른쪽 아래 '쉬는 시간' 버튼과 같은 높이에 두고 그 자리는 비운다 */
+.foot { height: 44px; flex: none; margin-bottom: calc(20px - var(--u) * 2); padding-right: 180px; display: flex; align-items: center; gap: 10px;
+  font-size: max(14px, calc(var(--u) * 1.2)); color: var(--ink-soft); white-space: nowrap; }
+.foot .btn, .foot label { color: var(--ink); }
+.foot label { display: inline-flex; align-items: center; gap: 0.4em; }
+.foot-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-aspect-ratio: 1/1) { .foot { height: auto; min-height: 44px; margin-bottom: 0; padding-right: 0; flex-wrap: wrap; } }
