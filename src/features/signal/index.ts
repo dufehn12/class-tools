@@ -23,11 +23,11 @@ export function mountSignal(el: HTMLElement, ctx: AppContext, { now = () => new 
   const lights = h('div', { className: 'sg-lights hand' });
   const mode = h('div', { className: 'sg-panel sg-mode hand focal' });
   const voice = h('div', { className: 'sg-panel sg-voice hand' });
-  const time = h('div', { className: 'sg-time' });
+  const time = h('div', { className: 'sg-time hand' });
   const todo = h('div', { className: 'sg-todo' });
   const next = h('div', { className: 'sg-next', hidden: true });
-  const tasks = h('div', { className: 'sg-tasks hand' }, time, todo, next);
-  stage.append(lights, mode, voice, tasks);
+  const tasks = h('div', { className: 'sg-tasks hand' }, todo, next);
+  stage.append(lights, mode, time, voice, tasks);
   const uncheck = button('다 했어요 지우기', () => change(() => { d.tasks.forEach(x => { x.done = false; }); }), { icon: 'undo', kind: 'quiet', action: 'uncheck' });
   bar.append(uncheck, button('주목', lookHere, { icon: 'hand', action: 'look', title: '주목: 화면 가득 알리기 (A 키)' }),
     button('자주 쓰는 활동', openPresets, { icon: 'star', action: 'presets' }),
@@ -68,14 +68,17 @@ export function mountSignal(el: HTMLElement, ctx: AppContext, { now = () => new 
     const langs = ctx.langs();
     uncheck.hidden = !d.tasks.some(x => x.done);
     next.hidden = !d.next;
-    next.replaceChildren(...(d.next ? [renderMulti(NEXT_TITLE, langs, 'sg-next-title'), renderMulti(withTranslation(d.next, ctx.store.get().phrases), langs)] : []));
+    const after = withTranslation(d.next, ctx.store.get().phrases);
+    const short = d.tasks.length > 3; // 할 일이 많으면 번역을 한 줄에 나란히
+    next.classList.toggle('short', short);
+    next.replaceChildren(renderMulti({ ko: `${NEXT_TITLE.ko} ${d.next}`, tr: Object.fromEntries(Object.entries(after.tr).map(([l, text]) => [l, short ? text : `${NEXT_TITLE.tr[l] ?? ''} ${text}`.trim()])) }, langs));
     if (!d.tasks.length) {
       todo.replaceChildren(renderMulti(TASK_TITLE, langs, 'sg-task-title'),
         h('div', { className: 'sg-none' }, button('할 일 적기', openTasks, { icon: 'pencil', kind: 'primary' })));
       return;
     }
     const all = d.tasks.every(x => x.done);
-    const list = h('ol', { className: 'sg-list' }, ...d.tasks.map((x, i) => {
+    const list = h('ol', { className: `sg-list${d.tasks.length > 3 ? ' many' : ''}` }, ...d.tasks.map((x, i) => {
       const b = h('button', { type: 'button', className: `sg-task${x.done ? ' done' : ''}`, dataset: { task: String(i) },
         onclick: () => { change(() => { x.done = !x.done; }); if (x.done) playSound(ctx, 'pop'); } },
         h('span', { className: 'sg-no' }, x.done ? iconEl('check') : String(i + 1)),
@@ -87,7 +90,7 @@ export function mountSignal(el: HTMLElement, ctx: AppContext, { now = () => new 
     todo.replaceChildren(renderMulti(all ? ALL_DONE : TASK_TITLE, langs, 'sg-task-title'), list);
     fit();
   }
-  function fit(): void { const l = tasks.querySelector<HTMLElement>('.sg-list'); if (l) fitBox(l, 1.3); }
+  function fit(): void { const l = tasks.querySelector<HTMLElement>('.sg-list'); if (l) fitBox(l, 1.3, 0.4); }
 
   // ── 남은 시간: 타이머 도구와 같은 타이머라, 다른 화면으로 가도 이어진다
   let shown = '';

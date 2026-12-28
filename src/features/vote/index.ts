@@ -35,7 +35,7 @@ const winner = (r: Rps): Translatable => ({ ko: `이긴 손: ${HANDS[r].ko}`, tr
 // icons.ts에 없는 손 모양 (같은 32칸·2.4 선)
 const HAND_ICON: Record<Rps, string> = {
   scissors: '<circle cx="9" cy="24" r="4"/><circle cx="23" cy="24" r="4"/><path d="M11.500 20.800 21 4M20.500 20.800 11 4"/>',
-  rock: '<path d="M7 24c-3-3-3-9 0-12 3-4 9-6 14-3 5 2 7 8 5 13-1 3-3 4-6 4H12c-2 0-4-1-5-2z"/><path d="M12 14c1-2 3-3 5-3M20 17l2 3"/>',
+  rock: '<path d="M6 16v-3a2.500 2.500 0 0 1 5 0M11 13v-1a2.500 2.500 0 0 1 5 0v1M16 12.500a2.500 2.500 0 0 1 5 0v1M21 13.500a2.500 2.500 0 0 1 5 0V20c0 4-3 7-7 7h-5c-5 0-8-3-8-7v-4M6 16c0 2 1.500 3 3.500 3H15a2 2 0 0 0 0-4h-4"/>',
   paper: '<path d="M10 18V8a2 2 0 0 1 4 0v7M14 14V5a2 2 0 0 1 4 0v9M18 14V7a2 2 0 0 1 4 0v8M22 15v-3a2 2 0 0 1 4 0v8c0 5-4 9-9 9-4 0-6-2-8-5l-4-6c-1-2 1-4 3-2l2 2"/>',
 };
 const handIcon = (r: Rps) => { const el = iconEl('hand'); el.innerHTML = HAND_ICON[r]; return el; };
@@ -234,7 +234,7 @@ export function mountVote(el: HTMLElement, ctx: AppContext, deps: { now: () => D
         const fill = WHEEL_FILL[i === n - 1 && n > 1 && i % 5 === 0 ? 2 : i % 5];
         const piece = n === 1 ? el('circle', { r: 49 }) : el('path', { d: `M0 0L${at(a, 49)}A49 49 0 ${b - a > 180 ? 1 : 0} 1 ${at(b, 49)}Z` });
         piece.setAttribute('style', `fill: var(${fill})`);
-        const text = el('text', { transform: `rotate(${(a + b) / 2 - 90}) translate(46 0)`, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': Math.min(n > 8 ? 5 : 6, 34 / Math.max(1, [...name].length)).toFixed(2) });
+        const text = el('text', { transform: `rotate(${(a + b) / 2 - 90}) translate(43.5 0)`, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-size': Math.min(n > 8 ? 5 : 6, 32 / Math.max(1, [...name].length)).toFixed(2) });
         text.textContent = name;
         return [piece, text];
       }));

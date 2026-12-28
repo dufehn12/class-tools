@@ -22,11 +22,14 @@ let el: HTMLElement, off: () => void, level: number;
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
 beforeEach(async () => {
   vi.useFakeTimers(); level = -60;
+  // 3분을 1/60초씩 그리면 느리다: 한 장면을 0.25초로
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 250));
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
   document.body.innerHTML = '<div id="a"></div>'; el = $('#a');
   off = mountNoise(el, makeCtx(), { startMic: async () => ({ readDbfs: () => level, stop() {} }) });
   await vi.advanceTimersByTimeAsync(0);
 });
-afterEach(() => { off(); vi.useRealTimers(); });
+afterEach(() => { off(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 test('집중 시간: 고르면 줄어들고, 끝나면 조용했던 시간을 알려 준다', async () => {
   $('[data-action="focus"]').click(); $('[data-action="focus-3"]').click();

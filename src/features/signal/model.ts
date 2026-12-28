@@ -40,7 +40,7 @@ export const QUICK_TASKS: Translatable[] = [
 ];
 
 // 먼저 끝낸 아이가 할 일
-export const NEXT_TITLE = t('다 했으면', 'Закончил? Дальше', 'Xong rồi thì');
+export const NEXT_TITLE = t('다 했으면', 'Всё готово?', 'Xong rồi?');
 export const QUICK_NEXT: Translatable[] = [
   t('책 읽기', 'Читай книгу', 'Đọc sách'),
   t('그림 그리기', 'Нарисуй рисунок', 'Vẽ tranh'),

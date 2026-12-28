@@ -54,7 +54,8 @@ p.vote-question { font-weight: 800; }
 @keyframes number-tilt { 25% { transform: rotate(-1.5deg); } 65% { transform: rotate(1.5deg); } }
 .number-past { grid-column: 3; grid-row: 1; margin: 0; font-size: calc(var(--u) * 2.4); }
 .tool-vote [hidden] { display: none; }
-/* 가장 많이 고른 것 */
+/* 가장 많이 고른 것. 별이 없을 때도 자리는 두어 막대 길이가 줄마다 같게 */
+.tool-vote .vote-top[hidden] { display: grid; visibility: hidden; }
 .vote-top { flex: none; display: grid; place-items: center; width: calc(var(--u) * 5); height: calc(var(--u) * 5); margin-right: calc(var(--u) * 1); border-radius: 50%; background: var(--butter-deep); color: var(--ink); font-size: calc(var(--u) * 2.4); }
 .vote-log { display: grid; gap: 10px; max-height: 56vh; overflow: auto; }
 .vote-log > div { padding: 12px 16px; border-radius: var(--r-in); background: var(--ground); }
@@ -79,7 +80,7 @@ p.vote-question { font-weight: 800; }
 .wheel { position: relative; width: calc(var(--u) * 38); aspect-ratio: 1; }
 .wheel-disc { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--paper); }
 .wheel-disc text { font-weight: 800; fill: var(--ink); }
-.wheel-pin { position: absolute; left: 50%; top: calc(var(--u) * -0.8); width: calc(var(--u) * 3.6); height: calc(var(--u) * 4); transform: translateX(-50%); background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.wheel-pin { position: absolute; left: 50%; top: calc(var(--u) * -1.5); width: calc(var(--u) * 3); height: calc(var(--u) * 3); transform: translateX(-50%); background: #d13b56; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .wheel-side { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 4); text-align: center; }
 .wheel-side .btn { font-size: calc(var(--u) * 3); padding: 0.4em 1.6em; }
 .wheel-say { min-height: calc(var(--u) * 17); display: grid; place-items: center; font-size: calc(var(--u) * 4); line-height: 1.2; overflow-wrap: anywhere; }
@@ -89,13 +90,14 @@ p.vote-question { font-weight: 800; }
 /* 가위바위보 */
 .rps-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 6); line-height: 1.2; }
 .rps-box:has(.rps-three) { flex-direction: column; gap: calc(var(--u) * 3); }
-.rps-box > .icon { width: calc(var(--u) * 28); height: calc(var(--u) * 28); }
+.rps-box > .icon { width: calc(var(--u) * 26); height: calc(var(--u) * 26); }
+.rps-box:not(:has(.rps-three)) .tr { justify-content: flex-start; }
 .rps-three { display: flex; gap: calc(var(--u) * 5); }
 .rps-three .icon { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
 .rps-beat { font-size: calc(var(--u) * 20); line-height: 1; }
-.rps-name { font-size: calc(var(--u) * 9); line-height: 1.1; }
-.rps-name .tr { font-size: calc(var(--u) * 3); }
-.rps-win { margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 4); }
+.rps-name { font-size: calc(var(--u) * 7.4); line-height: 1.1; }
+.rps-name .tr { font-size: calc(var(--u) * 2.8); }
+.rps-win { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 3.8); }
 .rps-win .tr { font-size: calc(var(--u) * 2.4); }
 
 @media (max-aspect-ratio: 1/1) {

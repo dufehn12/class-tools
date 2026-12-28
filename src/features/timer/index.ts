@@ -82,8 +82,8 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
     time.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); until(time.value); } };
     const p = periodNow(ctx.store.get().bellSchedule, nowMs());
     return h('div', { className: 'timer-until hand' },
-      p ? button(`${p.label} 끝(${p.end})까지`, () => until(p.end), { icon: 'school', action: 'until-period' }) : '',
-      h('label', {}, time, '까지'), button('시작', () => until(time.value), { icon: 'play', action: 'until' }), say);
+      p ? button(`${p.label} 끝(${p.end})까지`, () => until(p.end), { action: 'until-period' }) : '',
+      h('label', {}, '시각', time), button('시작', () => until(time.value), { action: 'until' }), say);
   }
 
   // ── 가는 중: 아주 큰 숫자 + 캐릭터가 도착까지 걸어가는 길. 남은 길이 남은 시간이다
