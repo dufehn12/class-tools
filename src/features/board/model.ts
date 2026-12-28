@@ -14,11 +14,15 @@ export interface TextItem { k: 't'; c: number; w: Level; x: number; y: number; t
 export interface StampItem { k: 'm'; c: number; w: Level; x: number; y: number; i: string } // x, y는 가운데
 export type Item = Stroke | TextItem | StampItem;
 
-export const BACKGROUNDS = [['white', '흰 판'], ['green', '칠판'], ['grid', '모눈'], ['lines', '줄공책'], ['cells', '받아쓰기 10칸'], ['script', '원고지'], ['staff', '오선']] as const;
+export const BACKGROUNDS = [['white', '흰 판'], ['green', '칠판'], ['grid', '모눈'], ['lines', '줄공책'], ['cells', '받아쓰기 10칸'], ['script', '원고지'], ['staff', '오선'],
+  ['half', '둘로 나누기'], ['quad', '넷으로 나누기'], ['english', '영어 네 줄'], ['tens', '십틀'], ['numline', '수직선'], ['hundred', '백까지 수'], ['clock', '시계']] as const;
 export type Bg = (typeof BACKGROUNDS)[number][0];
 export interface Page { bg: Bg; items: Item[] }
 export interface BoardState { pages: Page[]; at: number; folded: boolean }
 
+export const COLORS = 6;
+export const SHAPES = [['line', '곧은 선'], ['arrow', '화살표'], ['rect', '네모'], ['tri', '세모'], ['oval', '동그라미']] as const;
+export type Shape = (typeof SHAPES)[number][0];
 export const STAMPS = [['star', '별'], ['check', '맞음'], ['close', '가위표'], ['hand', '손'], ['chat', '말풍선'], ['book', '책'], ['pencil', '연필'], ['cup', '컵']] as const;
 
 // 굵기 세 단계 (판 너비에 대한 비율). 글 가운데 단계가 화면 너비의 6%쯤
@@ -71,6 +75,27 @@ export function pointsOf(s: Stroke): Point[] {
 export function addPoint(pts: Point[], p: Point, min = 0.0015): void {
   const last = pts.at(-1);
   if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= min) pts.push(p);
+}
+
+// ── 도형: 끈 자리(a→b)를 획 하나로 만든다. 그래서 지우개·되돌리기·저장이 펜과 똑같이 된다
+// 획은 점 사이 가운데를 지나는 곡선이라, 모서리 점을 두 번 넣으면 그 자리가 뾰족해진다. even: 정사각형·동그란 원·반듯한 선
+export function shapePoints(kind: Shape, a: Point, b: Point, even = false): Point[] {
+  let dx = b.x - a.x, dy = b.y - a.y;
+  if (kind === 'line' || kind === 'arrow') {
+    const len = Math.hypot(dx, dy);
+    if (even) { const t = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4; dx = Math.cos(t) * len; dy = Math.sin(t) * len; }
+    const end = clampPoint(a.x + dx, a.y + dy);
+    if (kind === 'line') return [a, end];
+    const dir = Math.atan2(end.y - a.y, end.x - a.x), size = Math.min(0.035, len / 2);
+    const wing = (turn: number) => clampPoint(end.x - Math.cos(dir + turn) * size, end.y - Math.sin(dir + turn) * size);
+    const l = wing(0.5), r = wing(-0.5);
+    return [a, end, end, l, l, end, end, r];
+  }
+  if (even) { const m = Math.min(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx) * m; dy = Math.sign(dy) * m; }
+  const at = (u: number, v: number) => clampPoint(a.x + dx * u, a.y + dy * v);
+  if (kind === 'oval') return Array.from({ length: 49 }, (_, i) => at(0.5 + Math.cos(i / 24 * Math.PI) / 2, 0.5 + Math.sin(i / 24 * Math.PI) / 2));
+  const corners = kind === 'tri' ? [at(0.5, 0), at(1, 1), at(0, 1)] : [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
+  return [corners[0], ...corners.slice(1).flatMap(p => [p, p]), corners[0], corners[0]];
 }
 
 // ── 글 줄바꿈: 판 오른쪽 끝에서 낱말 단위로, 긴 낱말은 글자 단위로
@@ -164,7 +189,7 @@ export const tooBig = (s: BoardState) => JSON.stringify(s).length > SAVE_LIMIT;
 
 const num = (v: unknown, max: number): v is number => typeof v === 'number' && v >= 0 && v <= max;
 function parseItem(v: unknown): Item | null {
-  if (!isObj(v) || !num(v.c, 3) || !Number.isInteger(v.c) || !(v.w === 0 || v.w === 1 || v.w === 2)) return null;
+  if (!isObj(v) || !num(v.c, COLORS - 1) || !Number.isInteger(v.c) || !(v.w === 0 || v.w === 1 || v.w === 2)) return null;
   const c = v.c, w = v.w;
   if (v.k === 's') {
     if (typeof v.d !== 'string') return null;
@@ -185,6 +210,17 @@ export function parseBoard(raw: unknown): BoardState {
   }));
   if (!pages.length) pages.push({ bg: 'white', items: [] });
   return { pages, at: num(o.at, pages.length - 1) && Number.isInteger(o.at) ? o.at : 0, folded: o.folded === true };
+}
+
+const HUNDRED = { x0: 0.1, y0: 0.01, w: 0.08, h: 0.048 }, CLOCK_R = 0.235;
+const dial = (minute: number, r: number): Point => ({ x: 0.5 + Math.sin(minute * Math.PI / 30) * r, y: 0.25 - Math.cos(minute * Math.PI / 30) * r });
+// 바탕에 찍힌 숫자 (x, y는 가운데, size는 판 너비에 대한 비율)
+export interface BgText extends Point { t: string; size: number }
+export function bgTexts(bg: Bg): BgText[] {
+  if (bg === 'hundred') return Array.from({ length: 100 }, (_, i) => ({ t: String(i + 1), x: HUNDRED.x0 + (i % 10 + 0.5) * HUNDRED.w, y: HUNDRED.y0 + (Math.floor(i / 10) + 0.5) * HUNDRED.h, size: 0.03 }));
+  if (bg === 'clock') return Array.from({ length: 12 }, (_, i) => ({ t: String(i + 1), ...dial((i + 1) * 5, CLOCK_R - 0.042), size: 0.036 }));
+  if (bg === 'numline') return [0.15, 0.37].flatMap(y => Array.from({ length: 11 }, (_, i) => ({ t: String(i), x: 0.05 + i * 0.09, y: y + 0.042, size: 0.03 })));
+  return [];
 }
 
 // ── 바탕 선 (판 너비 1 기준): dash 점선, bold 굵은 선
@@ -211,6 +247,31 @@ export function bgLines(bg: Bg): BgLine[] {
       row(y, x0, x0 + 20 * s); row(y + s, x0, x0 + 20 * s);
       for (let i = 0; i <= 20; i++) col(x0 + i * s, y, y + s);
     }
+  } else if (bg === 'half' || bg === 'quad') {
+    col(0.5, 0, BOARD_H, { bold: true });
+    if (bg === 'quad') row(BOARD_H / 2, 0, 1, { bold: true });
+  } else if (bg === 'english') { // 네 줄 × 4단, 셋째 줄이 글자가 앉는 줄
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) row(0.025 + r * 0.12 + i * 0.028, 0.03, 0.97, { bold: i === 2, dash: i === 1 });
+  } else if (bg === 'tens') { // 다섯 칸 × 두 줄짜리 틀 두 개
+    const s = 0.088;
+    for (const x0 of [0.03, 0.53]) {
+      for (let i = 0; i <= 5; i++) col(x0 + i * s, 0.16, 0.16 + 2 * s, { bold: true });
+      for (let i = 0; i <= 2; i++) row(0.16 + i * s, x0, x0 + 5 * s, { bold: true });
+    }
+  } else if (bg === 'numline') { // 0~10 두 줄. 눈금 사이 반 칸에 짧은 금
+    for (const y of [0.15, 0.37]) {
+      row(y, 0.03, 0.97, { bold: true });
+      for (let i = 0; i <= 20; i++) col(0.05 + i * 0.045, y - (i % 2 ? 0.008 : 0.016), y + (i % 2 ? 0.008 : 0.016), { bold: i % 2 === 0 });
+    }
+  } else if (bg === 'hundred') {
+    const { x0, y0, w, h } = HUNDRED;
+    for (let i = 0; i <= 10; i++) { col(x0 + i * w, y0, y0 + 10 * h, { bold: i % 5 === 0 }); row(y0 + i * h, x0, x0 + 10 * w, { bold: i % 5 === 0 }); }
+  } else if (bg === 'clock') { // 바늘은 선생님이 그린다
+    for (let i = 0; i < 60; i++) {
+      out.push({ a: dial(i, CLOCK_R), b: dial(i + 1, CLOCK_R), bold: true });
+      out.push({ a: dial(i, CLOCK_R), b: dial(i, CLOCK_R - (i % 5 ? 0.007 : 0.016)), bold: i % 5 === 0 });
+    }
+    out.push({ a: { x: 0.499, y: 0.25 }, b: { x: 0.501, y: 0.25 }, bold: true });
   } else if (bg === 'staff') { // 다섯 줄 × 3단
     for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) row(0.045 + r * 0.16 + i * 0.022, 0.03, 0.97, { bold: true });
   }

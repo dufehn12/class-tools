@@ -1,18 +1,18 @@
 // 칠판 그리기: 바탕과 획·글·도장을 canvas에 그린다. 화면, 바탕 미리 보기, PNG 저장이 함께 쓴다.
 import { iconEl } from '../../ui/icons';
-import { BOARD_H, LINE_HEIGHT, STAMP, TEXT, bgLines, pointsOf, strokeWidth, textMaxEm, wrapText, type Bg, type Item, type Point, type Stroke } from './model';
+import { BOARD_H, LINE_HEIGHT, STAMP, TEXT, bgLines, bgTexts, pointsOf, strokeWidth, textMaxEm, wrapText, type Bg, type Item, type Point, type Stroke } from './model';
 
 // 색은 번호로 저장해서 초록 칠판으로 바꾸면 분필 색이 된다
-const LIGHT = [['검은색', '#4a3b36'], ['빨간색', '#d13b56'], ['파란색', '#2574b5'], ['초록색', '#2f8a4c']] as const;
-const CHALK = [['흰색', '#ffffff'], ['분홍색', '#ffb3c4'], ['하늘색', '#a9dcff'], ['노란색', '#ffe27a']] as const;
-const MARK = [['노란색', '#ffd75e'], ['분홍색', '#f28fa8'], ['하늘색', '#6fb5e6'], ['연두색', '#7fcf95']] as const;
+const LIGHT = [['검은색', '#4a3b36'], ['빨간색', '#d13b56'], ['파란색', '#2574b5'], ['초록색', '#2f8a4c'], ['주황색', '#e07a1f'], ['보라색', '#7d55b8']] as const;
+const CHALK = [['흰색', '#ffffff'], ['분홍색', '#ffb3c4'], ['하늘색', '#a9dcff'], ['노란색', '#ffe27a'], ['주황색', '#ffc08a'], ['보라색', '#d9c2ff']] as const;
+const MARK = [['노란색', '#ffd75e'], ['분홍색', '#f28fa8'], ['하늘색', '#6fb5e6'], ['연두색', '#7fcf95'], ['주황색', '#f6b27c'], ['보라색', '#b9a2e2']] as const;
 export const colorsFor = (bg: Bg, marker = false) => (marker ? MARK : bg === 'green' ? CHALK : LIGHT);
 const FILL = (bg: Bg) => (bg === 'green' ? '#2f5d4a' : '#ffffff');
-const RULE: Partial<Record<Bg, string>> = { grid: '#a9d2ec', lines: '#8fc3e6', cells: '#7fb8df', script: '#e39aa9', staff: '#4a3b36' };
+const RULE: Partial<Record<Bg, string>> = { grid: '#a9d2ec', lines: '#8fc3e6', cells: '#7fb8df', script: '#e39aa9', staff: '#4a3b36', half: '#8fb6d0', quad: '#8fb6d0', english: '#7fb8df', tens: '#4a3b36', numline: '#4a3b36', hundred: '#a9c4d6', clock: '#4a3b36' };
 
 type G = CanvasRenderingContext2D;
 
-export function drawBackground(g: G, W: number, bg: Bg): void {
+export function drawBackground(g: G, W: number, bg: Bg, family = 'sans-serif'): void {
   g.fillStyle = FILL(bg);
   g.fillRect(0, 0, W, W * BOARD_H);
   g.strokeStyle = RULE[bg] ?? '#000';
@@ -22,6 +22,25 @@ export function drawBackground(g: G, W: number, bg: Bg): void {
     g.beginPath(); g.moveTo(l.a.x * W, l.a.y * W); g.lineTo(l.b.x * W, l.b.y * W); g.stroke();
   }
   g.setLineDash([]);
+  g.fillStyle = '#75655e';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const x of bgTexts(bg)) { g.font = `800 ${x.size * W}px ${family}`; g.fillText(x.t, x.x * W, x.y * W); }
+  g.textAlign = 'start';
+}
+
+// 가리키기: 지나간 자리가 스르르 사라지는 굵은 빛줄기와 큰 점. age는 0(지금)~1(사라짐)
+export function drawPointer(g: G, W: number, trail: readonly (Point & { age: number })[]): void {
+  g.save();
+  g.strokeStyle = g.fillStyle = '#e8484f';
+  for (let i = 1; i < trail.length; i++) {
+    const a = trail[i - 1], b = trail[i];
+    g.globalAlpha = 0.6 * (1 - b.age);
+    g.lineWidth = W * 0.012 * (1 - b.age * 0.6);
+    g.beginPath(); g.moveTo(a.x * W, a.y * W); g.lineTo(b.x * W, b.y * W); g.stroke();
+  }
+  const head = trail.at(-1);
+  if (head) { g.globalAlpha = 0.85; g.beginPath(); g.arc(head.x * W, head.y * W, W * 0.011, 0, Math.PI * 2); g.fill(); }
+  g.restore();
 }
 
 function drawStroke(g: G, W: number, s: Stroke, pts: readonly Point[], bg: Bg): void {

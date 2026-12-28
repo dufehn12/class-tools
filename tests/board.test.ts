@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BACKGROUNDS, BOARD_H, MAX_PAGES, SAVE_LIMIT, STAMPS, addPoint, bgLines, change, decode, encode, erase, itemAt, newHistory, parseBoard, redo, undo, wrapText, type Item, type Point, type Stroke, type TextItem } from '../src/features/board/model';
+import { BACKGROUNDS, BOARD_H, MAX_PAGES, SAVE_LIMIT, SHAPES, STAMPS, addPoint, bgLines, bgTexts, change, decode, encode, erase, itemAt, newHistory, parseBoard, redo, shapePoints, undo, wrapText, type Item, type Point, type Stroke, type TextItem } from '../src/features/board/model';
 import { mountBoard } from '../src/features/board';
 import { icon } from '../src/ui/icons';
 import { makeCtx } from './helpers';
@@ -88,6 +88,21 @@ it('바탕 선은 판 밖으로 나가지 않고, 도장은 path로만 그린 �
   for (const [id] of STAMPS) expect(icon(id).replace(/<\/?svg[^>]*>|<path[^>]*\/>/g, '')).toBe('');
 });
 
+it('도형은 판 안에 머물고, 담았다 꺼내도 모서리가 그대로다', () => {
+  for (const [id] of SHAPES) for (const even of [false, true]) {
+    const pts = shapePoints(id, { x: 0.9, y: 0.4 }, { x: 0.2, y: 0.05 }, even);
+    for (const p of pts) { expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x).toBeLessThanOrEqual(1); expect(p.y).toBeGreaterThanOrEqual(0); expect(p.y).toBeLessThanOrEqual(BOARD_H); }
+    expect(decode(encode(pts))).toHaveLength(pts.length);
+  }
+  const sq = shapePoints('rect', { x: 0.1, y: 0.1 }, { x: 0.5, y: 0.3 }, true);
+  expect(Math.max(...sq.map(p => p.x))).toBeCloseTo(0.3); // Shift: 짧은 쪽에 맞춘 정사각형
+  expect(shapePoints('line', { x: 0.1, y: 0.1 }, { x: 0.5, y: 0.12 }, true)[1].y).toBeCloseTo(0.1);
+});
+it('바탕 숫자는 판 안에 있다', () => {
+  expect(bgTexts('hundred')).toHaveLength(100); expect(bgTexts('white')).toEqual([]);
+  for (const [id] of BACKGROUNDS) for (const t of bgTexts(id)) { expect(t.x).toBeGreaterThan(0.02); expect(t.x).toBeLessThan(0.98); expect(t.y).toBeGreaterThan(0.01); expect(t.y).toBeLessThan(BOARD_H - 0.01); }
+});
+
 describe('화면', () => {
   let ctx: ReturnType<typeof makeCtx>, el: HTMLElement, off: () => void;
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -155,6 +170,38 @@ describe('화면', () => {
     ptr('pointerdown', 900, 400);
     expect($('.board-text')).toBeNull();
     expect(items()).toHaveLength(0);
+  });
+
+  it('도형은 획 하나로 담기고, 누르기만 하면 남지 않는다', () => {
+    act('tool-shape').click(); act('shape-rect').click();
+    draw([100, 100]); expect(items()).toHaveLength(0);
+    draw([100, 100], [200, 150], [300, 200]);
+    expect(items()).toHaveLength(1);
+    const pts = decode((items()[0] as Stroke).d);
+    expect(Math.max(...pts.map(p => p.x))).toBeCloseTo(0.3, 2); expect(Math.max(...pts.map(p => p.y))).toBeCloseTo(0.2, 2);
+    act('undo').click(); expect(items()).toHaveLength(0);
+  });
+  it('가리키기는 아무것도 남기지 않고, 색을 고르면 펜으로 돌아온다', () => {
+    act('tool-point').click(); draw([100, 100], [300, 200]);
+    expect(items()).toHaveLength(0);
+    $('[data-color="5"]').click(); draw([100, 100], [300, 200]);
+    expect(items()[0]).toMatchObject({ k: 's', c: 5 });
+  });
+  it('가리개는 켜고 끄며, 쪽을 옮기면 다시 다 가린다. 저장에는 남지 않는다', () => {
+    act('cover').click();
+    $('.board-cover').style.top = '50%';
+    act('add-page').click();
+    expect($('.board-cover').style.top).toBe('0%');
+    act('cover').click(); expect($('.board-cover')).toBeNull();
+    expect(Object.keys(saved())).toEqual(['pages', 'at', 'folded']);
+  });
+  it('쪽 모아 보기에서 옮기고 하나 더 만든다', () => {
+    draw([100, 100], [200, 100]);
+    act('pages').click(); act('copy-page').click();
+    expect($('.board-count').textContent).toBe('2 / 2쪽'); expect(items()).toHaveLength(1);
+    draw([100, 200], [200, 200]);
+    act('pages').click(); $('[data-page="0"]').click();
+    expect($('.board-count').textContent).toBe('1 / 2쪽'); expect(items()).toHaveLength(1);
   });
 
   it('도장을 골라 찍는다', () => {
