@@ -3,16 +3,22 @@ import type { AppContext } from '../../core/registry';
 import type { Phrase } from '../../core/types';
 import { h } from '../../core/dom';
 import { LANGUAGES } from '../../i18n/languages';
-import { findNextPeriod, subjectIdFor, manualEnd } from './schedule';
-import type { BreakPlan } from './types';
+import { findNextPeriod, manualEnd } from './schedule';
+import { dayPlan } from '../../core/dayPlan';
+import type { BreakPlan, Place } from './types';
+import { MAX_SETS, parseSets, sameSet } from './sets';
+import { readTool, writeTool } from '../../core/tools';
+import { cachedWeather } from '../../dashboard/data';
+import { playPlace } from '../../dashboard/tips';
 import { iconEl } from '../../ui/icons';
 import { pageOf, parsePage } from '../../data/subjects';
 import './break.css';
 
 export function openStartDialog(ctx: AppContext, now: () => Date = () => new Date()): Promise<BreakPlan | null> {
   const s = ctx.store.get();
-  const next = findNextPeriod(now(), s.bellSchedule);
-  let subjectId = next ? subjectIdFor(now(), next.index, s.timetable) : null;
+  const today = dayPlan(s, now());
+  const next = findNextPeriod(now(), today.bell);
+  let subjectId = next ? today.subjects[next.index] : null;
   if (s.subjects.find(x => x.id === subjectId)?.noBook) subjectId = null; // 창체처럼 책이 없는 시간
   // 과목이 많아서, 이번 주 시간표에 있는 과목만 먼저 보여 준다
   const used = new Set(Object.values(s.timetable).flat().filter(Boolean) as string[]);
@@ -22,6 +28,8 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
   const bookPage = (id: string | null) => pageOf(s.subjects.find(x => x.id === id));
   let page = bookPage(subjectId);
   let adding = false;
+  let place: Place | undefined;
+  const advice = playPlace(cachedWeather(s.school));
 
   const backdrop = h('div', { className: 'dialog-backdrop' });
   document.body.append(backdrop);
@@ -53,6 +61,8 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
         dataset: { field: 'page' }, value: page === null ? '' : String(page),
         oninput: e => { page = parsePage((e.target as HTMLInputElement).value); drawPlan(); } }), '쪽부터');
 
+      if (pageInput) subjects.append(pageInput);
+
       const phrases = h('div', { className: 'chips' },
         ...st.phrases.filter(p => p.id !== 'toilet').map(p =>
           pick(`${p.icon} ${p.ko}`, extras.includes(p.id), { phrase: p.id }, () => {
@@ -60,6 +70,26 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
             i < 0 ? extras.push(p.id) : extras.splice(i, 1);
           })),
         h('button', { className: 'chip add', dataset: { action: 'add-custom' }, onclick: () => { adding = true; render(); } }, '+ 직접 입력'));
+
+      // 할 일 묶음: 누르면 그 할 일들로 바뀐다. 지금 고른 것에 이름을 붙여 담아 둔다
+      const sets = readTool(ctx, 'break', parseSets);
+      const known = (ids: string[]) => ids.filter(id => id !== 'toilet' && st.phrases.some(p => p.id === id));
+      const current = sets.findIndex(x => extras.length > 0 && sameSet(known(x.extras), extras));
+      const setRow = h('div', { className: 'chips break-sets' },
+        ...sets.map((x, i) => pick(x.name, i === current, { set: String(i) }, () => { extras.splice(0, extras.length, ...known(x.extras)); })),
+        current >= 0 ? h('button', { className: 'chip add', dataset: { action: 'delete-set' }, onclick: () => {
+          if (confirm(`"${sets[current].name}" 묶음을 지울까요? 할 일 문구는 남아요.`)) { writeTool(ctx, 'break', { sets: sets.filter((_, i) => i !== current) }); render(); }
+        } }, '이 묶음 지우기')
+          : extras.length && sets.length < MAX_SETS ? h('button', { className: 'chip add', dataset: { action: 'save-set' }, onclick: () => {
+            const name = prompt('고른 할 일을 묶음으로 담아요. 이름을 적어 주세요. (예: 미술 준비)')?.trim();
+            if (name) { writeTool(ctx, 'break', { sets: [...sets, { name, extras: [...extras] }] }); render(); }
+          } }, '+ 고른 할 일을 묶음으로') : '');
+
+      const places = h('div', { className: 'chips' },
+        pick('안내 안 함', !place, { place: '' }, () => { place = undefined; }),
+        pick('밖에서 놀아도 돼요', place === 'out', { place: 'out' }, () => { place = 'out'; }),
+        pick('교실에서 놀아요', place === 'in', { place: 'in' }, () => { place = 'in'; }),
+        advice ? h('span', { className: 'break-advice' }, `${advice.why}${advice.place === 'in' ? '. 교실에서 놀기를 권해요' : ''}`) : '');
 
       const custom = adding ? customForm() : '';
 
@@ -82,14 +112,14 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
       const start = h('button', { className: 'btn primary break-go', dataset: { action: 'start' }, disabled: !next && minutes === null,
         onclick: () => {
           if (subjectId) ctx.store.update(st => { const b = st.subjects.find(x => x.id === subjectId); if (b) { if (page === null) delete b.page; else b.page = page; } });
-          finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras] });
+          finish({ endAt: minutes !== null ? manualEnd(now(), minutes) : next!.start, subjectId, extras: [...extras], ...(place ? { place } : {}) });
         } }, iconEl('play'), '바로 시작');
       // 지금 시작하면 어떻게 되는지 한 줄로
       const plan = h('p', { className: 'break-plan' });
       function drawPlan() {
         const book = st.subjects.find(x => x.id === subjectId);
         plan.textContent = [minutes !== null ? `${minutes}분 동안` : next ? `${next.period.start}까지` : '아래에서 시간을 골라 주세요',
-          book ? `${book.ko} 책${page === null ? '' : ` ${page}쪽`}` : '', '화장실', ...extras.map(id => st.phrases.find(p => p.id === id)?.ko ?? '')].filter(Boolean).join(' · ');
+          book ? `${book.ko} 책${page === null ? '' : ` ${page}쪽`}` : '', place === 'out' ? '밖에서 놀기' : place === 'in' ? '교실에서 놀기' : '', '화장실', ...extras.map(id => st.phrases.find(p => p.id === id)?.ko ?? '')].filter(Boolean).join(' · ');
       }
       drawPlan();
       const cancel = h('button', { className: 'btn', dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
@@ -98,9 +128,10 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
         h('h2', {}, iconEl('cup'), '쉬는 시간 시작'),
         h('p', { className: 'next' }, header),
         h('div', { className: 'break-start hand focal' }, plan, start),
-        h('h3', {}, '다음 시간 책'), subjects, pageInput,
-        h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), phrases, custom,
-        h('h3', {}, '시간'), times,
+        h('h3', {}, '다음 시간 책'), subjects,
+        h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), setRow, phrases, custom,
+        h('div', { className: 'break-line' }, h('h3', {}, '노는 곳'), places),
+        h('div', { className: 'break-line' }, h('h3', {}, '시간'), times),
         h('div', { className: 'actions' }, cancel)));
     };
 

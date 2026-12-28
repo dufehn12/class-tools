@@ -20,6 +20,9 @@ import { FEATURES } from '../features';
 import { isAway, labelOf } from '../core/roster';
 import { openRosterDialog } from '../ui/tool';
 import { playSound } from '../ui/sound';
+import { ALLERGENS, watchedAllergens } from '../data/allergens';
+import { ownPhrases, phraseKey, setPhrase, translate } from '../i18n/phrasebook';
+import { findSubject, parseTimetable, type PastedTable } from './parseTimetable';
 import { createFrame, type SectionDef } from './frame';
 import './settings.css';
 
@@ -38,6 +41,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   let schoolHits: SchoolHit[] | null = null;
   let schoolMsg = '';
   const draft: Record<string, string> = {}; // 아직 넣지 않은 글: 칸을 다시 그려도 남는다
+  let tableDraft: PastedTable | null = null;
   let dayDraft: (ParsedDay & { pick: boolean })[] | null = null;
   const keep = <E extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(key: string, input: E): E => {
     if (draft[key]) input.value = draft[key];
@@ -93,6 +97,71 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
       schoolMsg ? h('p', { className: 'hint' }, schoolMsg) : '',
       schoolHits?.length ? h('div', { className: 'school-hits' }, ...schoolHits.map(hit =>
         h('button', { className: 'school-hit', dataset: { school: hit.code }, onclick: () => pick(hit) }, h('b', {}, hit.name), h('span', {}, hit.address)))) : ''];
+  };
+
+  // 처음 준비: 새 컴퓨터에서 무엇을 채우면 되는지. 누르면 그 칸이 있는 탭으로 간다
+  const setup = (s: Settings) => {
+    const steps: [done: boolean, name: string, note: string, tab: string][] = [
+      [!!s.school.code, '학교 고르기', '급식과 날씨가 나와요', 'class'],
+      [Object.values(s.timetable).flat().some(Boolean), '시간표 넣기', '표에서 붙여 넣을 수 있어요', 'day'],
+      [s.roster.length > 0, '명단 넣기', '뽑기, 모둠, 자리에서 써요', 'class'],
+      [backupState().state === 'ok', '백업 파일 연결', '다른 컴퓨터에서도 이어 써요', 'backup'],
+    ];
+    const jump: Record<string, string> = { '학교 고르기': 'class', '시간표 넣기': 'timetable', '명단 넣기': 'roster', '백업 파일 연결': 'backup' };
+    const left = steps.filter(x => !x[0]).length;
+    return [hint(left ? '설정은 이 컴퓨터에만 저장돼요. 다른 컴퓨터에서 쓰던 것이 있으면 백업 파일을 불러오면 한 번에 끝나요.' : '준비가 다 됐어요.'),
+      h('div', { className: 'setup-steps' }, ...steps.map(([done, name, note, tab]) => h('button', { className: `btn setup-step${done ? ' done' : ''}`, dataset: { setup: jump[name] }, onclick: () => {
+        el.querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.click();
+        el.querySelector<HTMLElement>(`[data-section="${jump[name]}"]`)?.scrollIntoView?.({ block: 'start' });
+      } }, iconEl(done ? 'check' : 'plus'), h('span', {}, h('b', {}, name), h('small', {}, done ? '했어요' : note)))))];
+  };
+
+  // 급식 알레르기: 번호만 고른다. 누구의 것인지는 화면에도 저장값에도 남기지 않는다
+  const allergy = (s: Settings) => {
+    const on = watchedAllergens(s);
+    return [hint('고른 재료가 든 음식 옆에 첫 화면에서 재료 이름을 붙여 보여요. 학생 이름은 적지 않아요. 학교가 급식표에 번호를 안 적은 날도 있으니 급식 안내문을 꼭 함께 확인해 주세요.'),
+      h('div', { className: 'roster-chips' }, ...ALLERGENS.map((name, i) => {
+        const n = i + 1;
+        const b = h('button', { className: 'chip', dataset: { allergen: String(n) }, onclick: () => save(st => {
+          const now = watchedAllergens(st);
+          st.tools.allergy = { watch: now.includes(n) ? now.filter(x => x !== n) : [...now, n] };
+        }) }, h('span', { className: 'no' }, String(n)), name);
+        b.setAttribute('aria-pressed', String(on.includes(n)));
+        return b;
+      }))];
+  };
+
+  // 우리 반 번역: 한마디·매주 안내·알림장·하루 습관·질문에서 같은 문장이면 번역이 붙는다
+  const phrasebook = (s: Settings) => {
+    const langs = ctx.langs();
+    const own = ownPhrases(s);
+    const used = [...s.message.defaults, ...s.weekly.map(w => w.text)];
+    const habits = s.tools.routine as { sets?: Record<string, unknown> } | undefined;
+    for (const list of Object.values(habits?.sets ?? {})) if (Array.isArray(list)) used.push(...list.filter((x): x is string => typeof x === 'string'));
+    const asked = (s.tools.question as { mine?: unknown } | undefined)?.mine;
+    if (Array.isArray(asked)) used.push(...asked.filter((x): x is string => typeof x === 'string'));
+    const seen = new Set<string>();
+    const missing = used.filter(ko => { const k = phraseKey(ko); return k && !seen.has(k) && !!seen.add(k) && langs.some(l => !translate(s, ko).tr[l]); }).slice(0, 12);
+    const fields = (ko: string, tr: Record<string, string>) => langs.map(code => h('input', { value: tr[code] ?? '', lang: code, dataset: { field: `tr-${code}` }, placeholder: LANGUAGES.find(l => l.code === code)?.name ?? code,
+      onchange: e => save(st => setPhrase(st, ko, { ...translate(st, ko).tr, [code]: (e.target as HTMLInputElement).value })) }));
+    const ko = keep('phrase-ko', h('input', { placeholder: '새 문장 (한국어)', dataset: { field: 'phrase-ko' } }));
+    const trs = langs.map(code => keep(`phrase-${code}`, h('input', { lang: code, placeholder: LANGUAGES.find(l => l.code === code)?.name ?? code, dataset: { field: `phrase-${code}` } })));
+    const add = () => {
+      const text = ko.value.trim(), tr = Object.fromEntries(langs.map((l, i) => [l, trs[i].value]));
+      if (!text) return ko.focus();
+      if (!Object.values(tr).some(v => v.trim())) return trs[0]?.focus();
+      for (const k of ['phrase-ko', ...langs.map(l => `phrase-${l}`)]) draft[k] = '';
+      ko.value = ''; trs.forEach(i => { i.value = ''; });
+      save(st => setPhrase(st, text, tr));
+    };
+    if (!langs.length) return [hint("'우리 반' 탭에서 함께 보여 줄 언어를 켜면 쓸 수 있어요.")];
+    return [hint('선생님 한마디, 매주 안내, 알림장, 하루 습관, 오늘의 질문에서 같은 문장이 나오면 이 번역이 함께 보여요. 자주 쓰는 문장 여러 개는 처음부터 들어 있어요.'),
+      missing.length ? h('h3', {}, '아직 번역이 없는 문장') : '',
+      ...missing.map(m => h('div', { className: 'row item', dataset: { missing: m } }, h('span', { className: 'phrase-ko' }, m), ...fields(m, translate(s, m).tr))),
+      own.length ? h('h3', {}, '적어 둔 번역') : '',
+      ...own.map(x => h('div', { className: 'row item', dataset: { phraseOwn: x.ko } }, h('span', { className: 'phrase-ko' }, x.ko), ...fields(x.ko, x.tr),
+        h('button', { dataset: { action: 'delete-phrase' }, onclick: () => { if (confirm(`"${x.ko}" 번역을 지울까요?`)) save(st => setPhrase(st, x.ko, {})); } }, '삭제'))),
+      h('div', { className: 'row item' }, ko, ...trs, h('button', { dataset: { action: 'add-phrase-tr' }, onclick: add }, '+ 추가'))];
   };
 
   // 캐릭터: 날마다 바꾸기 또는 하나 고정
@@ -193,7 +262,34 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
         }) },
           h('option', { value: '' }, '(없음)'),
           ...s.subjects.map(sub => h('option', { value: sub.id, selected: s.timetable[d][i] === sub.id }, sub.ko))))))));
-    return [hint('쉬는 시간에 다음 과목 책이 미리 골라져요.'), table];
+    // 엑셀·한글 표를 붙여 넣으면 알아듣고, 확인한 뒤에 한꺼번에 넣는다
+    const text = keep('table', h('textarea', { rows: 4, dataset: { field: 'table-text' }, placeholder: '엑셀이나 한글 파일의 시간표에서 월~금 칸을 복사해 여기에 붙여 넣어 주세요' }));
+    const read = h('button', { className: 'btn', dataset: { action: 'parse-table' }, onclick: () => {
+      draft.table = text.value;
+      tableDraft = parseTimetable(text.value, ctx.store.get().subjects);
+      rebuild('timetable');
+    } }, '알아보기');
+    const drop = () => { tableDraft = null; draft.table = ''; };
+    const put = h('button', { className: 'btn primary', dataset: { action: 'apply-table' }, onclick: () => {
+      const got = tableDraft!;
+      drop();
+      save(st => {
+        got.fresh.forEach((ko, i) => st.subjects.push({ id: `subj-${Date.now()}-${i}`, ko, tr: {} }));
+        const n = st.bellSchedule.length;
+        for (const [d] of DAYS) st.timetable[d] = Array.from({ length: n }, (_, i) => { const name = got.rows[i]?.[d - 1]; return name ? findSubject(name, st.subjects)?.id ?? null : null; });
+      });
+      rebuild('timetable');
+    } }, iconEl('check'), '이대로 넣기');
+    const got = tableDraft;
+    const preview = !got ? [] : !got.rows.length ? [hint('시간표를 알아보지 못했어요. 월~금 칸을 표에서 그대로 복사해 주세요.')] : [
+      hint('이렇게 알아들었어요. 넣으면 지금 주간 시간표가 모두 이것으로 바뀌어요.'),
+      h('table', { className: 'timetable paste' }, h('tr', {}, h('th'), ...DAYS.map(([, name]) => h('th', {}, name))),
+        ...got.rows.map((row, i) => h('tr', {}, h('th', {}, s.bellSchedule[i]?.label ?? '넘침'), ...row.map(c => h('td', {}, c ?? '—'))))),
+      got.fresh.length ? hint(`과목 목록에 새로 넣을 이름: ${got.fresh.join(', ')} (번역은 도구 탭의 '과목·책 목록'에서 적을 수 있어요)`) : '',
+      got.rows.length > s.bellSchedule.length ? hint(`시정표가 ${s.bellSchedule.length}교시까지라 그 뒤 줄은 빠져요. 먼저 시정표에 교시를 더해 주세요.`) : '',
+      h('div', { className: 'row' }, put, h('button', { className: 'btn quiet', onclick: () => { drop(); rebuild('timetable'); } }, '그만두기'))];
+    return [hint('쉬는 시간에 다음 과목 책이 미리 골라져요. 1교시부터 채우고 뒤를 비워 두면, 그날은 거기까지만 수업하는 날로 봐요. 하루만 바꿀 때는 첫 화면 시간표의 "하루만 바꾸기"를 눌러요.'), table,
+      h('h3', {}, '표에서 붙여 넣기'), text, h('div', { className: 'row' }, read), ...preview];
   };
 
   // 과목·문구 목록 편집 (한국어 + 켜 둔 언어 번역)
@@ -398,10 +494,13 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   };
 
   const defs: SectionDef[] = [
+    { id: 'setup', tab: 'class', title: '처음 준비', words: '시작 새 컴퓨터 이사', deps: s => [s.school.code, s.timetable, s.roster.length], build: setup },
     { id: 'class', tab: 'class', title: '반과 학교', words: '우리 반 이름 학년 급식 날씨', deps: s => [s.classroom, s.school], build: classroom },
     { id: 'roster', tab: 'class', title: '우리 반 명단', words: '학생 이름 번호 결석 인원', deps: s => [s.roster, ymd(new Date())], build: roster },
     { id: 'languages', tab: 'class', title: '함께 보여 줄 언어', words: '번역 다문화', deps: s => s.languages, build: languages },
-    { id: 'timetable', tab: 'day', title: '주간 시간표', words: '과목 요일', deps: s => [s.bellSchedule.map(p => p.label), s.timetable, s.subjects.map(x => [x.id, x.ko])], build: timetable },
+    { id: 'phrasebook', tab: 'class', title: '우리 반 번역', words: '러시아어 베트남어 다문화 문장 사전', deps: s => [s.tools.phrasebook, s.languages, s.message.defaults, s.weekly, (s.tools.routine as { sets?: unknown } | undefined)?.sets, (s.tools.question as { mine?: unknown } | undefined)?.mine], build: phrasebook },
+    { id: 'allergy', tab: 'class', title: '급식 알레르기 표시', words: '급식 음식 우유 달걀 땅콩', deps: s => s.tools.allergy, build: allergy },
+    { id: 'timetable', tab: 'day', title: '주간 시간표', words: '과목 요일 붙여넣기 엑셀 표', deps: s => [s.bellSchedule.map(p => p.label), s.timetable, s.subjects.map(x => [x.id, x.ko])], build: timetable },
     { id: 'bell', tab: 'day', title: '시정표', words: '교시 시각 시간', deps: s => s.bellSchedule, build: bell },
     { id: 'days', tab: 'day', title: '다가오는 날', words: '행사 디데이 d-day 학사일정', deps: s => [s.events, s.hiddenEvents], build: days },
     { id: 'weekly', tab: 'day', title: '매주 안내', words: '요일 준비물', deps: s => s.weekly, build: weekly },
@@ -424,7 +523,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   return defs;
   });
 
-  const onBackup = () => frame.rebuild('backup');
+  const onBackup = () => { frame.rebuild('backup'); frame.rebuild('setup'); };
   window.addEventListener(BACKUP_EVENT, onBackup);
   return () => { frame.destroy(); window.removeEventListener(BACKUP_EVENT, onBackup); };
 }

@@ -1,4 +1,4 @@
-import type { Period, Settings, Weekday } from '../../core/types';
+import type { Period } from '../../core/types';
 
 export const sortedBell = (bell: Period[]): Period[] => [...bell].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -13,12 +13,6 @@ export function findNextPeriod(now: Date, bell: Period[]): { index: number; peri
   const sorted = sortedBell(bell);
   const index = sorted.findIndex(p => atTime(now, p.start) > now);
   return index < 0 ? null : { index, period: sorted[index], start: atTime(now, sorted[index].start) };
-}
-
-export function subjectIdFor(now: Date, index: number, timetable: Settings['timetable']): string | null {
-  const day = now.getDay();
-  if (day === 0 || day === 6) return null;
-  return timetable[day as Weekday]?.[index] ?? null;
 }
 
 export const manualEnd = (now: Date, minutes: number) => new Date(now.getTime() + minutes * 60e3);

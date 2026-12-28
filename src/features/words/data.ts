@@ -1,14 +1,15 @@
 // 교실 말 카드 낱말. 러시아어는 말하는 사람·듣는 사람의 성별이 드러나지 않는 표현만,
 // 베트남어는 선생님께 em … ạ, 친구에게 mình/bạn (선생님 성별이 드러나는 cô/thầy는 쓰지 않는다)
 import type { Translatable } from '../../core/types';
+import { isObj } from '../../core/tools';
 
-export type WordGroup = 'help' | 'class' | 'feel' | 'friend';
-export interface Word extends Translatable { id: string; group: WordGroup; icon: string }
-export const GROUPS: readonly (readonly [WordGroup, string])[] = [['help', '도움'], ['class', '교실 지시'], ['feel', '마음'], ['friend', '친구에게']];
+export type WordGroup = 'help' | 'class' | 'feel' | 'friend' | 'place' | 'thing';
+export interface Word extends Translatable { id: string; group: WordGroup | 'mine'; icon: string }
+export const GROUPS: readonly (readonly [WordGroup, string])[] = [['help', '도움'], ['class', '교실 지시'], ['feel', '마음'], ['friend', '친구에게'], ['place', '장소'], ['thing', '물건']];
 export const PER_SCREEN = 8;
 
 const w = (group: WordGroup) => (id: string, icon: string, ko: string, ru: string, vi: string): Word => ({ id, group, icon, ko, tr: { ru, vi: vi.replace(' ạ', '\u00a0ạ') } }); // ạ만 다음 줄로 떨어지지 않게
-const help = w('help'), cls = w('class'), feel = w('feel'), friend = w('friend');
+const help = w('help'), cls = w('class'), feel = w('feel'), friend = w('friend'), place = w('place'), thing = w('thing');
 
 export const WORDS: Word[] = [
   help('dontknow', 'question', '모르겠어요', 'Я не понимаю', 'Em không hiểu ạ'),
@@ -46,11 +47,39 @@ export const WORDS: Word[] = [
   friend('first', 'play', '먼저 해', 'Сначала ты', 'Bạn làm trước đi'),
   friend('stop', 'hand', '하지 말아 줘', 'Перестань, пожалуйста', 'Đừng làm thế nhé'),
   friend('great', 'star', '잘했어!', 'Молодец!', 'Giỏi lắm!'),
+
+  place('classroom', 'board', '교실', 'Класс', 'Lớp học'),
+  place('nurse', 'nurse', '보건실', 'Медпункт', 'Phòng y tế'),
+  place('cafeteria', 'bowl', '급식실', 'Столовая', 'Nhà ăn'),
+  place('library', 'book', '도서관', 'Библиотека', 'Thư viện'),
+  place('playground', 'ball', '운동장', 'Школьная площадка', 'Sân trường'),
+  place('gym', 'gym', '강당', 'Спортзал', 'Nhà thể chất'),
+  place('office', 'school', '교무실', 'Учительская', 'Phòng giáo viên'),
+  place('hallway', 'door', '복도', 'Коридор', 'Hành lang'),
+
+  thing('pencil', 'pencil', '연필', 'Карандаш', 'Bút chì'),
+  thing('eraser', 'eraser', '지우개', 'Ластик', 'Cục tẩy'),
+  thing('notebook', 'notebook', '공책', 'Тетрадь', 'Quyển vở'),
+  thing('scissors', 'scissors', '가위', 'Ножницы', 'Cái kéo'),
+  thing('glue', 'glue', '풀', 'Клей', 'Hồ dán'),
+  thing('bag', 'bag', '가방', 'Рюкзак', 'Cặp sách'),
+  thing('shoes', 'shoes', '실내화', 'Сменная обувь', 'Giày đi trong lớp'),
+  thing('umbrella', 'umbrella', '우산', 'Зонт', 'Cái ô'),
 ];
 
 // 띄어쓰기·대소문자·베트남어 성조·ё를 몰라도 찾게 한다
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/đ/g, 'd').replace(/[\s!?.,]/g, '');
-export function searchWords(q: string): Word[] {
+export function searchWords(q: string, more: readonly Word[] = []): Word[] {
   const key = plain(q);
-  return key ? WORDS.filter(x => [x.ko, ...Object.values(x.tr)].some(t => plain(t).includes(key))) : [];
+  return key ? [...WORDS, ...more].filter(x => [x.ko, ...Object.values(x.tr)].some(t => plain(t).includes(key))) : [];
+}
+
+// 선생님이 만든 카드. 저장값은 믿을 수 없으니 모양을 검사한다
+export interface MyWord { id: string; icon: string; ko: string; tr: Record<string, string> }
+export const MAX_MINE = 40;
+export function parseMine(raw: unknown): MyWord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isObj).filter(x => typeof x.id === 'string' && typeof x.ko === 'string' && x.ko.trim())
+    .map(x => ({ id: x.id as string, icon: typeof x.icon === 'string' ? x.icon : 'star', ko: (x.ko as string).trim(),
+      tr: Object.fromEntries(Object.entries(isObj(x.tr) ? x.tr : {}).filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1].trim())) })).slice(0, MAX_MINE);
 }

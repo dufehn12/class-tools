@@ -79,6 +79,12 @@ export function noticeText(day: string, lines: string[]): string {
   return [`${d.getMonth() + 1}월 ${d.getDate()}일(${DAYS[d.getDay()]}) 알림장`, ...items].join('\n');
 }
 
+// 한국어 아래에 언어마다 한 벌씩. lines는 번역(없는 줄은 한국어 그대로)
+export function noticeTextMulti(day: string, lines: string[], others: { name: string; lines: string[] }[]): string {
+  const [head] = noticeText(day, []).split('\n');
+  return [noticeText(day, lines), ...others.map(o => [`[${o.name}] ${head}`, ...o.lines.map((l, i) => `${i + 1}. ${l}`)].join('\n'))].join('\n\n');
+}
+
 export const schoolYear = (day: string) => Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) < 3 ? 1 : 0);
 
 const hm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };

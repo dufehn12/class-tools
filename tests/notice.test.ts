@@ -132,7 +132,7 @@ test('searchNotices: 본문·보낸 글·밀린 글까지, 새 날짜부터', ()
 });
 
 test('parseNoticeTool은 이상한 값에도 던지지 않는다', () => {
-  for (const raw of [undefined, null, 3, 'x', [], { phrases: 'no' }]) expect(parseNoticeTool(raw)).toEqual({ phrases: PHRASES, fit: true });
-  expect(parseNoticeTool({ phrases: [' 가 ', '', 1, '가'], fit: false })).toEqual({ phrases: ['가'], fit: false });
+  for (const raw of [undefined, null, 3, 'x', [], { phrases: 'no' }]) expect(parseNoticeTool(raw)).toEqual({ phrases: PHRASES, fit: true, tr: true, done: { day: '', ids: [] } });
+  expect(parseNoticeTool({ phrases: [' 가 ', '', 1, '가'], fit: false })).toEqual({ phrases: ['가'], fit: false, tr: true, done: { day: '', ids: [] } });
   expect(parseNoticeTool({ phrases: [] }).phrases).toEqual([]); // 다 지운 것은 그대로
 });
