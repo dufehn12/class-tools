@@ -280,14 +280,14 @@ test('roster shows count and toggles today absence', () => {
 
 test('favorites: add up to 5, reorder, remove, ignore unknown ids', () => {
   ctx.store.update(s => { s.favorites = ['gone', 'noise', 'timer', 'pick', 'notice']; });
-  $('[data-fav-add="board"]').click();
-  expect(ctx.store.get().favorites).toEqual(['noise', 'timer', 'pick', 'notice', 'board']);
-  expect($('[data-fav-add="vote"]').disabled).toBe(true);
+  $('[data-fav-add="signal"]').click();
+  expect(ctx.store.get().favorites).toEqual(['noise', 'timer', 'pick', 'notice', 'signal']);
+  expect($('[data-fav-add="seats"]').disabled).toBe(true);
   $('[data-action="fav-up"][data-fav="timer"]').click();
   expect(ctx.store.get().favorites.slice(0, 2)).toEqual(['timer', 'noise']);
   expect($('[data-action="fav-up"][data-fav="timer"]').disabled).toBe(true);
   $('[data-fav-row="pick"] [data-action="fav-remove"]').click();
-  expect(ctx.store.get().favorites).toEqual(['timer', 'noise', 'notice', 'board']);
+  expect(ctx.store.get().favorites).toEqual(['timer', 'noise', 'notice', 'signal']);
 });
 
 test('sound switch saves', () => {

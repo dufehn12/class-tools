@@ -15,7 +15,6 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .view-nav { --u: min(1vw, 1.7778vh); position: absolute; top: calc(var(--u) * 1.6 + 5px); left: calc(var(--u) * 2.4); z-index: 10; display: flex; gap: 4px; }
 .view-nav .btn { width: 40px; height: 40px; padding: 0; font-size: 16px; color: var(--ink-soft); }
 .view-nav .btn:hover, .view-nav .btn:focus-visible { color: var(--ink); }
-.feature-view:has(.tool-board) .view-nav { top: 17px; }
 
 .break-btn { position: fixed; right: calc(min(1vw, 1.7778vh) * 2.4); bottom: 20px; z-index: 50; height: 50px; font-size: 18px; background: var(--butter-deep); }
 body:has(.dash) .break-btn, body:has(.tools-page) .break-btn { display: none; }
