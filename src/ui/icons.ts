@@ -19,6 +19,7 @@ const LINE: Record<string, string> = {
   dice: '<rect x="5" y="5" width="22" height="22" rx="5"/><path d="M11 11h.01M21 11h.01M16 16h.01M11 21h.01M21 21h.01"/>',
   group: '<circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3"/><path d="M3 26c0-5 3-8 8-8s8 3 8 8M21 18c5 0 8 3 8 7"/>',
   seat: '<rect x="4" y="5" width="24" height="4" rx="1.5"/><rect x="5" y="14" width="9" height="5" rx="1.5"/><rect x="18" y="14" width="9" height="5" rx="1.5"/><rect x="5" y="23" width="9" height="5" rx="1.5"/><rect x="18" y="23" width="9" height="5" rx="1.5"/>',
+  ladder: '<path d="M8 4v24M16 4v24M24 4v24M8 10h8M16 15h8M8 20h8M16 25h8"/>',
   star: '<path d="M16 4l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3-7.4-3.9L8.6 27l1.4-8.3-6-5.9 8.3-1.2z"/>',
   hand: '<path d="M10 17V8a2 2 0 0 1 4 0v7M14 14V6a2 2 0 0 1 4 0v8M18 14V8a2 2 0 0 1 4 0v11c0 5-3 9-8 9-4 0-6-2-8-6l-2-4c-1-2 2-4 4-2l2 3"/>',
   light: '<rect x="10" y="3" width="12" height="26" rx="6"/><circle cx="16" cy="9" r="2.4"/><circle cx="16" cy="16" r="2.4"/><circle cx="16" cy="23" r="2.4"/>',

@@ -1,5 +1,6 @@
 /* 1인 1역: 역할 칸(파스텔) + 아래 쉬는 사람 줄 */
 .jb-since { color: var(--ink-soft); font-weight: 800; }
+.tool-jobs .tool-actions .btn { padding: 0.5em 0.75em; }
 .tool-jobs .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
 /* 크게 보기: 위 줄을 없애고 '처음 화면' 버튼 아래부터 역할로 채운다 */
 .tool-jobs.big { padding-top: calc(var(--u) * 1.6 + 54px); }
@@ -20,6 +21,12 @@
 .jb-who.away { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); text-decoration: line-through; }
 .jb-who .icon { width: 0.8em; height: 0.8em; }
 .jb-away { display: inline-block; font-size: 0.7em; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 0 0.5em; }
+.jb-sub { font-size: 0.8em; text-decoration: none; }
+.jb-who.covered { text-decoration: none; background: var(--peach); flex-wrap: wrap; }
+.jb-who.done { background: var(--mint-deep); box-shadow: none; }
+.jb-since.due { padding: 0.35em 0.9em; border-radius: var(--r-in); background: var(--butter-deep); color: var(--ink); }
+.jb-foot.all { background: var(--mint); border-radius: var(--r-in); padding: 0 calc(var(--u) * 1.6); }
+.jb-foot.all .icon { fill: var(--butter-deep); }
 .jb-none { grid-column: 1 / -1; place-self: center; font-weight: 800; }
 /* 오른쪽 아래 '쉬는 시간' 버튼 자리는 비운다 */
 .jb-foot { min-height: max(calc(var(--u) * 3.4), calc(76px - var(--u) * 2)); margin-right: 180px; display: flex; align-items: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 2.4); }
@@ -27,7 +34,7 @@
 .jb-foot > .multi { flex: none; line-height: 1.2; }
 .jb-foot.on { background: var(--butter); border-radius: var(--r-in); padding: 0 calc(var(--u) * 1.6); font-size: max(16px, calc(var(--u) * 1.6)); }
 
-.jb-edit { display: grid; gap: 6px; max-height: 38vh; overflow: auto; padding: 4px; }
+.jb-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: 38vh; overflow: auto; padding: 4px; }
 .jb-row { display: flex; align-items: center; gap: 4px; }
 .jb-row input[type="text"] { flex: 1; min-width: 0; }
 .jb-row output { width: 2.6em; text-align: center; font-weight: 800; }
@@ -36,6 +43,21 @@
 .jb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .jb-chips .btn { font-weight: 400; background: var(--butter); padding: 0.3em 0.8em; }
 .jb-sum { margin-right: auto; }
+/* 인쇄: 역할표만 A4 가로 한 장 */
+.jobs-print { display: none; }
+@page jobs { size: A4 landscape; margin: 10mm; }
+@media print {
+  html:has(.jobs-print), body:has(> .jobs-print) { height: auto; overflow: visible; background: #fff; }
+  body:has(> .jobs-print) > :not(.jobs-print) { display: none !important; }
+  .jobs-print { page: jobs; display: block; color: #000; word-break: keep-all; }
+  .jobs-print h1 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 5mm; font-size: 8mm; }
+  .jobs-print small { font-size: 5mm; font-weight: 400; }
+  .jobs-print-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+  .jobs-print section { border: 0.4mm solid #000; border-radius: 3mm; padding: 3mm; break-inside: avoid; }
+  .jobs-print .ko { font-size: 5.5mm; font-weight: 800; }
+  .jobs-print .tr { font-size: 3.4mm; justify-content: flex-start; }
+  .jobs-print p { margin: 2mm 0 0; font-size: 5.5mm; }
+}
 @media (max-aspect-ratio: 1/1) {
   .jb-grid { grid-template-columns: repeat(min(3, var(--cols, 3)), minmax(0, 1fr)); }
   .jb-foot { margin-right: 0; flex-wrap: wrap; }

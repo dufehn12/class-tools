@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCtx } from './helpers';
 import { mountScore } from '../src/features/score';
-import { addPraise, groupNames, parseScore, resize, ticks, undoPraise } from '../src/features/score/model';
+import { addPraise, groupNames, keepWon, parseScore, pourTeams, praiseStudent, undoStudent, resize, ticks, undoPraise } from '../src/features/score/model';
 
 const click = (sel: string) => document.querySelector<HTMLElement>(sel)!.click();
 const key = (code: string, o: KeyboardEventInit = {}) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.slice(-1), bubbles: true, ...o }));
@@ -89,5 +89,48 @@ describe('화면', () => {
     expect(document.querySelector('.dialog-backdrop')).toBeNull();
     key('Digit1');
     expect(ctx.store.get().tools.score).toBeUndefined();
+  });
+});
+
+describe('친구 칭찬과 결과', () => {
+  it('칭찬하면 온도계도 오르고, 되돌리면 함께 내려간다', () => {
+    const s = parseScore({ thermo: { goal: 2 } });
+    expect(praiseStudent(s, 'a', '2026-12-22')).toBe('added');
+    expect(praiseStudent(s, 'b', '2026-12-22')).toBe('goal');
+    expect(praiseStudent(s, 'c', '2026-12-22')).toBe('added'); // 이미 다 찼으면 온도계는 그대로
+    undoStudent(s);
+    expect(s.thermo.count).toBe(2);
+    undoStudent(s);
+    expect(s.thermo.count).toBe(1);
+    s.praise.warm = false;
+    praiseStudent(s, 'a', '2026-12-22');
+    expect(s.thermo.count).toBe(1);
+    expect(parseScore(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+  it('모둠 점수를 온도계에 모으면 점수는 0, 이룬 목표는 새로 시작할 때 적힌다', () => {
+    const s = parseScore({ teams: [{ name: '해', score: 3 }, { name: '달', score: 4 }], thermo: { goal: 5, reward: '영화' }, past: [[]] });
+    expect(pourTeams(s)).toBe('goal');
+    expect(s.teams.map(t => t.score)).toEqual([0, 0]);
+    expect(s.past).toEqual([]);
+    expect(pourTeams(s)).toBeNull();
+    keepWon(s, '2026-12-22');
+    expect(s.won).toEqual([{ day: '2026-12-22', reward: '영화', goal: 5 }]);
+    expect(s.thermo.count).toBe(0);
+  });
+  it('화면: 결과를 보는 동안 숫자 키가 점수를 바꾸지 않고, 이름을 누르면 크게 나온다', () => {
+    const ctx = makeCtx();
+    ctx.store.update(s => { s.roster = [{ id: 'a', no: 1, name: '가람', away: '' }]; });
+    document.body.innerHTML = '<div id="a"></div>';
+    const off = mountScore(document.getElementById('a')!, ctx);
+    key('Digit1');
+    click('[data-action=result]');
+    key('Digit1');
+    expect(nums()[0]).toBe('1');
+    click('[data-action=result-close]');
+    click('[data-value=praise]');
+    click('[data-praise=a]');
+    expect(document.querySelector('.praise-now')!.textContent).toContain('가람');
+    expect(document.querySelector('.praise-now')!.textContent).toContain('친구를 도와줬어요');
+    off();
   });
 });

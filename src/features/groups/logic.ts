@@ -1,6 +1,8 @@
-// 모둠 짜기 셈: 고르게 나누기, 짝 규칙, 맞바꾸기, 화면 글자 크기 (화면 없음)
+// 모둠 짜기 셈: 고르게 나누기, 짝 규칙, 지난번 친구 피하기, 모둠 안 역할, 자리표로 만들기, 맞바꾸기, 화면 글자 크기 (화면 없음)
+import type { Translatable } from '../../core/types';
 import { isObj } from '../../core/tools';
 import { shuffle, type Rnd } from '../../core/roster';
+import { openSeats, parseSeats } from '../seats/rules';
 
 export interface Group { name: string; ids: string[] }
 export type Pair = [string, string];
@@ -12,7 +14,20 @@ export interface GroupsState extends Rules {
   count: number;
   size: number;
   saved: Saved[];
+  day: string; // 마지막으로 섞은 날
+  before: Group[]; // 그 전날까지 쓰던 모둠: 새로 섞을 때 같은 친구를 되도록 피한다
+  fresh: boolean; // 지난번 모둠 친구 피하기
+  roles: { on: boolean; names: string[]; turn: number }; // 모둠 안 역할. turn = 몇 번 돌렸나
 }
+export const MAX_ROLES = 6;
+const t = (ko: string, ru: string, vi: string): Translatable => ({ ko, tr: { ru, vi } });
+export const ROLES: Translatable[] = [
+  t('이끔이', 'Ведущий', 'Dẫn dắt'),
+  t('기록이', 'Записывает', 'Ghi chép'),
+  t('나눔이', 'Раздаёт', 'Phát đồ'),
+  t('지킴이', 'Следит за временем', 'Giữ giờ'),
+];
+export const cleanRole = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 6);
 export const LIMIT = { count: [2, 10], size: [2, 10] } as const;
 export const MAX_SAVED = 20;
 
@@ -32,6 +47,8 @@ const parsePairs = (raw: unknown): Pair[] => (Array.isArray(raw) ? raw : [])
 
 export function parseGroupsState(raw: unknown): GroupsState {
   const r = isObj(raw) ? raw : {};
+  const roles = isObj(r.roles) ? r.roles : {};
+  const names = (Array.isArray(roles.names) ? roles.names : []).filter((x): x is string => typeof x === 'string').map(cleanRole).filter(Boolean).slice(0, MAX_ROLES);
   return {
     groups: parseGroups(r.groups),
     by: r.by === 'size' ? 'size' : 'count',
@@ -41,6 +58,10 @@ export function parseGroupsState(raw: unknown): GroupsState {
     together: parsePairs(r.together),
     saved: (Array.isArray(r.saved) ? r.saved : []).filter(isObj)
       .map(s => ({ name: typeof s.name === 'string' && s.name ? s.name : '모둠', groups: parseGroups(s.groups) })).filter(s => s.groups.length),
+    day: typeof r.day === 'string' ? r.day : '',
+    before: parseGroups(r.before),
+    fresh: r.fresh !== false,
+    roles: { on: roles.on === true, names: names.length ? names : ROLES.map(x => x.ko), turn: int(roles.turn, [0, 9999], 0) },
   };
 }
 
@@ -51,6 +72,36 @@ export function groupCount(total: number, s: Pick<GroupsState, 'by' | 'count' | 
   const g = Math.ceil(total / s.size);
   return g > 1 && Math.floor(total / g) < 2 ? g - 1 : g;
 }
+
+// 모둠 안 k번째 친구의 역할. 친구가 모자라면 한 친구가 둘을 맡고, 남으면 역할이 없다
+export function rolesOf(k: number, size: number, r: GroupsState['roles']): string[] {
+  const at = (k + r.turn) % Math.max(size, 1);
+  return r.names.filter((_, i) => i % size === at);
+}
+
+// 자리표로 모둠 만들기: 분단대로(col) 또는 앞뒤 두 줄씩 네 명(four). 혼자 남으면 앞 모둠에 붙인다
+export function groupsFromSeats(raw: unknown, ids: string[], kind: 'col' | 'four'): Group[] {
+  const { shape, seats } = parseSeats(raw, ids.length);
+  const has = new Set(ids);
+  const out: Group[] = [];
+  for (let col = 0; col < shape.cols; col++) {
+    const mine: string[][] = [];
+    for (const key of openSeats(shape)) {
+      const [r, c] = key.split('-').map(Number);
+      const id = seats[key];
+      if (Math.floor(c / shape.pair) !== col || !has.has(id)) continue;
+      const at = kind === 'col' ? 0 : Math.floor(r / (shape.pair === 2 ? 2 : 4));
+      (mine[at] ??= []).push(id);
+    }
+    const list = mine.filter(Boolean);
+    if (list.length > 1 && list.at(-1)!.length < 2) list.at(-2)!.push(...list.pop()!);
+    for (const g of list) out.push({ name: kind === 'col' ? `${col + 1}분단` : `${out.length + 1}모둠`, ids: g });
+  }
+  return out;
+}
+
+// 같은 모둠이었던 짝들
+export const matesOf = (groups: Group[]): Pair[] => groups.flatMap(g => g.ids.flatMap((a, i) => g.ids.slice(i + 1).map((b): Pair => [a, b])));
 
 export const samePair = (p: Pair, a: string, b: string) => (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a);
 
@@ -83,15 +134,17 @@ export function brokenRules(groups: Group[], rules: Rules): Broken[] {
   ];
 }
 
-// 고르게 섞고 규칙을 가장 많이 지킨 결과를 준다. 인원 차이는 늘 1명까지
-export function makeGroups(ids: string[], g: number, rules: Rules, rnd: Rnd = Math.random): string[][] {
+// 고르게 섞고 규칙을 가장 많이 지킨 결과를 준다. 인원 차이는 늘 1명까지. avoid = 되도록 피할 지난번 짝 (규칙이 늘 먼저)
+export function makeGroups(ids: string[], g: number, rules: Rules, rnd: Rnd = Math.random, avoid: Pair[] = []): string[][] {
   if (!ids.length || g < 1) return [];
   const has = new Set(ids);
   const live = (l: Pair[]) => l.filter(([a, b]) => has.has(a) && has.has(b));
   const apart = live(rules.apart), together = live(rules.together);
+  const old = live(avoid).filter(p => !together.some(q => samePair(q, p[0], p[1])));
   const room = Array.from({ length: g }, (_, i) => Math.floor(ids.length / g) + (i < ids.length % g ? 1 : 0));
   let best: string[][] = [], bestCost = Infinity;
-  for (let round = 0; round < 80 && bestCost > 0; round++) {
+  // 규칙을 다 지켰고 지난번 짝만 남았으면 몇 번만 더 해 본다
+  for (let round = 0; round < 80 && bestCost > 0 && !(round >= 12 && bestCost < RULE); round++) {
     const left = shuffle(room, rnd);
     const at = new Map<string, number>();
     const put = (id: string, i: number) => { at.set(id, i); left[i]--; };
@@ -102,7 +155,8 @@ export function makeGroups(ids: string[], g: number, rules: Rules, rnd: Rnd = Ma
       if (fit.length) b.forEach(id => put(id, fit[0]));
       else b.forEach(id => put(id, left.indexOf(Math.max(...left))));
     }
-    const cost = () => apart.filter(([a, b]) => at.get(a) === at.get(b)).length + together.filter(([a, b]) => at.get(a) !== at.get(b)).length;
+    const met = (l: Pair[]) => { let n = 0; for (const [a, b] of l) if (at.get(a) === at.get(b)) n++; return n; };
+    const cost = () => RULE * (met(apart) + together.length - met(together)) + met(old);
     const swap = (a: string, b: string) => { const t = at.get(a)!; at.set(a, at.get(b)!); at.set(b, t); };
     let now = cost();
     for (let moved = true; moved && now > 0;) {
@@ -122,6 +176,8 @@ export function makeGroups(ids: string[], g: number, rules: Rules, rnd: Rnd = Ma
   return best;
 }
 
+const RULE = 1000; // 선생님 규칙 하나는 지난번 짝 몇을 피하는 것보다 늘 중요하다
+
 export function swapIds(groups: Group[], a: string, b: string): Group[] {
   return groups.map(g => ({ ...g, ids: g.ids.map(id => (id === a ? b : id === b ? a : id)) }));
 }
@@ -130,14 +186,14 @@ export function moveId(groups: Group[], id: string, to: number): Group[] {
 }
 
 // 이름이 가장 크게 보이는 배치를 고른다. 길이는 모두 u(화면 폭의 1%)
-const W = 95, H = 40.5, GAP = 1.2, HEAD = 4.4, PAD = 1.4;
-export function bestLayout(g: number, members: number, chars: number): { cols: number; nameCols: number; fs: number; cell: number } {
+const W = 95, H = 40.5, GAP = 1.2, HEAD = 4.4, PAD = 1.4, ROLE = 2.3;
+export function bestLayout(g: number, members: number, chars: number, roles = false): { cols: number; nameCols: number; fs: number; cell: number } {
   let best = { cols: 1, nameCols: 1, fs: 0, cell: 1 };
   for (let cols = 1; cols <= Math.min(8, g); cols++) for (const nameCols of [1, 2, 3]) {
     const rows = Math.ceil(g / cols), lines = Math.max(1, Math.ceil(members / nameCols));
-    const w = (W - GAP * (cols - 1)) / cols - PAD * 2, tall = (H - GAP * (rows - 1)) / rows - HEAD - PAD;
+    const w = (W - GAP * (cols - 1)) / cols - PAD * 2, tall = (H - (roles ? 5 : 0) - GAP * (rows - 1)) / rows - HEAD - PAD;
     const cell = w / nameCols - 0.7;
-    const fs = Math.min(6, cell / chars, tall / lines / 1.3);
+    const fs = Math.min(6, cell / chars, tall / lines / 1.3, roles ? (tall / lines - ROLE) / 1.24 : 6);
     if (fs > best.fs + 0.05) best = { cols, nameCols, fs, cell };
   }
   return best;

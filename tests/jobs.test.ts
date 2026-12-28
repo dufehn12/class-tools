@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { mountJobs } from '../src/features/jobs';
-import { assignAll, evenNeeds, isAssigned, newJob, parseJobs, rotate, tidy, type JobsData } from '../src/features/jobs/model';
+import { coverAway, duties, isDue, assignAll, evenNeeds, isAssigned, newJob, parseJobs, rotate, tidy, type JobsData } from '../src/features/jobs/model';
 import type { Student } from '../src/core/types';
 import { makeCtx } from './helpers';
 
 const kids = (n: number): Student[] => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, no: i + 1, name: i ? `아이${i}` : '', away: '' }));
 const build = (needs: number[], n: number): JobsData => {
-  const d: JobsData = { jobs: needs.map((x, i) => ({ ...newJob(`일${i}`, x), id: `j${i}` })), rest: [], pinned: [], since: '' };
+  const d: JobsData = { jobs: needs.map((x, i) => ({ ...newJob(`일${i}`, x), id: `j${i}` })), rest: [], pinned: [], since: '', every: 0, today: { day: '', done: [], cover: {} } };
   tidy(d, kids(n));
   assignAll(d, () => 0.3);
   return d;
@@ -17,7 +17,7 @@ const everyone = (d: JobsData) => [...d.jobs.flatMap(j => j.who), ...d.rest].fil
 test('이상한 저장값에도 던지지 않고, 처음에는 인원에 맞춘 기본 역할', () => {
   for (const bad of [undefined, null, 1, [], 'x']) expect(parseJobs(bad).jobs.length).toBeGreaterThan(0);
   expect(parseJobs({ jobs: [null, { id: 'a' }, { id: 'a', name: '칠판', need: 'x', who: [1, 's0'] }, { id: 'a', name: '또' }], rest: 3, since: 5 }))
-    .toEqual({ jobs: [{ id: 'a', name: '칠판', need: 1, locked: false, who: ['s0'] }], rest: [], pinned: [], since: '' });
+    .toEqual({ jobs: [{ id: 'a', name: '칠판', need: 1, locked: false, who: ['s0'] }], rest: [], pinned: [], since: '', every: 0, today: { day: '', done: [], cover: {} } });
   expect(parseJobs(undefined, 30).jobs.reduce((a, j) => a + j.need, 0)).toBe(30);
 });
 
@@ -142,4 +142,36 @@ test('크게 보기와 Esc', () => {
   expect($('[data-action="edit"]')).toBeNull();
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   expect($('[data-action="edit"]')).not.toBeNull();
+});
+
+test('결석한 자리는 쉬는 친구가 먼저 대신하고, 대신할 친구도 결석이면 다시 정한다', () => {
+  const d = build([1, 1], 4);
+  const [x, y] = d.jobs.map(j => j.who[0]);
+  coverAway(d, [x], () => 0.4);
+  const sub = d.today.cover[x];
+  expect(d.rest).toContain(sub);
+  expect(duties(d, [x])).toEqual([x, y]);
+  coverAway(d, [x, sub], () => 0.4);
+  expect(d.today.cover[x]).toBe(d.rest.find(id => id !== sub));
+});
+
+test('바꿀 때는 정한 날이 지나면 알린다', () => {
+  const d = { ...build([1], 2), since: '2026-12-15' };
+  expect(isDue(d, '2026-12-22')).toBe(false); // 알리지 않기
+  d.every = 7;
+  expect([isDue(d, '2026-12-21'), isDue(d, '2026-12-22')]).toEqual([false, true]);
+});
+
+test('오늘 확인: 이름을 눌러 표시하고, 모두 하면 알리고, 다음 날에는 비운다', () => {
+  start(2);
+  ctx.store.update(s => { s.tools.jobs = { jobs: [{ id: 'a', name: '가', need: 1, who: ['s0'] }, { id: 'b', name: '나', need: 1, who: ['s1'] }] }; });
+  off(); start(2);
+  $('[data-action="check"]').click();
+  $('[data-spot="a:0"]').click();
+  expect($('.jb-foot').textContent).toContain('1 / 2');
+  expect(saved().jobs[0].who).toEqual(['s0']);
+  $('[data-spot="b:0"]').click();
+  expect($('.jb-foot').textContent).toContain('맡은 일을 모두 했어요');
+  off(); off = mountJobs(box, ctx, { now: () => new Date('2026-12-23T09:00:00') });
+  expect(document.querySelector('.jb-who.done')).toBeNull();
 });

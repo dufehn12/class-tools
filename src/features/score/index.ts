@@ -1,19 +1,22 @@
-// 점수·칭찬 온도계: 모둠 점수판과 우리 반 목표 온도계
+// 점수·칭찬 온도계: 모둠 점수판, 우리 반 목표 온도계, 친구 칭찬(praise.ts)
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
 import { h } from '../../core/dom';
 import { readTool, writeTool } from '../../core/tools';
+import { ymd } from '../../dashboard/day';
 import { renderMulti } from '../../i18n/multi';
 import { button, openDialog, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { iconEl } from '../../ui/icons';
 import { mascotFor, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { bindKeys } from './keys';
-import { addPraise, addScore, clampInt, defaultName, GOAL_MAX, groupNames, MAX_TEAMS, MIN_TEAMS, NAME_MAX, parseScore, resize, restartThermo, REWARD_MAX, setTeams, ticks, undoPraise, undoTeams } from './model';
+import { buildPraise } from './praise';
+import { addAll, addPraise, addScore, clampInt, defaultName, GOAL_MAX, groupNames, keepWon, MAX_TEAMS, MIN_TEAMS, NAME_MAX, parseScore, pourTeams, praiseStudent, resize, REWARD_MAX, setTeams, ticks, undoPraise, undoStudent, undoTeams, type Tab } from './model';
 import './score.css';
 
 const DONE: Translatable = { ko: '목표를 이뤘어요!', tr: { ru: 'Мы достигли цели!', vi: 'Chúng ta đã đạt mục tiêu!' } };
 const left = (n: number): Translatable => ({ ko: `${n}개 남았어요`, tr: { ru: `Осталось: ${n}`, vi: `Còn ${n}` } });
+const TOTAL = (n: number): Translatable => ({ ko: `모두 합쳐 ${n}점!`, tr: { ru: `Всего очков: ${n}`, vi: `Tổng cộng ${n} điểm` } });
 const PARTY_MS = 6000;
 
 export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => Date } = { now: () => new Date() }): () => void {
@@ -22,10 +25,12 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
   const { root, bar, stage } = toolFrame('score', 'plus', '점수·칭찬 온도계');
   let paint = () => {};
   let closeDialog = () => {};
+  let closeResult = () => {};
   let partyTimer = 0;
   const endParty = () => { clearTimeout(partyTimer); stage.querySelector('.score-party')?.remove(); };
+  const today = () => ymd(deps.now());
 
-  const score = (i: number, d: number) => { if (addScore(s, i, d)) { save(); paint(); if (d > 0) playSound(ctx, 'pop'); } };
+  const score = (i: number, d: number) => { if (!stage.querySelector('.score-result') && addScore(s, i, d)) { save(); paint(); if (d > 0) playSound(ctx, 'pop'); } };
   const praise = (d: number) => {
     const r = addPraise(s.thermo, d);
     if (!r) return;
@@ -35,7 +40,8 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
   };
   const undo = () => {
     endParty();
-    if (s.tab === 'teams' ? undoTeams(s) : undoPraise(s.thermo)) { save(); build(); }
+    closeResult();
+    if (s.tab === 'teams' ? undoTeams(s) : s.tab === 'praise' ? undoStudent(s) : undoPraise(s.thermo)) { save(); build(); }
   };
 
   function party() {
@@ -47,6 +53,43 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
     box.setAttribute('role', 'status');
     stage.append(box);
     partyTimer = window.setTimeout(endParty, PARTY_MS);
+  }
+
+  // 마무리: 점수가 많은 모둠부터. 순위 대신 가장 많이 모은 모둠에 별을, 모두의 합을 크게 보여 준다
+  function results() {
+    const sum = s.teams.reduce((a, t) => a + t.score, 0), top = Math.max(...s.teams.map(t => t.score));
+    const rows = s.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score || a.i - b.i);
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.dialog-backdrop')) { e.stopPropagation(); close(); } };
+    const pour = button('온도계에 모으기', () => {
+      if (!confirm(`모둠 점수 ${sum}점을 우리 반 온도계에 넣고, 모둠 점수는 0부터 다시 시작할까요?`)) return;
+      const r = pourTeams(s);
+      if (!r) return;
+      close();
+      s.tab = 'thermo';
+      save(); build();
+      playSound(ctx, r === 'goal' ? 'done' : 'pop');
+      if (r === 'goal') party();
+    }, { icon: 'star', action: 'pour', title: '모둠 점수를 모두 더해 칭찬 온도계에 넣어요' });
+    pour.disabled = !sum || s.thermo.count >= s.thermo.goal;
+    const box = h('div', { className: 'score-result hand' }, renderMulti(TOTAL(sum), ctx.langs()),
+      h('div', { className: 'score-rows' }, ...rows.map(t => {
+        const bar = h('div', { className: `score-bar c${t.i % 5}` });
+        bar.style.width = `${top ? Math.max(2, t.score / top * 100) : 2}%`;
+        return h('div', { className: 'score-row' }, h('b', {}, t.name), h('div', { className: 'score-track' }, bar),
+          h('span', {}, String(t.score), ...(t.score && t.score === top ? [iconEl('star')] : [])));
+      })),
+      h('div', { className: 'score-result-btns' }, button('점수판으로', () => close(), { kind: 'primary', action: 'result-close' }), pour));
+    closeResult(); closeResult = close;
+    document.addEventListener('keydown', onKey, true);
+    stage.append(box);
+    playSound(ctx, 'done');
+  }
+
+  function wonDialog() {
+    closeDialog = openDialog('우리 반이 이룬 목표', h('ol', { className: 'score-won' }, ...[...s.won].reverse().map(w =>
+      h('li', {}, iconEl('star'), h('b', {}, w.reward), h('span', {}, `칭찬 ${w.goal}개 · ${Number(w.day.slice(5, 7))}월 ${Number(w.day.slice(8))}일`)))),
+      h('div', { className: 'actions' }, button('닫기', () => closeDialog(), { kind: 'primary' })));
   }
 
   function teamDialog(focus = 0) {
@@ -92,6 +135,8 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
   function buildTeams() {
     const undoBtn = button('되돌리기', undo, { icon: 'undo', action: 'undo' });
     const zero = button('0으로', () => { setTeams(s, s.teams.map(t => ({ ...t, score: 0 }))); save(); paint(); }, { action: 'zero', title: '모든 모둠 점수를 0으로 (되돌리기로 살릴 수 있어요)' });
+    const all = button('모두 +1', () => { addAll(s, 1); save(); paint(); playSound(ctx, 'pop'); }, { icon: 'plus', action: 'all' });
+    const result = button('결과 보기', results, { icon: 'star', action: 'result' });
     const tiles = s.teams.map((t, i) => {
       const num = h('output', { className: 'score-num' });
       const minus = button('', () => score(i, -1), { icon: 'minus', action: `minus-${i}`, title: `${t.name} 1점 빼기` });
@@ -101,11 +146,11 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
       return { tile, num, minus };
     });
     const grid = h('div', { className: `score-grid n${s.teams.length}` }, ...tiles.map(t => t.tile));
-    stage.replaceChildren(grid, h('div', { className: 'score-foot' }, undoBtn, zero, h('span', {}, `숫자 키 1~${s.teams.length}: +1, Shift와 함께: −1`)));
+    stage.replaceChildren(grid, h('div', { className: 'score-foot' }, undoBtn, zero, all, result, h('span', {}, `숫자 키 1~${s.teams.length}: +1, Shift: −1`)));
     paint = () => {
       tiles.forEach(({ num, minus }, i) => { num.textContent = String(s.teams[i].score); minus.disabled = !s.teams[i].score; });
       undoBtn.disabled = !s.past.length;
-      zero.disabled = s.teams.every(t => !t.score);
+      zero.disabled = result.disabled = s.teams.every(t => !t.score);
     };
   }
 
@@ -127,7 +172,7 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
       h('div', { className: 'thermo-info hand' },
         h('p', { className: 'thermo-reward' }, iconEl('star'), h('span', {}, t.reward)),
         h('p', { className: 'thermo-count' }, now, h('span', { className: 'thermo-goal' }, ` / ${t.goal}`)), rest, btns)),
-      h('div', { className: 'score-foot' }, undoBtn, h('span', {}, 'Space 키: 칭찬 +1')));
+      h('div', { className: 'score-foot' }, undoBtn, ...(s.won.length ? [button(`이룬 목표 ${s.won.length}번`, wonDialog, { icon: 'star', action: 'won' })] : []), h('span', {}, 'Space 키: 칭찬 +1')));
     let wasDone: boolean | null = null;
     paint = () => {
       const done = t.count >= t.goal;
@@ -138,19 +183,22 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
       if (done === wasDone) return;
       wasDone = done;
       btns.replaceChildren(...(done
-        ? [button('새로 시작하기', () => { if (confirm('온도계를 0부터 다시 시작할까요?')) { endParty(); restartThermo(t); save(); paint(); } }, { kind: 'primary', action: 'restart' })]
+        ? [button('새로 시작하기', () => { if (confirm('온도계를 0부터 다시 시작할까요?')) { endParty(); keepWon(s, today()); save(); build(); } }, { kind: 'primary', action: 'restart' })]
         : [button('+1', () => praise(1), { kind: 'primary', action: 'praise-1', title: '칭찬 1개 더하기' }), button('+5', () => praise(5), { action: 'praise-5', title: '칭찬 5개 더하기' })]));
     };
   }
 
   function build() {
     endParty();
+    closeResult();
     const teams = s.tab === 'teams';
     bar.replaceChildren(
-      segmented('화면 고르기', [['teams', '모둠 점수'], ['thermo', '칭찬 온도계']] as const, s.tab, v => { s.tab = v; save(); build(); }),
-      teams ? button('모둠 정하기', () => teamDialog(), { icon: 'group', action: 'teams' }) : button('목표 정하기', goalDialog, { icon: 'pencil', action: 'goal' }),
+      segmented<Tab>('화면 고르기', [['teams', '모둠 점수'], ['thermo', '칭찬 온도계'], ['praise', '친구 칭찬']], s.tab, v => { s.tab = v; save(); build(); }),
+      ...(teams ? [button('모둠 정하기', () => teamDialog(), { icon: 'group', action: 'teams' })] : s.tab === 'thermo' ? [button('목표 정하기', goalDialog, { icon: 'pencil', action: 'goal' })] : []),
       soundButton(ctx));
-    (teams ? buildTeams : buildThermo)();
+    if (s.tab === 'praise') paint = buildPraise(stage, ctx, s, { today, save, undo, rebuild: build,
+      give: id => { const r = praiseStudent(s, id, today()); save(); paint(); playSound(ctx, r === 'goal' ? 'done' : 'pop'); if (r === 'goal') party(); } });
+    else (teams ? buildTeams : buildThermo)();
     paint();
   }
 
@@ -158,8 +206,8 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
   el.replaceChildren(root);
   const unbind = bindKeys(root, () => s.tab === 'teams'
     ? { digit: (n, minus) => score(n - 1, minus ? -1 : 1), undo }
-    : { space: () => praise(1), undo });
-  return () => { unbind(); endParty(); closeDialog(); el.replaceChildren(); };
+    : s.tab === 'praise' ? { undo } : { space: () => praise(1), undo });
+  return () => { unbind(); endParty(); closeResult(); closeDialog(); el.replaceChildren(); };
 }
 
 export default { mount: (el, ctx) => mountScore(el, ctx) } satisfies FeatureModule;
