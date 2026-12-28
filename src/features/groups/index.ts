@@ -12,7 +12,7 @@ import { playSound } from '../../ui/sound';
 import { button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from '../pick/keys';
 import { nameWidth } from '../pick/logic';
-import { bestLayout, brokenRules, groupCount, LIMIT, makeGroups, MAX_SAVED, moveId, parseGroupsState, samePair, swapIds, type Broken, type Group, type GroupsState, type Rules } from './logic';
+import { bestLayout, brokenRules, cleanRole, groupCount, groupsFromSeats, LIMIT, makeGroups, matesOf, MAX_ROLES, MAX_SAVED, moveId, parseGroupsState, ROLES, rolesOf, samePair, swapIds, type Broken, type Group, type GroupsState, type Rules } from './logic';
 import './groups.css';
 
 const READY: Translatable = { ko: '모둠을 만들어 볼까요?', tr: { ru: 'Разделимся на группы?', vi: 'Chúng ta chia nhóm nhé?' } };
@@ -38,7 +38,10 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
     const here = present().map(s => s.id);
     if (!here.length) return;
     const s = load();
-    const made = makeGroups(here, groupCount(here.length, s), s, rnd);
+    // 하루 안에서 여러 번 섞어도 견줄 모둠은 '지난번'에 쓰던 것 그대로다
+    if (s.groups.length && s.day !== today()) { s.before = s.groups; set({ before: s.before }); }
+    set({ day: today() });
+    const made = makeGroups(here, groupCount(here.length, s), s, rnd, s.fresh ? matesOf(s.before) : []);
     change(made.map((ids, i) => ({ name: s.groups[i]?.name ?? `${i + 1}모둠`, ids }))); // 바꾼 모둠 이름은 그대로
     render();
     stage.querySelector('.groups-grid')?.classList.add('fresh');
@@ -66,18 +69,20 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
     bar.replaceChildren(
       segmented<'count' | 'size'>('나누는 방법', [['count', '모둠 수'], ['size', '한 모둠 인원']], key, v => { set({ by: v }); render(); bar.querySelector<HTMLElement>(`[data-value="${v}"]`)?.focus(); }),
       h('div', { className: 'groups-step' }, step(-1, 'less'), h('b', {}, `${s[key]}${key === 'count' ? '모둠' : '명'}`), step(1, 'more')),
+      button('역할', openRoles, { icon: 'star', action: 'roles' }),
       button('결석', openAway, { icon: 'calendar', action: 'away' }),
       button(check ? '선생님 창 · 확인' : '선생님 창', openRules, { icon: 'lock', action: 'rules' }), // 아이들 화면에는 까닭을 적지 않는다
       button('보관함', openSaved, { icon: 'book', action: 'saved' }),
       soundButton(ctx));
   }
 
-  function nameChip(st: Student, fs: number, cell: number): HTMLElement {
+  function nameChip(st: Student, fs: number, cell: number, roles: string[] = []): HTMLElement {
     const away = isAway(st, today());
     const text = h('span', {}, labelOf(st));
     const b = h('button', { type: 'button', className: `groups-name${picked === st.id ? ' picked' : ''}${away ? ' away' : ''}`, title: labelOf(st), dataset: { student: st.id }, onclick: () => tapName(st.id) }, text);
     b.style.fontSize = `calc(var(--u) * ${Math.max(Math.min(2.4, fs), Math.min(fs, cell / (nameWidth(labelOf(st)) + (away ? 1.2 : 0)))).toFixed(2)})`;
     if (away) b.append(h('small', {}, '결석'));
+    if (roles.length) { b.classList.add('with-role'); b.append(h('em', {}, roles.join(' · '))); }
     b.setAttribute('aria-pressed', String(picked === st.id));
     return b;
   }
@@ -110,7 +115,8 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
     }
     const view = s.groups.map(g => g.ids.flatMap(id => byId.get(id) ?? [])); // 명단에서 지운 학생은 건너뛴다
     const chars = Math.min(4.4, Math.max(3, ...view.flat().map(x => nameWidth(labelOf(x)))));
-    const l = bestLayout(view.length, Math.max(1, ...view.map(v => v.length)), chars);
+    const { on } = s.roles;
+    const l = bestLayout(view.length, Math.max(1, ...view.map(v => v.length)), chars, on);
     const grid = h('div', { className: 'groups-grid' }, ...view.map((list, i) => {
       const name = h('input', { type: 'text', value: s.groups[i].name, maxLength: 10, ariaLabel: `${i + 1}번째 모둠 이름`, title: '눌러서 모둠 이름 바꾸기', dataset: { group: String(i) } });
       name.onchange = () => {
@@ -122,7 +128,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
       name.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) name.blur(); };
       const head = h('div', { className: 'groups-head' }, name);
       if (picked && !s.groups[i].ids.includes(picked)) head.append(button('여기로', () => { change(moveId(load().groups, picked, i)); render(); }, { action: 'move' }));
-      const names = h('div', { className: 'groups-names' }, ...list.map(x => nameChip(x, l.fs, l.cell)));
+      const names = h('div', { className: 'groups-names' }, ...list.map((x, k) => nameChip(x, l.fs, l.cell, on ? rolesOf(k, list.length, s.roles) : [])));
       names.style.gridTemplateColumns = `repeat(${l.nameCols}, minmax(0, 1fr))`;
       return h('section', { className: `groups-card hand thin c${i % 5}` }, head, names);
     }));
@@ -132,12 +138,31 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
     const out = present().filter(x => !inside.has(x.id));
     const back = button('되돌리기', () => { const last = undo.pop(); if (last) { picked = ''; set({ groups: last }); render(); } }, { icon: 'undo', action: 'undo' });
     back.disabled = !undo.length;
+    const turn = button('역할 돌리기', () => { const { roles } = load(); set({ roles: { ...roles, turn: (roles.turn + 1) % 5040 } }); render(); playSound(ctx, 'pop'); }, { icon: 'redo', action: 'turn-roles' });
     const again = button('다시 섞기', shuffleNow, { icon: 'group', kind: 'primary', action: 'shuffle' });
-    const foot = h('div', { className: 'groups-foot' }, again, back);
+    const foot = h('div', { className: 'groups-foot' }, again, back, ...(on ? [turn] : []));
     if (picked) foot.append(h('p', {}, '바꿀 친구를 눌러 주세요'));
     else if (!out.length) foot.append(h('p', {}, sizeText(s)));
     if (out.length) foot.append(h('p', {}, '모둠이 없는 친구'), ...out.slice(0, 4).map(x => nameChip(x, 2.4, 9)), ...(out.length > 4 ? [h('p', {}, `외 ${out.length - 4}명`)] : []));
-    stage.replaceChildren(h('div', { className: 'groups-layout' }, grid, foot));
+    stage.replaceChildren(h('div', { className: 'groups-layout' }, grid, ...(on ? [legend(s.roles.names)] : []), foot));
+  }
+
+  // 역할 이름을 러시아어·베트남어와 함께 알려 주는 줄
+  const roleText = (ko: string) => ROLES.find(r => r.ko === ko) ?? { ko, tr: {} };
+  const legend = (names: string[]) => h('div', { className: 'groups-legend' }, ...names.map(n => renderMulti(roleText(n), ctx.langs())));
+
+  function openRoles(): void {
+    const names = [...load().roles.names];
+    const inputs = Array.from({ length: MAX_ROLES }, (_, i) => h('input', { type: 'text', value: names[i] ?? '', maxLength: 6, placeholder: '비워 두기', ariaLabel: `${i + 1}번째 역할`, dataset: { role: String(i) } }));
+    const save = (on: boolean) => {
+      const list = inputs.map(x => cleanRole(x.value)).filter(Boolean);
+      set({ roles: { on, names: list.length ? list : ROLES.map(r => r.ko), turn: load().roles.turn } });
+      closeDialog(); render();
+    };
+    closeDialog = openDialog('모둠 안 역할', h('p', { className: 'hint' }, '이름 아래에 한 가지씩 붙어요. 친구보다 역할이 많으면 한 친구가 둘을 맡아요.'),
+      h('div', { className: 'groups-roles' }, ...inputs),
+      h('div', { className: 'actions' }, ...(load().roles.on ? [button('역할 없애기', () => save(false), { kind: 'quiet', action: 'roles-off' })] : [button('취소', () => closeDialog(), { kind: 'quiet' })]),
+        button('역할 붙이기', () => save(true), { kind: 'primary', icon: 'check', action: 'roles-on' })));
   }
 
   function openAway(): void {
@@ -194,6 +219,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
       h('div', { className: 'row' }, a, b),
       h('div', { className: 'row' }, button('떨어뜨리기', () => add('apart'), { icon: 'plus', action: 'add-apart' }), button('같이 두기', () => add('together'), { icon: 'plus', action: 'add-together' })),
       msg, body,
+      h('label', { className: 'row' }, h('input', { type: 'checkbox', checked: load().fresh, dataset: { field: 'fresh' }, onchange: e => set({ fresh: (e.target as HTMLInputElement).checked }) }), '지난번(다른 날) 모둠과 되도록 다른 친구끼리'),
       h('div', { className: 'actions' }, button('닫기', () => closeDialog(), { kind: 'quiet' }),
         button('이대로 섞기', () => { shuffleNow(); if (brokenRules(load().groups, load()).length) draw(); else closeDialog(); }, { kind: 'primary', icon: 'group', action: 'rules-shuffle' })));
   }
@@ -217,9 +243,15 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
       msg.textContent = '보관했어요.';
       draw();
     }, { kind: 'primary', icon: 'check', action: 'keep' });
+    const seated = (kind: 'col' | 'four') => () => {
+      const groups = groupsFromSeats(ctx.store.get().tools.seats, present().map(s => s.id), kind);
+      if (!groups.length) { msg.textContent = '자리 바꾸기에서 자리를 먼저 정해 주세요.'; return; }
+      change(groups); closeDialog(); render();
+    };
     keep.disabled = !load().groups.length;
     draw();
-    closeDialog = openDialog('모둠 보관함', h('div', { className: 'row' }, name, keep), msg, list,
+    closeDialog = openDialog('모둠 보관함', h('div', { className: 'row' }, name, keep),
+      h('div', { className: 'row' }, '지금 자리표로 ', button('분단대로', seated('col'), { icon: 'seat', action: 'seat-col' }), button('앞뒤 네 명씩', seated('four'), { icon: 'seat', action: 'seat-four' })), msg, list,
       h('div', { className: 'actions' }, button('닫기', () => closeDialog(), { kind: 'quiet' })));
   }
 

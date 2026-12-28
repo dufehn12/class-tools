@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mountSeats } from '../src/features/seats';
-import { addHistory, brokenRules, defaultShape, fitSeats, nextHidden, openSeats, parseSeats, sameSeats, shuffleSeats, type Rules, type Shape } from '../src/features/seats/rules';
+import { addHistory, brokenRules, defaultShape, fitSeats, moveSeats, nextHidden, openSeats, parseSeats, sameSeats, shuffleSeats, type Rules, type Shape } from '../src/features/seats/rules';
 import { nameSize, seatSize } from '../src/features/seats/room';
 import { parseRoster } from '../src/core/roster';
 import { makeCtx } from './helpers';
@@ -279,4 +279,35 @@ test('나가면 키를 더 듣지 않는다', () => {
   off();
   key(' ');
   expect(ctx.store.get().tools.seats).toBeUndefined();
+});
+
+test('도우미 짝은 늘 짝꿍으로 앉고, 지난번 짝이어도 못 지킨 규칙으로 세지 않는다', () => {
+  const shape = defaultShape(24), list = ids(24);
+  const rules: Rules = { ...RULES, near: [['s1', 's20'], ['s2', 's9']] };
+  const first = shuffleSeats({ shape, seats: {}, ids: list, rules, rnd: seeded(4) });
+  const prev = { date: '2026-12-01', shape, seats: first.seats };
+  for (let seed = 1; seed < 8; seed++) {
+    const r = shuffleSeats({ shape, seats: first.seats, ids: list, rules, prev, rnd: seeded(seed) });
+    expect(brokenRules(r.seats, shape, rules, prev)).toEqual([]);
+  }
+  expect(brokenRules({ '0-0': 's1', '1-0': 's20' }, shape, rules)).toEqual([{ kind: 'near', ids: ['s1', 's20'] }]);
+});
+
+test('더 오래된 기록의 짝도 견준다', () => {
+  const shape: Shape = { cols: 1, pair: 2, rows: 2, off: [] };
+  const past = (seats: Record<string, string>) => ({ date: '2026-12-01', shape, seats });
+  const now = { '0-0': 'a', '0-1': 'b' };
+  const prev = past({ '1-0': 'a', '1-1': 'c' }), old = past({ '1-0': 'b', '1-1': 'a' });
+  expect(brokenRules(now, shape, RULES, prev)).toEqual([]);
+  expect(brokenRules(now, shape, RULES, prev, [old])).toEqual([{ kind: 'mate', ids: ['a', 'b'] }]);
+});
+
+test('차례로 옮기기: 줄은 뒤로, 분단은 옆으로, 고정 자리는 그대로, 아무도 사라지지 않는다', () => {
+  const shape: Shape = { cols: 2, pair: 2, rows: 3, off: [] };
+  const seats = Object.fromEntries(ids(9).map((id, i) => [`${Math.floor(i / 4)}-${i % 4}`, id])); // 셋째 줄은 한 명
+  const row = moveSeats(seats, shape, [], 'row');
+  expect([row['0-0'], row['1-0'], row['2-0'], row['0-1'], row['1-1']]).toEqual(['s9', 's1', 's5', 's6', 's2']);
+  const col = moveSeats(seats, shape, ['s2'], 'col');
+  expect([col['0-2'], col['0-0'], col['0-1'], col['0-3'], col['2-2']]).toEqual(['s1', 's3', 's2', 's4', 's9']);
+  for (const x of [row, col]) expect(Object.values(x).sort()).toEqual(ids(9).sort());
 });

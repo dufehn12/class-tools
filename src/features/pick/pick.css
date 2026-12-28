@@ -13,6 +13,15 @@
 .pick-say .tr { font-size: calc(var(--u) * 2.4); opacity: 1; }
 .pick-pet svg { display: block; height: calc(var(--u) * 15); }
 .pick-none { margin: 0; font-size: calc(var(--u) * 1.8); font-weight: 800; }
+/* 이름을 누르면 그 친구만 바뀐다. 이름과 똑같이 보이고, 마우스를 올리면 밑줄 */
+.pick-name { border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 800; line-height: inherit; white-space: nowrap; cursor: pointer; }
+.pick-name:hover { text-decoration: underline 0.06em; text-underline-offset: 0.12em; }
+.pick-acts { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.4); }
+.pick-acts [data-action="swap"] { font-size: calc(var(--u) * 2); }
+.pick-acts [hidden] { display: none; }
+.pick-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.pick-counts span { display: flex; justify-content: space-between; gap: 6px; padding: 4px 10px; border-radius: 10px; background: var(--soft); }
+.pick-counts .none { background: var(--butter); }
 .pick-go { font-size: calc(var(--u) * 3.6); padding: 0.35em 1.8em; }
 
 /* 뽑은 뒤: 이름판을 접고 이름이 화면을 다 쓴다. 번역은 옆으로 놓아 이름에 높이를 준다 */
@@ -26,6 +35,24 @@
 .pick-list span { white-space: nowrap; }
 .pick-today .btn { white-space: nowrap; padding: 0.35em 0.9em; }
 .pick-all { columns: 3; font-size: 20px; line-height: 1.7; }
+
+/* 발표 순서: 번호와 이름. 지금 차례 하나만 도드라진다 */
+.order { height: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.order-now { flex: none; height: calc(var(--u) * 7.4); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2.4); padding: 0 calc(var(--u) * 2); }
+.order-now > b { font-size: calc(var(--u) * 5); line-height: 1.1; white-space: nowrap; }
+.order-now:has(+ .order-foot) .multi { font-size: calc(var(--u) * 5); }
+.order-now .multi { font-size: calc(var(--u) * 2.6); line-height: 1.2; }
+.order-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-auto-flow: column; gap: calc(var(--u) * 0.7); }
+.order-list button { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; gap: 0.35em; border: 0; border-radius: var(--r-in); padding: 0 calc(var(--u) * 1); background: var(--paper); color: var(--ink); font: inherit; font-weight: 800; line-height: 1.1; text-align: left; white-space: nowrap; cursor: pointer; }
+.order-list li { min-width: 0; min-height: 0; }
+.order-list i { flex: none; font-style: normal; font-size: 0.72em; min-width: 1.3em; color: var(--ink-soft); }
+.order-list .now { background: var(--butter-deep); }
+.order-list .now i { color: var(--ink); }
+.order-list .done { background: var(--mint); }
+.order-list span { overflow: hidden; text-overflow: ellipsis; }
+.order-foot { flex: none; min-height: 50px; padding-right: 180px; display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.order-foot .btn { white-space: nowrap; }
+.order-foot .btn.primary { font-size: calc(var(--u) * 2); padding: 0.35em 1.3em; }
 
 .pick-side { --btn: var(--soft); grid-column: 2; grid-row: 1; background: var(--paper); display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); padding: calc(var(--u) * 1.4); min-height: 0; box-sizing: border-box; }
 .pick-left { margin: 0; font-size: calc(var(--u) * 2.4); font-weight: 800; line-height: 1; }
@@ -65,4 +92,5 @@
   .pick-say .ko { width: 100%; }
   .wide .pick-names { --u: min(1vw, 0.72vh); } /* 이름 크기는 86u 폭으로 셈한다 */
 }
+@media (max-aspect-ratio: 1/1) { .order-foot { padding-right: 0; flex-wrap: wrap; } }
 @media (max-width: 520px) { .pick-today strong { display: none; } }

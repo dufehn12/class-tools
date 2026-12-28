@@ -30,6 +30,16 @@
 .groups-name.picked { background: var(--ink); color: var(--paper); }
 .groups-name.away span { text-decoration: line-through; }
 
+/* 역할: 이름 아래 작은 이름표 */
+.groups-name.with-role { display: grid; justify-items: center; }
+.groups-name em { max-width: 100%; box-sizing: border-box; padding: 0 0.6em; border-radius: 999px; background: #ffffffb3; color: var(--ink); font-style: normal; font-size: calc(var(--u) * 1.7); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.groups-legend { flex: none; height: calc(var(--u) * 3.8); display: flex; justify-content: space-around; align-items: center; gap: calc(var(--u) * 1); overflow: hidden; }
+.groups-legend .multi { display: flex; align-items: center; flex-wrap: wrap; column-gap: 0.5em; font-size: calc(var(--u) * 1.7); line-height: 1.15; }
+.groups-legend .ko { font-weight: 800; }
+.groups-legend .tr { font-size: calc(var(--u) * 1.45); opacity: 1; }
+.groups-roles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.groups-roles input { min-width: 0; }
+
 .groups-foot { flex: none; height: max(50px, calc(var(--u) * 3.6)); display: flex; align-items: center; gap: calc(var(--u) * 1); padding-right: 180px; font-size: max(14px, calc(var(--u) * 1.4)); }
 .groups-foot .btn { white-space: nowrap; }
 .groups-foot .btn.primary { font-size: calc(var(--u) * 2); padding: 0.3em 1.2em; }
