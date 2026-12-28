@@ -1,5 +1,6 @@
 // 타이머 셈하기: 남은 시간은 늘 '끝나는 시각'에서 계산한다. DOM 없음
 import { isObj } from '../../core/tools';
+import type { Period } from '../../core/types';
 
 export interface Step { name: string; sec: number }
 export interface Countdown {
@@ -11,11 +12,18 @@ export interface Countdown {
   told: boolean; // 1분 남았다고 알렸나
 }
 export interface Watch { base: number; since: number | null; laps: number[] } // since: 다시 가기 시작한 시각, null이면 멈춤
-export interface TimerSaved { last: number; steps: Step[] }
+export type Face = 'road' | 'pie'; // 가는 동안의 모양: 걸어가는 길 / 줄어드는 원
+export interface Plan { name: string; steps: Step[] }
+export interface TimerSaved { last: number; steps: Step[]; face: Face; plans: Plan[] }
 
 export const MAX_STEPS = 6;
 export const MAX_SEC = 180 * 60;
+export const MAX_PLANS = 12;
 export const DEFAULT_STEPS: Step[] = [{ name: '책 읽기', sec: 300 }, { name: '짝과 이야기', sec: 180 }];
+export const DEFAULT_PLANS: Plan[] = [
+  { name: '모둠 활동', steps: [{ name: '선생님 설명 듣기', sec: 180 }, { name: '모둠과 의논하기', sec: 600 }, { name: '발표하기', sec: 600 }, { name: '정리하기', sec: 180 }] },
+  { name: '혼자, 짝, 다 같이', steps: [{ name: '혼자 생각하기', sec: 120 }, { name: '짝과 이야기하기', sec: 180 }, { name: '다 같이 나누기', sec: 300 }] },
+];
 
 const enter = (c: Countdown, index: number, start: number) => {
   c.index = index; c.total = c.steps[index].sec * 1000; c.endAt = start + c.total; c.left = null; c.done = false;
@@ -70,6 +78,32 @@ export function addMinute(c: Countdown, now: number): void {
   c.span = leftOf(c, now);
   c.told = false;
 }
+// 1분 빼기: 1분 넘게 남았을 때만. 더하기와 마찬가지로 캐릭터는 뒤로 가지 않는다
+export const canSubtract = (c: Countdown, now: number) => !c.done && leftOf(c, now) > 60e3;
+export function subMinute(c: Countdown, now: number): void {
+  if (!canSubtract(c, now)) return;
+  c.from = roadPos(c, now);
+  c.total -= 60e3;
+  if (c.left === null) c.endAt -= 60e3; else c.left -= 60e3;
+  c.span = leftOf(c, now);
+}
+// 줄어드는 원: 남은 만큼(0~1)과 눈금 수(30분까지는 1분마다, 그보다 길면 5분마다)
+export const pieLeft = (c: Countdown, now: number) => Math.min(1, leftOf(c, now) / c.total);
+export const pieTicks = (totalMs: number) => { const m = totalMs / 60e3; return m < 2 ? 0 : m / (m <= 30 ? 1 : 5); };
+
+// "10:30"까지 남은 초. 이미 지났거나 너무 멀면 null
+export function secUntil(hm: string, now: number): number | null {
+  const m = hm.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const sec = Math.ceil((new Date(now).setHours(Number(m[1]), Number(m[2]), 0, 0) - now) / 1000);
+  return sec >= 1 && sec <= MAX_SEC ? sec : null;
+}
+// 지금이 몇 교시인지. 수업 중이 아니면 null
+export function periodNow(bell: readonly Period[], now: number): Period | null {
+  const d = new Date(now), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return bell.find(p => p.start <= hm && hm < p.end) ?? null;
+}
+
 export function nextStep(c: Countdown, now: number): void {
   if (c.index + 1 < c.steps.length) enter(c, c.index + 1, now);
 }
@@ -91,10 +125,15 @@ export function lengthText(sec: number): string {
 }
 
 const okSec = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= MAX_SEC;
+const parseSteps = (raw: unknown): Step[] => (Array.isArray(raw) ? raw : []).filter(isObj)
+  .filter(s => typeof s.name === 'string' && okSec(s.sec))
+  .slice(0, MAX_STEPS).map(s => ({ name: (s.name as string).slice(0, 20), sec: s.sec as number }));
 export function parseTimer(raw: unknown): TimerSaved {
   const r = isObj(raw) ? raw : {};
-  const steps = (Array.isArray(r.steps) ? r.steps : []).filter(isObj)
-    .filter(s => typeof s.name === 'string' && okSec(s.sec))
-    .slice(0, MAX_STEPS).map(s => ({ name: (s.name as string).slice(0, 20), sec: s.sec as number }));
-  return { last: okSec(r.last) ? r.last : 300, steps: steps.length ? steps : structuredClone(DEFAULT_STEPS) };
+  const steps = parseSteps(r.steps);
+  const plans = Array.isArray(r.plans)
+    ? r.plans.filter(isObj).map(p => ({ name: typeof p.name === 'string' ? p.name.trim().slice(0, 20) : '', steps: parseSteps(p.steps) }))
+      .filter(p => p.name && p.steps.length).slice(0, MAX_PLANS)
+    : structuredClone(DEFAULT_PLANS);
+  return { last: okSec(r.last) ? r.last : 300, steps: steps.length ? steps : structuredClone(DEFAULT_STEPS), face: r.face === 'pie' ? 'pie' : 'road', plans };
 }

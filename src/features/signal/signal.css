@@ -36,6 +36,32 @@
 .sg-task.done { background: var(--mint); }
 .sg-task.done .sg-no { background: var(--mint-deep); }
 .sg-task.done .ko { text-decoration: line-through; text-decoration-thickness: 3px; }
+/* 할 일 칸: 위는 시간, 가운데는 할 일, 아래는 다 했으면 */
+.sg-todo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+.sg-time { --btn: var(--soft); flex: none; display: flex; align-items: center; gap: calc(var(--u) * 0.6); font-size: max(14px, calc(var(--u) * 1.4)); color: var(--ink-soft); }
+.sg-time .btn { padding: 0.45em 0.7em; white-space: nowrap; }
+.sg-time > span { font-weight: 800; margin-right: auto; }
+.sg-time > b { margin-right: auto; padding: 0.08em 0.25em 0; border-radius: var(--r-in); color: var(--ink); font-size: calc(var(--u) * 6.4); line-height: 1; font-variant-numeric: tabular-nums; }
+.sg-time.last > b { background: var(--pink); }
+.sg-time[data-state="pause"] > b { opacity: 0.55; }
+.sg-time > .multi { margin-right: auto; color: var(--ink); font-size: calc(var(--u) * 3.2); line-height: 1.2; }
+.sg-time > .multi .tr { font-size: calc(var(--u) * 2.1); justify-content: flex-start; opacity: 1; }
+.sg-next { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 1.4); padding: calc(var(--u) * 0.8) calc(var(--u) * 1.2); border-radius: var(--r-in); background: var(--butter); font-size: calc(var(--u) * 2.8); line-height: 1.2; }
+.sg-next[hidden] { display: none; }
+.sg-next .multi:last-child { min-width: 0; overflow-wrap: anywhere; }
+.sg-next .tr { font-size: calc(var(--u) * 1.9) !important; }
+.sg-next-title { flex: none; color: var(--butter-ink); font-size: calc(var(--u) * 2.2); }
+.sg-next-title .tr { font-size: calc(var(--u) * 1.6) !important; }
+.sg-after { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-weight: 800; white-space: nowrap; }
+.sg-after input { flex: 1; min-width: 0; }
+
+/* 주목: 화면 가득 */
+.sg-look { position: fixed; inset: 0; z-index: 120; background: var(--butter-deep); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 8); line-height: 1.15; text-align: center; }
+.sg-look > .icon { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
+.sg-look .tr { font-size: calc(var(--u) * 3.4); opacity: 1; margin-top: 0.3em; }
+.sg-look-count { font-size: calc(var(--u) * 11); line-height: 1; min-height: 1em; font-variant-numeric: tabular-nums; }
+.sg-look-count .icon { width: 1em; height: 1em; }
+
 /* 오른쪽 아래 '쉬는 시간' 버튼 자리 */
 .sg-tasks { margin-bottom: max(0px, calc(84px - var(--u) * 2)); }
 

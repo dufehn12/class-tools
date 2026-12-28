@@ -1,7 +1,7 @@
 import { test, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('../src/ui/sound', () => ({ playSound: vi.fn() }));
 import { playSound } from '../src/ui/sound';
-import { addMinute, advance, clockText, formatWatch, leftOf, lengthText, nextStep, parseTimer, roadPos, startCountdown, togglePause, toggleWatch, watchMs, DEFAULT_STEPS } from '../src/features/timer/clock';
+import { addMinute, advance, clockText, formatWatch, leftOf, lengthText, nextStep, parseTimer, periodNow, pieLeft, pieTicks, roadPos, secUntil, subMinute, startCountdown, togglePause, toggleWatch, watchMs, DEFAULT_PLANS, DEFAULT_STEPS } from '../src/features/timer/clock';
 import { resetTimers, state } from '../src/features/timer/engine';
 import { mountTimer } from '../src/features/timer';
 import { makeCtx } from './helpers';
@@ -24,6 +24,23 @@ test('멈춘 동안은 줄지 않고, 1분 더하기는 멈췄을 때도 된다'
   togglePause(c, 500_000);
   expect(leftOf(c, 510_000)).toBe(90_000);
   expect(c.total).toBe(120_000);
+});
+test('1분 빼기는 1분 넘게 남았을 때만, 원은 남은 만큼만 찬다', () => {
+  const c = startCountdown([{ name: '', sec: 180 }], 0);
+  subMinute(c, 0);
+  expect(leftOf(c, 0)).toBe(120_000); expect(pieLeft(c, 0)).toBe(1); expect(pieLeft(c, 60_000)).toBe(0.5);
+  togglePause(c, 30_000); subMinute(c, 99_000);
+  expect(leftOf(c, 99_000)).toBe(30_000);
+  subMinute(c, 99_000);
+  expect(leftOf(c, 99_000)).toBe(30_000);
+  expect(pieTicks(300e3)).toBe(5); expect(pieTicks(3600e3)).toBe(12); expect(pieTicks(60e3)).toBe(0);
+});
+test('시각까지 남은 초와 지금 교시', () => {
+  const at = new Date(2026, 0, 5, 10, 5).getTime(), bell = [{ label: '1교시', start: '09:00', end: '09:40' }, { label: '2교시', start: '09:50', end: '10:30' }];
+  expect(secUntil('10:30', at)).toBe(1500);
+  for (const bad of ['10:05', '09:00', '23:00', '', 'x']) expect(secUntil(bad, at)).toBeNull();
+  expect(periodNow(bell, at)?.label).toBe('2교시');
+  expect(periodNow(bell, new Date(2026, 0, 5, 9, 45).getTime())).toBeNull();
 });
 test('끝난 뒤 1분 더하면 1분이 새로 간다', () => {
   const c = startCountdown([{ name: '', sec: 5 }], 0);
@@ -62,8 +79,10 @@ test('스톱워치와 글자', () => {
 });
 test('이상한 저장값에도 던지지 않는다', () => {
   for (const raw of [undefined, null, 3, [], { steps: 'x', last: -1 }, { steps: [null, { name: 1, sec: 2 }, { name: 'ㄱ', sec: 'x' }] }])
-    expect(parseTimer(raw)).toEqual({ last: 300, steps: DEFAULT_STEPS });
-  expect(parseTimer({ last: 60, steps: [{ name: 'ㄱ', sec: 30 }] })).toEqual({ last: 60, steps: [{ name: 'ㄱ', sec: 30 }] });
+    expect(parseTimer(raw)).toEqual({ last: 300, steps: DEFAULT_STEPS, face: 'road', plans: DEFAULT_PLANS });
+  expect(parseTimer({ last: 60, steps: [{ name: 'ㄱ', sec: 30 }] })).toMatchObject({ last: 60, steps: [{ name: 'ㄱ', sec: 30 }] }); // 예전 저장값도 그대로 읽는다
+  expect(parseTimer({ plans: [] }).plans).toEqual([]); // 다 지운 것은 되살리지 않는다
+  expect(parseTimer({ face: 'pie', plans: [null, { name: '', steps: [] }, { name: 'ㄴ', steps: [{ name: 'ㄱ', sec: 5 }, 3] }] })).toMatchObject({ face: 'pie', plans: [{ name: 'ㄴ', steps: [{ name: 'ㄱ', sec: 5 }] }] });
 });
 
 // ── 화면
@@ -182,4 +201,35 @@ test('스톱워치 기록', () => {
   click('[data-action="watch-reset"]');
   expect($('.timer-time').textContent).toBe('0:00.0');
   expect($('.timer-laps')).toBeNull();
+});
+test('원 모양을 고르면 기억하고, 1분을 뺄 수 있다', () => {
+  click('[data-preset="3"]');
+  expect($('.timer-pie')).toBeNull();
+  click('[data-value="pie"]');
+  expect($('.timer-road')).toBeNull();
+  expect(ctx.store.get().tools.timer).toMatchObject({ face: 'pie' });
+  click('[data-action="sub"]');
+  expect($('.timer-time').textContent).toBe('2:00');
+  go(60e3);
+  expect($('.timer-pie').style.getPropertyValue('--left')).toBe('0.500');
+  expect($<HTMLButtonElement>('[data-action="sub"]').disabled).toBe(true);
+});
+test('지금 교시 끝까지, 적은 시각까지. 지난번 시간은 그대로 둔다', () => {
+  off(); t = new Date(2026, 0, 5, 10, 5).getTime();
+  ctx.store.update(s => { s.bellSchedule = [{ label: '2교시', start: '09:50', end: '10:30' }]; });
+  off = mount();
+  $<HTMLInputElement>('[data-field="until"]').value = '09:00'; click('[data-action="until"]');
+  expect(state.timer).toBeNull(); expect($('.timer-until small').textContent).toContain('적어 주세요');
+  click('[data-action="until-period"]');
+  expect($('.timer-time').textContent).toBe('25:00');
+  expect(ctx.store.get().tools.timer).toBeUndefined();
+});
+test('순서 보관함: 이름 붙여 넣고 꺼내 쓴다', () => {
+  click('[data-value="steps"]'); click('[data-action="plans"]');
+  $<HTMLInputElement>('[data-field="plan-name"]').value = '아침'; click('[data-action="plan-save"]');
+  click('[data-plan="0"]');
+  expect($('.dialog')).toBeNull();
+  expect(document.querySelectorAll('.timer-list li')).toHaveLength(DEFAULT_PLANS[0].steps.length);
+  click('[data-action="plans"]'); click('[data-plan="2"]');
+  expect($<HTMLInputElement>('[data-field="name"]').value).toBe('책 읽기');
 });
