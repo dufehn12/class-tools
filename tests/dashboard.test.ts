@@ -39,7 +39,7 @@ test('message: today custom text, otherwise rotating defaults', () => {
 
 test('meal parser strips allergy numbers and line breaks', () => {
   const json = { mealServiceDietInfo: [{}, { row: [{ MMEAL_SC_CODE: '2', DDISH_NM: '발아현미밥 <br/>설렁탕 (5.6.13.16)<br/>배추김치 (9)', CAL_INFO: '661.6 Kcal' }] }] };
-  expect(parseMeal(json)).toEqual({ dishes: ['발아현미밥', '설렁탕', '배추김치'], kcal: '661.6' });
+  expect(parseMeal(json)).toEqual({ dishes: ['발아현미밥', '설렁탕', '배추김치'], codes: [[], [5, 6, 13, 16], [9]], kcal: '661.6' });
   expect(parseMeal({ RESULT: { CODE: 'INFO-200' } })).toBeNull();
 });
 

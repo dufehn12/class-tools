@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { findNextPeriod, subjectIdFor, formatRemaining, manualEnd } from '../src/features/break/schedule';
+import { findNextPeriod, formatRemaining, manualEnd } from '../src/features/break/schedule';
 import { DEFAULT_BELL } from '../src/data/bell';
 
 const at = (hm: string) => new Date(`2026-12-08T${hm}:00`); // 화요일
@@ -16,12 +16,6 @@ test('unsorted bell is handled', () => {
   const r = findNextPeriod(at('09:45'), bell)!;
   expect(r.period.label).toBe('2교시'); expect(r.index).toBe(1);
   expect(r.start.getTime()).toBe(at('09:50').getTime());
-});
-test('subjectIdFor weekday and weekend', () => {
-  const tt = { 1: [], 2: [null, null, 'math'], 3: [], 4: [], 5: [] };
-  expect(subjectIdFor(at('10:33'), 2, tt)).toBe('math');
-  expect(subjectIdFor(at('10:33'), 0, tt)).toBeNull();
-  expect(subjectIdFor(new Date('2026-12-12T10:33:00'), 2, tt)).toBeNull(); // 토요일
 });
 test('formatRemaining', () => {
   expect(formatRemaining(-5)).toBe('0:00'); expect(formatRemaining(200)).toBe('0:01');

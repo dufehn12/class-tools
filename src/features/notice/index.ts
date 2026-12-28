@@ -5,14 +5,19 @@ import { readTool, writeTool } from '../../core/tools';
 import { BACKUP_EVENT } from '../../core/backup';
 import { toolFrame, button, segmented, openDialog } from '../../ui/tool';
 import { iconEl } from '../../ui/icons';
-import { renderMulti } from '../../i18n/multi';
+import { renderMulti, translationsFor } from '../../i18n/multi';
+import { LANGUAGES } from '../../i18n/languages';
+import { ownPhrases, phraseKey, setPhrase, translate } from '../../i18n/phrasebook';
+import { isAway, labelOf } from '../../core/roster';
+import { browserSynth, speak, voiceFor } from '../../ui/speech';
 import { ymd } from '../../dashboard/day';
 import { getSchoolEvents, type DayEvent } from '../../dashboard/data';
-import { loadNotices, saveDay, addCopy, noticeText, schoolYear, exportYear, NOTICES_KEY } from './store';
+import { loadNotices, saveDay, addCopy, noticeText, noticeTextMulti, schoolYear, exportYear, NOTICES_KEY } from './store';
 import { DAYS, toDate, shift, parseNoticeTool, cleanPhrases, prepLines, searchNotices, type NoticeTool } from './prep';
 import './notice.css';
 
 const HEAD = { ko: '알림장', tr: { ru: 'Дневник', vi: 'Sổ liên lạc' } };
+const DONE = { ko: '다 쓴 친구', tr: { ru: 'Кто уже всё записал', vi: 'Bạn nào viết xong rồi' } };
 const FAIL = '저장하지 못했어요! 브라우저 저장 공간을 확인해 주세요.';
 const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 const filled = (list: string[]) => list.filter(l => l.trim());
@@ -20,7 +25,7 @@ const filled = (list: string[]) => list.filter(l => l.trim());
 interface Draft { day: string; cur: string[]; edited: Date; base: string }
 let rescue: Draft | null = null; // 저장 공간이 없어 못 남긴 글: 다른 도구에 다녀와도 다시 보여 준다
 
-export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = () => new Date()): () => void {
+export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = () => new Date(), synth = browserSynth()): () => void {
   const { root, bar, stage } = toolFrame('notice', 'pencil', '');
   const title = root.querySelector<HTMLElement>('.tool-title')!;
   el.append(root);
@@ -72,22 +77,34 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
   const add = (list: string[]) => act(() => { cur = [...filled(cur), ...list.filter(l => !cur.includes(l))]; });
 
   const go = (d: string) => {
+    stopReading();
     if (save() || !dirty) { day = d; status = ''; undo = null; lit = -1; }
     render();
   };
 
-  const copy = async () => {
+  const trOf = (line: string) => translationsFor(translate(ctx.store.get(), line), ctx.langs());
+  // 번역이 있는 언어마다 한 벌씩 붙인다. 번역이 없는 줄은 한국어 그대로 둔다
+  const multiText = (d: string): string | null => {
+    const lines = filled(cur).map(l => l.trim());
+    const others = ctx.langs().map(code => ({ name: LANGUAGES.find(l => l.code === code)?.name ?? code, tr: lines.map(l => trOf(l).find(x => x.lang === code)?.text) }))
+      .filter(o => o.tr.some(Boolean)).map(o => ({ name: o.name, lines: o.tr.map((x, i) => x ?? lines[i]) }));
+    return others.length ? noticeTextMulti(d, lines, others) : null;
+  };
+
+  const copy = async (multi = false) => {
     if (!save()) return drawStatus();
     const d = day;
     if (!filled(cur).length) { status = '적은 내용이 없어요.'; return drawStatus(); }
-    const text = noticeText(d, cur);
+    const text = multi ? multiText(d) : noticeText(d, cur);
+    if (text === null) { status = '번역이 있는 문장이 없어요. 줄 옆 지구 모양 단추로 번역을 적어 주세요.'; return drawStatus(); }
+    const missing = multi ? filled(cur).filter(l => !trOf(l).length).length : 0;
     try { await navigator.clipboard.writeText(text); } catch {
       status = '복사하지 못했어요. 다시 눌러 주세요.';
       return render();
     }
     try {
       addCopy(d, text, now()); // 실제로 보낸 글을 남긴다
-      status = `복사했어요 · ${hm(now())} (기록에 남았어요)`;
+      status = `복사했어요 · ${hm(now())} (기록에 남았어요)${missing ? ` · 번역 없는 줄 ${missing}개는 한국어로 들어갔어요` : ''}`;
     } catch { status = '복사는 됐지만 기록을 남기지 못했어요! 브라우저 저장 공간을 확인해 주세요.'; }
     render();
   };
@@ -140,6 +157,54 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
         button('저장', () => { setTool({ phrases: cleanPhrases(area.value.split('\n')) }); closeDialog(); render(); }, { kind: 'primary', icon: 'check', action: 'save-phrases' })));
   };
 
+  // 한 문장의 번역을 적어 두면 한마디·매주 안내에서도 같은 문장에 붙는다
+  const openTranslate = (ko: string) => {
+    const known = translate(ctx.store.get(), ko);
+    const inputs = ctx.langs().map(code => h('input', { value: known.tr[code] ?? '', placeholder: LANGUAGES.find(l => l.code === code)?.name ?? code, ariaLabel: LANGUAGES.find(l => l.code === code)?.name ?? code, lang: code, dataset: { tr: code } }));
+    const own = ownPhrases(ctx.store.get()).some(x => phraseKey(x.ko) === phraseKey(ko));
+    const store = (clear: boolean) => {
+      ctx.store.update(s => setPhrase(s, ko, clear ? {} : Object.fromEntries(inputs.map(i => [i.dataset.tr!, i.value]))));
+      closeDialog();
+      status = clear ? '적어 둔 번역을 지웠어요.' : '번역을 적어 뒀어요. 같은 문장에는 저절로 붙어요.';
+      render();
+    };
+    closeDialog = openDialog('번역 적기', h('p', { className: 'notice-tr-ko' }, ko), ...inputs.map(i => h('div', { className: 'row' }, i)),
+      h('p', { className: 'hint' }, '통역 선생님이나 학부모님께 확인받은 번역을 적으면 좋아요.'),
+      h('div', { className: 'actions' }, own ? button('적은 번역 지우기', () => store(true), { kind: 'quiet', action: 'clear-tr' }) : '', button('취소', () => closeDialog(), { kind: 'quiet' }),
+        button('저장', () => store(false), { kind: 'primary', icon: 'check', action: 'save-tr' })));
+  };
+
+  // 다 쓴 친구: 이름을 누르면 표시된다. 오늘 것만 기억하고, 평가 기록으로 남기지 않는다
+  const openDone = () => {
+    save();
+    const box = h('div', { className: 'notice-done' }), left = h('p', { className: 'notice-left', role: 'status' });
+    const draw = () => {
+      const today = ymd(now()), d = tool().done, ids = d.day === today ? d.ids : [];
+      const here = ctx.store.get().roster.filter(x => !isAway(x, today));
+      const n = here.filter(x => !ids.includes(x.id)).length;
+      left.textContent = n ? `아직 쓰고 있는 친구 ${n}명` : '모두 다 썼어요!';
+      box.replaceChildren(...here.map(x => {
+        const on = ids.includes(x.id);
+        const b = h('button', { type: 'button', className: on ? 'on' : '', dataset: { done: x.id }, onclick: () => { setTool({ done: { day: today, ids: on ? ids.filter(i => i !== x.id) : [...ids, x.id] } }); draw(); box.querySelector<HTMLElement>(`[data-done="${x.id}"]`)?.focus(); } }, on ? iconEl('check') : '', labelOf(x));
+        b.setAttribute('aria-pressed', String(on));
+        return b;
+      }));
+    };
+    draw();
+    closeDialog = openDialog('다 쓴 친구', renderMulti(DONE, ctx.langs(), 'notice-done-title'), left, box, h('div', { className: 'actions' }, button('닫기', () => closeDialog(), { action: 'done-close' })));
+    box.closest('.dialog')!.classList.add('notice-done-dialog');
+  };
+
+  // 같이 읽기: 고른 줄부터 끝까지 한국어로 천천히 읽어 주고, 읽는 줄을 밝힌다
+  let speaking = 0;
+  const stopReading = () => { speaking++; synth?.cancel(); };
+  const readAloud = () => {
+    const lines = filled(cur), from = Math.max(0, lit), my = ++speaking;
+    synth?.cancel();
+    lines.slice(from).forEach((text, i) => speak(synth, text, 'ko', { queue: true, onstart: () => { if (my === speaking) light(from + i); },
+      onend: () => { if (my === speaking && from + i === lines.length - 1) light(-1); } }));
+  };
+
   // ── 글씨 크기: '화면에 맞추기'면 모든 줄이 들어오는 가장 큰 크기(2.4~6u)를 찾는다
   let list = h('ol');
   const fit = () => {
@@ -181,6 +246,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
         status = '자주 쓰는 문장에 담았어요.';
         render(i);
       }),
+      ...(ctx.langs().length ? [tiny('translate', '번역 적기', iconEl('globe'), () => { save(); if (cur[i].trim()) openTranslate(cur[i].trim()); })] : []),
       tiny('remove', '지우기', iconEl('trash'), () => {
         const text = cur[i];
         act(() => { cur.splice(i, 1); if (!cur.length) cur = ['']; }, Math.max(0, i - 1));
@@ -195,7 +261,8 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
     list.querySelector<HTMLElement>('.lit')?.scrollIntoView?.({ block: 'nearest' });
   };
   const lineReader = (text: string, i: number) =>
-    h('li', {}, h('button', { type: 'button', className: 'notice-read', onclick: () => light(lit === i ? -1 : i) }, text));
+    h('li', {}, h('button', { type: 'button', className: 'notice-read', onclick: () => { stopReading(); light(lit === i ? -1 : i); } }, text,
+      ...(tool().tr ? [h('span', { className: 'notice-tr' }, ...trOf(text).map(x => h('span', { lang: x.lang }, x.text)))] : [])));
 
   // ── 아래 줄: 글씨 크기, 저장 상태
   const statusEl = h('p', { className: 'notice-status', ariaLive: 'polite' });
@@ -221,7 +288,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
         button('▶', () => go(shift(day, 1)), { kind: 'quiet', action: 'next', title: '다음 날' }),
         day !== today ? button('오늘', () => go(today), { action: 'today' }) : ''),
       h('span', { className: 'notice-gap' }),
-      locked ? '' : segmented('화면', [['write', '적기'], ['read', '같이 읽기']] as const, reading ? 'read' : 'write', v => { save(); reading = v === 'read'; lit = -1; render(); }),
+      locked ? '' : segmented('화면', [['write', '적기'], ['read', '같이 읽기']] as const, reading ? 'read' : 'write', v => { save(); stopReading(); reading = v === 'read'; lit = -1; render(); }),
       button('찾기', openSearch, { kind: 'quiet', icon: 'search', action: 'search', title: '지난 알림장 찾기' }),
       button('복사', () => void copy(), { kind: 'primary', icon: 'check', action: 'copy' }));
 
@@ -248,9 +315,16 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
     const fitBtn = button('화면에 맞추기', () => { setTool({ fit: !fitOn }); render(); }, { icon: fitOn ? 'check' : 'full', action: 'fit' });
     fitBtn.setAttribute('aria-pressed', String(fitOn));
     fitBtn.classList.toggle('on', fitOn);
+    const trOn = tool().tr;
+    const trBtn = button('번역 보기', () => { setTool({ tr: !trOn }); render(); }, { icon: trOn ? 'check' : 'globe', action: 'show-tr' });
+    trBtn.setAttribute('aria-pressed', String(trOn));
+    trBtn.classList.toggle('on', trOn);
     const foot = h('footer', { className: 'notice-foot' },
       button('가-', () => setSize(-1), { kind: 'quiet', action: 'smaller', title: '글씨 작게' }),
-      button('가+', () => setSize(1), { kind: 'quiet', action: 'bigger', title: '글씨 크게' }), fitBtn, copies,
+      button('가+', () => setSize(1), { kind: 'quiet', action: 'bigger', title: '글씨 크게' }), fitBtn, read && ctx.langs().length ? trBtn : '', copies,
+      read && filled(cur).length && voiceFor(synth, 'ko') ? button('읽어 주기', readAloud, { icon: 'speaker', action: 'read-aloud', title: '고른 줄부터 읽어 주기' }) : '',
+      day === today && ctx.store.get().roster.length ? button('다 쓴 친구', openDone, { icon: 'group', action: 'done-list' }) : '',
+      ctx.langs().length ? button('번역 함께 복사', () => void copy(true), { icon: 'globe', action: 'copy-multi', title: '한국어 아래에 번역을 붙여 복사' }) : '',
       late.length ? h('p', { className: 'notice-late' }, '날이 바뀌어 어제 알림장은 잠겼어요. 방금 쓴 글은 아직 저장되지 않았어요.',
         button('오늘 알림장에 넣기', () => { const list = late; go(ymd(now())); if (dirty) return; late = []; add(list); }, { kind: 'primary', action: 'move-today' }))
         : locked ? h('p', { className: 'notice-locked' }, iconEl('lock'), '지난 알림장은 고칠 수 없어요. 보기와 복사만 돼요.') : '',
@@ -291,6 +365,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
   on(window, BACKUP_EVENT, sync);
   on(window, 'storage', (e: StorageEvent) => { if (e.key === NOTICES_KEY) sync(); });
   on(window, 'resize', fit);
+  if (synth?.addEventListener) on(synth, 'voiceschanged', () => { if (reading && !speaking) render(); });
   on(window, 'pagehide', () => { save(); });
   on(window, 'beforeunload', (e: Event) => { if (!save() && dirty) e.preventDefault(); }); // 못 남긴 글이 있으면 닫기 전에 묻는다
   on(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') save(); else checkDay(); drawStatus(); });
@@ -307,6 +382,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
   });
 
   return () => {
+    stopReading();
     clearInterval(tick);
     stopping.abort();
     if (!save() && dirty) rescue = { day, cur, edited, base };

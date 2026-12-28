@@ -1,0 +1,17 @@
+/* 하루 습관: 왼쪽 때 이름 + 캐릭터, 오른쪽 할 일 */
+.tool-routine .tool-stage { display: grid; grid-template-columns: calc(var(--u) * 28) minmax(0, 1fr); gap: calc(var(--u) * 1.6); margin-bottom: max(0px, calc(76px - var(--u) * 2)); }
+.rt-head { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: calc(var(--u) * 1); padding: calc(var(--u) * 2); text-align: center; font-size: calc(var(--u) * 4); line-height: 1.2; min-height: 0; }
+.rt-head > .icon { width: calc(var(--u) * 6); height: calc(var(--u) * 6); color: var(--main-tone); }
+.rt-head .tr { font-size: 0.5em; margin-top: 0.3em; }
+.rt-art { min-height: 0; }
+.rt-art svg { width: calc(var(--u) * 14); height: auto; display: block; }
+.rt-list { list-style: none; margin: 0; padding: 0; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: calc(var(--u) * 1); }
+.rt-list li { min-height: 0; display: grid; }
+.rt-item { border: 0; min-height: 0; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 0.4) calc(var(--u) * 2); background: var(--paper); color: var(--ink); text-align: left; font-size: calc(var(--u) * 3.4 * var(--fit, 1)); line-height: 1.2; }
+.rt-item .multi { min-width: 0; }
+.rt-item .tr { display: inline-flex; margin-right: 1em; font-size: 0.52em; }
+.rt-no { flex: none; display: grid; place-items: center; width: calc(var(--u) * 5); height: calc(var(--u) * 5); border-radius: 50%; background: var(--butter); color: var(--butter-ink); font-weight: 800; font-size: calc(var(--u) * 2.8); }
+.rt-item.done { background: var(--mint); }
+.rt-item.done .multi { opacity: 0.6; }
+.rt-item.done .rt-no { background: var(--mint-deep); color: var(--ink); }
+@media (max-aspect-ratio: 1/1) { .tool-routine .tool-stage { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); margin-bottom: 0; } .rt-art { display: none; } }

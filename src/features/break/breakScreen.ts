@@ -5,7 +5,8 @@ import { h } from '../../core/dom';
 import { holdWakeLock } from '../../core/wakeLock';
 import { UI } from '../../i18n/ui';
 import { fillTemplate, renderMulti } from '../../i18n/multi';
-import { findNextPeriod, formatRemaining, subjectIdFor } from './schedule';
+import { findNextPeriod, formatRemaining } from './schedule';
+import { dayPlan } from '../../core/dayPlan';
 import { playChime } from './chime';
 import type { BreakPlan } from './types';
 import { iconEl } from '../../ui/icons';
@@ -21,6 +22,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   let endAt = plan.endAt.getTime();
   let total = Math.max(1, endAt - now().getTime());
 
+  const LINE = ['book', 'sun', 'home']; // 이모지가 아니라 선 아이콘인 것
   const tasks: { icon: string; text: Translatable }[] = [];
   const subject = s.subjects.find(x => x.id === plan.subjectId);
   const page = pageOf(subject);
@@ -28,14 +30,16 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   if (page !== null) {
     tasks.push({ icon: 'book', text: withPage(UI.bookPageTask) });
   } else if (subject && !subject.noBook) tasks.push({ icon: 'book', text: fillTemplate(UI.bookTask, { subject }) });
+  if (plan.place) tasks.push({ icon: plan.place === 'out' ? 'sun' : 'home', text: plan.place === 'out' ? UI.playOut : UI.playIn });
   for (const id of ['toilet', ...plan.extras]) {
     const p = s.phrases.find(x => x.id === id);
     if (p) tasks.push({ icon: p.icon, text: p });
   }
 
   // 끝 화면에 보일 다음 과목. 창체처럼 책이 없는 시간은 시간표에서 찾는다
-  const upcoming = findNextPeriod(now(), s.bellSchedule);
-  const planned = upcoming && s.subjects.find(x => x.id === subjectIdFor(now(), upcoming.index, s.timetable));
+  const today = dayPlan(s, now());
+  const upcoming = findNextPeriod(now(), today.bell);
+  const planned = upcoming && s.subjects.find(x => x.id === today.subjects[upcoming.index]);
   const nextUp: Translatable | null = page !== null ? withPage(UI.endPage) : subject ?? (planned?.noBook ? planned : null);
 
   const time = h('div', { className: 'break-time' });
@@ -54,8 +58,12 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   const main = h('div', { className: 'break-main' },
     renderMulti(UI.breakTitle, langs, 'break-title'),
     h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art()),
-    h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => h('div', { className: 'task hand thin' },
-      h('span', { className: 'task-icon' }, t.icon === 'book' ? iconEl('book') : t.icon), renderMulti(t.text, langs)))));
+    h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => {
+      const card = h('button', { type: 'button', className: 'task hand thin', title: '다 했으면 눌러요', onclick: () => { card.setAttribute('aria-pressed', String(card.classList.toggle('done'))); } },
+        h('span', { className: 'task-icon' }, LINE.includes(t.icon) ? iconEl(t.icon) : t.icon), renderMulti(t.text, langs), h('span', { className: 'task-done' }, iconEl('check')));
+      card.setAttribute('aria-pressed', 'false');
+      return card;
+    })));
   const shift = (min: number) => (e: Event) => { e.stopPropagation(); endAt += min * 60e3; total = Math.max(1, total + min * 60e3); update(); };
   const minus = h('button', { className: 'btn', dataset: { action: 'minus' }, title: '1분 줄이기', ariaLabel: '1분 줄이기', onclick: shift(-1) }, iconEl('minus'), '1분');
   const controls = h('div', { className: 'break-controls' },

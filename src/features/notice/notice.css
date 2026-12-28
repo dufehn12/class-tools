@@ -60,3 +60,20 @@
 .tool-dialog input[data-field="search"] { width: 100%; }
 @media (max-aspect-ratio: 1/1) { .tool-notice .tool-actions { flex-wrap: wrap; } .tool-notice .tool-stage { grid-template: minmax(0, 1fr) calc(var(--u) * 26) auto / minmax(0, 1fr); } }
 @media (max-width: 1100px) { .tool-notice .tool-actions { flex-wrap: wrap; } }
+
+/* 같이 읽기의 번역: 한국어 아래에 작게 */
+.notice-tr { display: block; font-size: 0.5em; font-weight: 400; line-height: 1.3; color: var(--butter-ink); }
+.notice-tr span + span::before { content: " · "; }
+.notice-tr:empty { display: none; }
+.notice-tr-ko { font-size: 22px; font-weight: 800; margin: 0; }
+.tool-dialog input[data-tr] { width: 100%; }
+
+/* 다 쓴 친구: 멀리서도 보이게 화면 가득 */
+.tool-dialog .dialog.notice-done-dialog { --u: min(1vw, 1.7778vh); width: 94vw; height: 90vh; display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+.notice-done-dialog h2 { display: none; }
+.notice-done-title { display: flex; align-items: baseline; gap: 0.7em; font-size: calc(var(--u) * 3); }
+.notice-left { margin: 0; font-size: calc(var(--u) * 2.4); font-weight: 800; color: var(--mint-ink); }
+.notice-done { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
+.notice-done button { border: 0; border-radius: var(--r-in); background: var(--soft); font-size: calc(var(--u) * 2.4); font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 0.3em; min-width: 0; overflow: hidden; }
+.notice-done button.on { background: var(--mint-deep); }
+.notice-done-dialog .actions { margin: 0; }

@@ -10,6 +10,8 @@ export const FEATURES: FeatureDef[] = [
   { id: 'seats', icon: 'seat', title: { ko: '자리 바꾸기', tr: { ru: 'Места', vi: 'Đổi chỗ' } }, desc: '짝이 겹치지 않게 섞어요', group: 'pick', load: () => import('./seats').then(m => m.default) },
   { id: 'ladder', icon: 'ladder', title: { ko: '사다리 타기', tr: { ru: 'Лесенка', vi: 'Trò bậc thang' } }, desc: '순서·당첨을 사다리로 정해요', group: 'pick', load: () => import('./ladder').then(m => m.default) },
   { id: 'notice', icon: 'pencil', title: { ko: '알림장', tr: { ru: 'Дневник', vi: 'Sổ liên lạc' } }, desc: '크게 띄우고 복사해요', group: 'class', load: () => import('./notice').then(m => m.default) },
+  { id: 'routine', icon: 'list', title: { ko: '하루 습관', tr: { ru: 'Мои дела', vi: 'Việc hằng ngày' } }, desc: '아침·점심·청소·하교 때 할 일', group: 'class', load: () => import('./routine').then(m => m.default) },
+  { id: 'question', icon: 'chat', title: { ko: '오늘의 질문', tr: { ru: 'Вопрос дня', vi: 'Câu hỏi hôm nay' } }, desc: '이야기 나누기 질문과 대답 틀', group: 'class', load: () => import('./question').then(m => m.default) },
   { id: 'score', icon: 'plus', title: { ko: '점수·칭찬 온도계', tr: { ru: 'Баллы', vi: 'Điểm nhóm' } }, desc: '모둠 점수와 우리 반 목표', group: 'class', load: () => import('./score').then(m => m.default) },
   { id: 'jobs', icon: 'broom', title: { ko: '1인 1역', tr: { ru: 'Дежурство', vi: 'Trực nhật' } }, desc: '맡은 일을 차례로 돌려요', group: 'class', load: () => import('./jobs').then(m => m.default) },
   { id: 'words', icon: 'globe', title: { ko: '교실 말 카드', tr: { ru: 'Слова', vi: 'Thẻ từ' } }, desc: '러시아어·베트남어와 함께', group: 'class', load: () => import('./words').then(m => m.default) },

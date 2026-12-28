@@ -191,7 +191,7 @@ test('tabs show only their sections and are remembered', () => {
   settings.mount(again, ctx)();
   expect(again.querySelector('[data-tab="day"]')!.getAttribute('aria-current')).toBe('page');
   $('[data-tab="class"]').click();
-  expect(shown()).toEqual(['class', 'roster', 'languages']);
+  expect(shown()).toEqual(['setup', 'class', 'roster', 'languages', 'phrasebook', 'allergy']);
 });
 
 test('search finds sections in other tabs, Escape returns to the tab', () => {
@@ -206,7 +206,7 @@ test('search finds sections in other tabs, Escape returns to the tab', () => {
   expect(shown()).toEqual([]);
   expect($('.settings-none').hidden).toBe(false);
   q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-  expect(shown()).toEqual(['class', 'roster', 'languages']);
+  expect(shown()).toEqual(['setup', 'class', 'roster', 'languages', 'phrasebook', 'allergy']);
 });
 
 test('changing a field does not replace the button being clicked next', async () => {
