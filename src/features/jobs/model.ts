@@ -4,9 +4,13 @@ import { shuffle, type Rnd } from '../../core/roster';
 import { isObj } from '../../core/tools';
 
 export interface Job { id: string; name: string; need: number; locked: boolean; who: string[] } // who: 학생 id, ''는 빈 자리
-export interface JobsData { jobs: Job[]; rest: string[]; pinned: string[]; since: string } // pinned: 돌려도 그대로인 학생, since: 마지막으로 나누거나 돌린 날
+export interface JobsData { jobs: Job[]; rest: string[]; pinned: string[]; since: string;
+  every: number; // 며칠마다 바꿀까 (0 = 알리지 않기). 저절로 돌리지는 않고 알려만 준다
+  today: { day: string; done: string[]; cover: Record<string, string> }; // 그날 하루만: 다 한 학생, 결석한 학생 → 대신할 학생
+} // pinned: 돌려도 그대로인 학생, since: 마지막으로 나누거나 돌린 날
 export type Spot = { job: string; i: number } | { job: null; i: number }; // job null = 쉬는 사람
 
+export const EVERY = [[0, '알리지 않기'], [7, '1주'], [14, '2주'], [28, '4주']] as const;
 export const MAX_JOBS = 16;
 export const MAX_NEED = 10;
 const t = (ko: string, ru: string, vi: string): Translatable => ({ ko, tr: { ru, vi } });
@@ -25,6 +29,8 @@ export const JOB_NAMES: Translatable[] = [
   t('급식 정리', 'Убирать после обеда', 'Dọn sau bữa trưa'),
 ];
 export const REST = t('이번에는 쉬어요', 'Сейчас отдыхаем', 'Lượt này nghỉ');
+export const DUE = t('역할을 바꿀 때예요', 'Пора меняться', 'Đến lúc đổi việc');
+export const ALL_DONE = t('맡은 일을 모두 했어요!', 'Все дела сделаны!', 'Đã làm xong hết!');
 export const jobText = (name: string): Translatable => JOB_NAMES.find(x => x.ko === name) ?? { ko: name, tr: {} };
 
 export const cleanName = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -49,7 +55,13 @@ export function parseJobs(raw: unknown, count = 0): JobsData {
     jobs = JOB_NAMES.map((x, i) => ({ id: `basic-${i}`, name: x.ko, need: 1, locked: false, who: [] }));
     if (count) evenNeeds(jobs, count);
   }
-  return { jobs, rest: strs(r.rest), pinned: strs(r.pinned), since: typeof r.since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.since) ? r.since : '' };
+  const day = isObj(r.today) ? r.today : {};
+  return { jobs, rest: strs(r.rest), pinned: strs(r.pinned), since: typeof r.since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.since) ? r.since : '',
+    every: EVERY.find(([n]) => n === r.every)?.[0] ?? 0,
+    today: {
+      day: typeof day.day === 'string' ? day.day : '', done: strs(day.done),
+      cover: isObj(day.cover) ? Object.fromEntries(Object.entries(day.cover).filter((e): e is [string, string] => typeof e[1] === 'string')) : {},
+    } };
 }
 
 // 명단·인원이 바뀐 뒤 앞뒤를 맞춘다: 지워진 학생은 빼고, 넘치거나 새로 온 학생은 쉬는 자리로
@@ -69,6 +81,33 @@ export function tidy(d: JobsData, roster: Student[]): void {
   }
   d.rest = [...d.rest.filter(take), ...over, ...left];
   d.pinned = d.pinned.filter(id => roster.some(s => s.id === id));
+}
+
+// 날이 바뀌면 오늘 확인과 대신할 친구를 비운다
+export function freshDay(d: JobsData, day: string): void {
+  if (d.today.day !== day) d.today = { day, done: [], cover: {} };
+}
+
+// 바꾸기로 한 날이 지났나
+export function isDue(d: JobsData, day: string): boolean {
+  if (!d.every || !d.since) return false;
+  return Math.round((Date.parse(day) - Date.parse(d.since)) / 86400000) >= d.every;
+}
+
+// 역할이 있는 학생들 (빈 자리는 빼고)
+const workers = (d: JobsData) => d.jobs.flatMap(j => j.who).filter(Boolean);
+// 오늘 해야 할 일: 온 학생의 자리와, 대신할 친구가 정해진 결석 자리
+export const duties = (d: JobsData, away: string[]) => workers(d).filter(id => !away.includes(id) || d.today.cover[id]);
+export const uncovered = (d: JobsData, away: string[]) => workers(d).filter(id => away.includes(id) && (!d.today.cover[id] || away.includes(d.today.cover[id])));
+export const allDone = (d: JobsData, away: string[]) => { const l = duties(d, away); return l.length > 0 && l.every(id => d.today.done.includes(id)); };
+
+// 결석한 자리를 오늘 하루 대신할 친구: 쉬는 친구부터, 모자라면 맡은 일이 있는 친구 가운데서
+export function coverAway(d: JobsData, away: string[], rnd: Rnd = Math.random): void {
+  const need = uncovered(d, away);
+  const busy = new Set(Object.entries(d.today.cover).filter(([id]) => !need.includes(id)).map(([, id]) => id));
+  const free = (list: string[]) => shuffle(list.filter(id => id && !away.includes(id) && !busy.has(id)), rnd);
+  const pool = [...free(d.rest), ...free(workers(d))];
+  need.forEach((id, i) => { if (pool[i]) d.today.cover[id] = pool[i]; else delete d.today.cover[id]; });
 }
 
 export const isAssigned = (d: JobsData) => d.jobs.some(j => j.who.some(Boolean));

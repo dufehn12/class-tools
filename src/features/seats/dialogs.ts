@@ -24,8 +24,8 @@ function plainRoom(p: Pick<Past, 'shape' | 'seats'>, view: SeatState['view'], by
 
 function wide(body: HTMLElement): void { body.closest('.dialog')?.classList.add('seats-dialog'); }
 
-const KIND: Record<Broken['kind'], string> = { apart: '떨어뜨릴 짝이 가까이 있어요', front: '앞자리가 아니에요', mate: '지난번과 짝이 같아요', seat: '지난번과 자리가 같아요' };
-type Tab = 'lock' | 'front' | 'apart' | 'last';
+const KIND: Record<Broken['kind'], string> = { apart: '떨어뜨릴 짝이 가까이 있어요', near: '도우미 짝이 떨어져 있어요', front: '앞자리가 아니에요', mate: '전에 짝이었어요', seat: '지난번과 자리가 같아요' };
+type Tab = 'lock' | 'front' | 'near' | 'apart' | 'last';
 
 export function openRules(ctx: AppContext, st: SeatState, broken: Broken[], save: (r: Rules) => Broken[]): void {
   const roster = ctx.store.get().roster;
@@ -61,29 +61,35 @@ export function openRules(ctx: AppContext, st: SeatState, broken: Broken[], save
         b.setAttribute('aria-pressed', String(on));
         return b;
       }))],
-    apart: () => {
-      const pick = (field: string, first: string) => {
-        const s = h('select', { ariaLabel: first, dataset: { field } }, h('option', { value: '' }, first), ...roster.map(x => h('option', { value: x.id }, `${x.no}번 ${x.name}`.trim())));
-        return s;
-      };
-      const a = pick('apart-a', '한 학생'), b = pick('apart-b', '다른 학생');
-      const add = () => {
-        if (!a.value || !b.value || a.value === b.value || rules.apart.some(p => p.includes(a.value) && p.includes(b.value))) return;
-        set({ apart: [...rules.apart, [a.value, b.value]] });
-      };
-      const pairs = rules.apart.filter(p => p.every(known));
-      return [h('p', { className: 'hint' }, '두 학생을 옆자리와 앞뒤 자리에 앉히지 않아요. 통로 건너 옆자리도 피해요.'),
-        h('div', { className: 'row' }, a, b, button('넣기', add, { icon: 'plus', action: 'apart-add' })),
-        h('div', { className: 'seats-chips' }, ...pairs.map(p => h('span', { className: 'seats-chip on' }, `${nameOf(p[0])} · ${nameOf(p[1])}`,
-          button('', () => set({ apart: rules.apart.filter(x => x !== p) }), { icon: 'close', kind: 'quiet', action: 'apart-remove', title: '빼기' }))))];
-    },
+    near: () => pairTab('near', st.shape.pair === 2 ? '두 학생을 짝꿍으로 앉혀요. 우리말이 서툰 친구 옆에 도와줄 친구를 앉힐 때 써요.' : '두 학생을 바로 옆이나 앞뒤에 앉혀요. 우리말이 서툰 친구 곁에 도와줄 친구를 앉힐 때 써요.'),
+    apart: () => pairTab('apart', '두 학생을 옆자리와 앞뒤 자리에 앉히지 않아요. 통로 건너 옆자리도 피해요.'),
     last: () => {
       const check = (field: 'newSeat' | 'newMate', text: string) => h('label', { className: 'seats-check' },
         h('input', { type: 'checkbox', checked: rules[field], dataset: { field }, onchange: e => set({ [field]: (e.target as HTMLInputElement).checked }) }), text);
+      const back = segmented('짝을 견줄 기록', [['1', '지난번만'], ['3', '지난 3번'], ['10', '지난 10번']] as const, (rules.back ?? 1) >= 10 ? '10' : (rules.back ?? 1) > 1 ? '3' : '1', v => set({ back: Number(v) }));
       return [h('p', { className: 'hint' }, st.history.length ? `마지막으로 확정한 ${dayText(st.history[0].date)} 자리와 견줘요.` : '자리를 정한 뒤 [확정하기]를 눌러 두면 다음에 섞을 때 견줘요.'),
-        check('newSeat', '지난번과 같은 자리 피하기'), check('newMate', '지난번과 같은 짝 피하기')];
+        check('newSeat', '지난번과 같은 자리 피하기'), check('newMate', '전에 짝이었던 친구 피하기'),
+        ...(rules.newMate ? [h('div', { className: 'seats-check' }, back, `확정한 기록 ${st.history.length}개가 있어요`)] : [])];
     },
   };
+
+  // 두 학생을 골라 넣는 칸: 도우미 짝과 떨어뜨리기가 함께 쓴다
+  function pairTab(kind: 'near' | 'apart', hint: string): (Node | string)[] {
+    const pick = (field: string, first: string) => {
+      const s = h('select', { ariaLabel: first, dataset: { field } }, h('option', { value: '' }, first), ...roster.map(x => h('option', { value: x.id }, `${x.no}번 ${x.name}`.trim())));
+      return s;
+    };
+    const a = pick(`${kind}-a`, '한 학생'), b = pick(`${kind}-b`, '다른 학생');
+    const add = () => {
+      if (!a.value || !b.value || a.value === b.value || [...rules.apart, ...rules.near ?? []].some(p => p.includes(a.value) && p.includes(b.value))) return;
+      set({ [kind]: [...rules[kind] ?? [], [a.value, b.value]] });
+    };
+    const pairs = (rules[kind] ?? []).filter(p => p.every(known));
+    return [h('p', { className: 'hint' }, hint),
+      h('div', { className: 'row' }, a, b, button('넣기', add, { icon: 'plus', action: `${kind}-add` })),
+      h('div', { className: 'seats-chips' }, ...pairs.map(p => h('span', { className: 'seats-chip on' }, `${nameOf(p[0])} · ${nameOf(p[1])}`,
+        button('', () => set({ [kind]: (rules[kind] ?? []).filter(x => x !== p) }), { icon: 'close', kind: 'quiet', action: `${kind}-remove`, title: '빼기' }))))];
+  }
 
   function result(): HTMLElement {
     if (!broken.length) return h('div', { className: 'seats-result ok' }, iconEl('check'), '지금 자리는 규칙을 모두 지켰어요');
@@ -95,7 +101,7 @@ export function openRules(ctx: AppContext, st: SeatState, broken: Broken[], save
   function draw(): void {
     const had = body.contains(document.activeElement) ? { ...(document.activeElement as HTMLElement).dataset } : null;
     body.replaceChildren(result(),
-      segmented('규칙', [['lock', '고정 자리'], ['front', '앞자리'], ['apart', '떨어뜨리기'], ['last', '지난번 피하기']] as const, tab, t => { tab = t; draw(); }),
+      segmented('규칙', [['lock', '고정 자리'], ['front', '앞자리'], ['near', '도우미 짝'], ['apart', '떨어뜨리기'], ['last', '지난번 피하기']] as const, tab, t => { tab = t; draw(); }),
       h('div', { className: 'seats-tab' }, ...tabs[tab]()));
     for (const [k, v] of Object.entries(had ?? {})) body.querySelector<HTMLElement>(`[data-${k}="${v}"]`)?.focus();
   }
@@ -132,6 +138,16 @@ export function openPast(ctx: AppContext, st: SeatState, on: { use(p: Past): voi
     button('닫기', () => close(), { kind: 'primary' })));
   draw();
   wide(body);
+}
+
+// 섞지 않고 차례로 옮기기
+export function openMove(run: (kind: 'row' | 'col') => void): void {
+  const go = (kind: 'row' | 'col') => () => { close(); run(kind); };
+  const close = openDialog('차례로 옮기기', h('p', { className: 'hint' }, '섞지 않고 그대로 옮겨요. 고정한 학생은 움직이지 않아요.'),
+    h('div', { className: 'seats-move' },
+      button('한 줄씩 뒤로', go('row'), { action: 'move-row' }), h('span', {}, '맨 뒷줄은 맨 앞으로 와요'),
+      button('옆 분단으로', go('col'), { action: 'move-col' }), h('span', {}, '끝 분단은 첫 분단으로 가요')),
+    h('div', { className: 'actions' }, button('취소', () => close(), { kind: 'quiet' })));
 }
 
 // 자리표만 A4 가로로. 화면에는 보이지 않는 종이를 붙였다가 인쇄가 끝나면 뗀다. 반환값 = 바로 떼기

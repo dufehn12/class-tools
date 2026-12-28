@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mountPick } from '../src/features/pick';
-import { drawNames, fitNames, forDay, parsePick, undoDraw, type PickState } from '../src/features/pick/logic';
+import { drawNames, fitNames, forDay, packPick, parsePick, parsePickAll, replaceOne, undoDraw, type PickState } from '../src/features/pick/logic';
 import { numberRoster } from '../src/core/roster';
 import { readTool, writeTool } from '../src/core/tools';
 import { makeCtx } from './helpers';
@@ -141,4 +141,55 @@ test('명단이 없으면 넣기를 안내하고, 나가면 타이머와 키를 
   ctx.store.update(s => { s.roster = numberRoster(3); });
   off(); space();
   expect(state().log).toHaveLength(0);
+});
+
+test('다른 친구로 바꾸면 바뀐 친구는 남은 친구로 돌아가고 횟수도 옮겨 간다', () => {
+  const s = drawNames(start({ used: ['c', 'd', 'e'] }), IDS).state;
+  const [id] = s.log[0].ids, other = id === 'a' ? 'b' : 'a';
+  const r = replaceOne(s, IDS, id)!;
+  expect(r.log).toEqual([{ ids: [other], once: true }]);
+  expect(r.used).toEqual(['c', 'd', 'e', other]);
+  expect(r.total).toEqual({ [other]: 1 });
+  expect(undoDraw(r)).toMatchObject({ used: ['c', 'd', 'e'], total: {}, log: [] });
+  expect(replaceOne(start({ used: IDS, log: [{ ids: ['a'], once: true }] }), IDS, 'a')).toBeNull(); // 남은 친구가 없다
+});
+
+test('전부터 쓰던 저장값은 친구 뽑기로 그대로 이어진다', () => {
+  const old = { mode: 'once', count: 2, used: ['a'], skip: [], day: 'd', log: [{ ids: ['a'], once: true }] };
+  const a = parsePickAll(old);
+  expect(a.student).toMatchObject(old);
+  expect(a.view).toBe('student');
+  expect(parsePick(packPick(a))).toMatchObject(old);
+});
+
+test('모둠 뽑기는 친구 뽑기 기록을 건드리지 않고, 모둠이 없으면 만들러 가게 한다', () => {
+  const { ctx, el, $, state } = screen(4, true);
+  space();
+  const before = state();
+  $('[data-value="group"]').click();
+  expect($('[data-action="go-groups"]')).not.toBeNull();
+  ctx.store.update(s => { s.tools.groups = { groups: [{ name: '해', ids: [] }, { name: '달', ids: [] }] }; });
+  off(); off = mountPick(el, ctx, { now });
+  space();
+  expect(['해', '달']).toContain($('.pick-names').textContent);
+  expect(state()).toEqual(before);
+  expect(readTool(ctx, 'pick', parsePickAll).group.log).toHaveLength(1);
+});
+
+test('발표 순서: 결석을 빼고 한 번씩 섞고, 차례를 넘기고, 지워진 친구가 있어도 차례가 맞다', () => {
+  const { ctx, el, $ } = screen(4, true);
+  ctx.store.update(s => { s.roster[0].away = '2026-12-22'; });
+  $('[data-value="order"]').click();
+  space();
+  const order = () => readTool(ctx, 'pick', parsePickAll).order;
+  expect([...order().ids].sort()).toEqual(ctx.store.get().roster.slice(1).map(s => s.id).sort());
+  space(); space();
+  expect(order().at).toBe(2);
+  const third = $('.order-list .now').textContent!.slice(1);
+  ctx.store.update(s => { s.roster = s.roster.filter(x => x.id !== order().ids[0]); });
+  off(); off = mountPick(el, ctx, { now });
+  expect($('.order-list .now').textContent!.slice(1)).toBe(third);
+  space(); space(); // 끝난 뒤에는 넘어가지 않는다
+  expect(el.querySelector('.order-list .now')).toBeNull();
+  expect($('.order-now').textContent).toContain('모두 발표했어요');
 });

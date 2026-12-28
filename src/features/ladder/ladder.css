@@ -1,0 +1,36 @@
+/* 사다리 타기: 위는 이름, 가운데 사다리, 아래는 결과. 사람마다 길 색이 다르고, 도착 칸에 이름도 함께 적는다 */
+.tool-ladder .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+.ladder { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); padding: calc(var(--u) * 1.4); }
+.ladder-ends { flex: none; display: grid; font-weight: 800; line-height: 1.1; }
+.ladder-top, .ladder-end { box-sizing: border-box; min-width: 0; margin: 0 calc(var(--u) * 0.4); border: 0; border-radius: var(--r-in); background: var(--butter); color: var(--ink); font: inherit; font-weight: 800; text-align: center; }
+.ladder-top { min-height: calc(var(--u) * 5.4); padding: 0 0.2em; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ladder-top:hover:not(:disabled) { background: var(--butter-deep); }
+.ladder-top:disabled { cursor: default; }
+.ladder-end { height: calc(var(--u) * 8.4); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--soft); }
+.ladder-end b, .ladder-end span { max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.ladder-end span { font-size: 0.8em; }
+.ladder-end span:empty { display: none; }
+.ladder-art { flex: 1; min-height: 0; position: relative; }
+/* 출발 전: 가로줄이 숨어 있다는 뜻으로 가운데를 덮는다 */
+.ladder-say { position: absolute; inset: 12% 4%; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: var(--r); background: var(--main); color: var(--main-ink); font-size: calc(var(--u) * 4); line-height: 1.25; }
+.ladder-say .ko { font-weight: 800; }
+.ladder-say .tr { font-size: 0.62em; opacity: 1; }
+.ladder-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ladder-art polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.ladder-art .rail { stroke: var(--field); stroke-width: calc(var(--u) * 0.45); }
+.ladder-art .path { stroke: var(--p); stroke-width: calc(var(--u) * 0.6); opacity: 0.45; }
+.ladder-art .path.last { stroke-width: calc(var(--u) * 0.9); opacity: 1; }
+
+.p0 { --p: #e8839c; } .p1 { --p: #5aa9e6; } .p2 { --p: #63bf7d; } .p3 { --p: #f3a24b; } .p4 { --p: #a98be0; }
+.p5 { --p: #d6b11f; } .p6 { --p: #48b8b0; } .p7 { --p: #c98a5e; } .p8 { --p: #8fa4c9; } .p9 { --p: #e07bc4; }
+.ladder-top.on, .ladder-end.on { background: color-mix(in srgb, var(--p) 42%, #fff); }
+
+.ladder-foot { flex: none; min-height: 50px; padding-right: 180px; display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.ladder-foot .btn { white-space: nowrap; }
+.ladder-foot .btn.primary { font-size: calc(var(--u) * 2); padding: 0.35em 1.3em; }
+.ladder-foot .multi { display: flex; align-items: center; gap: 0.9em; font-size: calc(var(--u) * 2); font-weight: 800; white-space: nowrap; }
+.ladder-foot .multi .tr { font-size: 0.8em; font-weight: 400; opacity: 1; }
+.ladder-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.ladder-setup input { min-width: 0; }
+.ladder-msg { margin: 0; min-height: 1.5em; font-weight: 800; color: var(--pink-ink); }
+@media (max-aspect-ratio: 1/1) { .ladder-foot { padding-right: 0; flex-wrap: wrap; } }

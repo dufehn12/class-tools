@@ -12,6 +12,7 @@ export interface PickState {
   skip: string[]; // 다음 한 번만 뺄 학생
   day: string; // log와 skip의 날짜
   log: Draw[];
+  total: Record<string, number>; // 지금까지 발표한 횟수 (선생님 기록 창에서만 보인다)
 }
 
 const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
@@ -28,7 +29,14 @@ export function parsePick(raw: unknown): PickState {
     log: (Array.isArray(r.log) ? r.log : []).filter(isObj)
       .map(d => ({ ids: ids(d.ids), once: d.once === true, ...(Array.isArray(d.prev) ? { prev: ids(d.prev) } : {}) }))
       .filter(d => d.ids.length),
+    total: isObj(r.total) ? Object.fromEntries(Object.entries(r.total).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) > 0)) : {},
   };
+}
+
+function count(total: Record<string, number>, list: string[], d: 1 | -1): Record<string, number> {
+  const out = { ...total };
+  for (const id of list) { out[id] = (out[id] ?? 0) + d; if (out[id] <= 0) delete out[id]; }
+  return out;
 }
 
 // 날이 바뀌면 오늘 기록만 비운다
@@ -39,6 +47,11 @@ export const remaining = (s: PickState, present: string[]) => present.filter(id 
 
 // 모자라면 남은 친구를 다 뽑고, 나머지는 새 바퀴에서 채운다
 export function drawNames(s: PickState, present: string[], rnd: Rnd = Math.random): { state: PickState; ids: string[] } {
+  const r = drawOnly(s, present, rnd);
+  return r.ids.length ? { ...r, state: { ...r.state, total: count(s.total, r.ids, 1) } } : r;
+}
+
+function drawOnly(s: PickState, present: string[], rnd: Rnd): { state: PickState; ids: string[] } {
   const all = candidates(s, present);
   const n = Math.min(s.count, all.length);
   if (!n) return { state: s, ids: [] };
@@ -58,7 +71,52 @@ export function undoDraw(s: PickState): PickState {
   const last = s.log.at(-1);
   if (!last) return s;
   const used = !last.once ? s.used : last.prev ?? s.used.filter(id => !last.ids.includes(id));
-  return { ...s, used, log: s.log.slice(0, -1) };
+  return { ...s, used, log: s.log.slice(0, -1), total: count(s.total, last.ids, -1) };
+}
+
+// 아직 준비가 안 된 친구를 다른 친구로 바꾼다. 바뀐 친구는 '아직'으로 돌아가 나중에 다시 뽑힌다.
+// 바꿀 친구가 없으면 null
+export function replaceOne(s: PickState, present: string[], id: string, rnd: Rnd = Math.random): PickState | null {
+  const last = s.log.at(-1);
+  if (!last?.ids.includes(id)) return null;
+  const pool = candidates(s, present).filter(x => !last.ids.includes(x) && (!last.once || !s.used.includes(x)));
+  if (!pool.length) return null;
+  const next = shuffle(pool, rnd)[0];
+  return {
+    ...s,
+    used: last.once ? [...s.used.filter(x => x !== id), next] : s.used,
+    log: [...s.log.slice(0, -1), { ...last, ids: last.ids.map(x => (x === id ? next : x)) }],
+    total: count(count(s.total, [id], -1), [next], 1),
+  };
+}
+
+// ── 화면 전체 저장값: 맨 바깥은 친구 뽑기(전부터 쓰던 모양 그대로), 그 안에 모둠 뽑기와 발표 순서
+export type View = 'student' | 'group' | 'order';
+export interface Order { of: 'student' | 'group'; ids: string[]; at: number } // at: 지금 발표하는 차례
+export interface PickAll { view: View; student: PickState; group: PickState; order: Order }
+
+export function parsePickAll(raw: unknown): PickAll {
+  const r = isObj(raw) ? raw : {};
+  const o = isObj(r.order) ? r.order : {};
+  const list = ids(o.ids);
+  const at = Math.floor(Number(o.at));
+  return {
+    view: r.view === 'group' || r.view === 'order' ? r.view : 'student',
+    student: parsePick(raw),
+    group: parsePick(r.group),
+    order: { of: o.of === 'group' ? 'group' : 'student', ids: list, at: at >= 0 && at <= list.length ? at : 0 },
+  };
+}
+export const packPick = (a: PickAll) => ({ ...a.student, view: a.view, group: a.group, order: a.order });
+
+// 순서표의 칸 수: 이름이 가장 크게 보이는 쪽
+export function orderCols(n: number, chars: number, w = 92, tall = 33): { cols: number; size: number } {
+  let best = { cols: 1, size: 0 };
+  for (let cols = 1; cols <= 8; cols++) {
+    const size = Math.min(5, (w / cols - 5.4) / (chars + 1.3), tall / Math.ceil(n / cols) / 1.75);
+    if (size > best.size) best = { cols, size };
+  }
+  return best;
 }
 
 export const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]);

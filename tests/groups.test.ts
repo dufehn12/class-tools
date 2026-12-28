@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { mountGroups } from '../src/features/groups';
-import { bestLayout, brokenRules, groupCount, makeGroups, parseGroupsState, type Pair } from '../src/features/groups/logic';
+import { bestLayout, brokenRules, groupCount, groupsFromSeats, makeGroups, matesOf, parseGroupsState, rolesOf, type Pair } from '../src/features/groups/logic';
 import { numberRoster } from '../src/core/roster';
 import { readTool, writeTool } from '../src/core/tools';
 import { makeCtx } from './helpers';
@@ -121,4 +121,36 @@ test('지워진 학생이 있어도 열리고, 명단이 없으면 안내한다'
   off();
   off = () => {};
   expect(screen(0).el.querySelector('.tool-empty')).not.toBeNull();
+});
+
+test('지난번 모둠 친구는 되도록 피하고, 선생님 규칙이 늘 먼저다', () => {
+  const old = wrap(makeGroups(ids(24), 6, { apart: [], together: [] }));
+  const avoid = matesOf(old);
+  expect(avoid).toHaveLength(36);
+  const again = (groups: string[][]) => matesOf(wrap(groups)).filter(([a, b]) => avoid.some(p => p.includes(a) && p.includes(b))).length;
+  const together: Pair[] = [avoid[0]];
+  for (let i = 0; i < 5; i++) {
+    expect(again(makeGroups(ids(24), 6, { apart: [], together: [] }, Math.random, avoid))).toBeLessThanOrEqual(3);
+    expect(brokenRules(wrap(makeGroups(ids(24), 6, { apart: [], together }, Math.random, avoid)), { apart: [], together })).toEqual([]);
+  }
+});
+
+test('모둠 역할: 빠지는 역할이 없고, 돌리면 다음 친구에게 간다', () => {
+  const r = (turn: number) => ({ on: true, names: ['가', '나', '다', '라'], turn });
+  for (const size of [1, 2, 3, 4, 6]) for (const turn of [0, 1, 5]) {
+    const all = Array.from({ length: size }, (_, k) => rolesOf(k, size, r(turn))).flat();
+    expect(all.sort()).toEqual(['가', '나', '다', '라']);
+  }
+  expect(rolesOf(0, 4, r(1))).toEqual(['나']);
+});
+
+test('자리표로 모둠을 만든다: 온 친구만, 분단대로 또는 앞뒤 네 명씩', () => {
+  const seats = Object.fromEntries(ids(12).map((id, i) => [`${Math.floor(i / 4)}-${i % 4}`, id])); // 2분단 짝꿍, 3줄
+  const raw = { shape: { cols: 2, pair: 2, rows: 3, off: [] }, seats };
+  const col = groupsFromSeats(raw, ids(12).slice(1), 'col');
+  expect(col.map(g => [g.name, g.ids.length])).toEqual([['1분단', 5], ['2분단', 6]]);
+  const four = groupsFromSeats(raw, ids(12), 'four');
+  expect(four.map(g => g.ids.length)).toEqual([4, 2, 4, 2]);
+  expect(four[0].ids).toEqual(['s0', 's1', 's4', 's5']);
+  expect(groupsFromSeats('x', ids(3), 'col')).toEqual([]);
 });

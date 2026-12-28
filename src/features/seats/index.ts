@@ -3,15 +3,15 @@ import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Student } from '../../core/types';
 import type { Rnd } from '../../core/roster';
 import { h } from '../../core/dom';
-import { labelOf } from '../../core/roster';
+import { isAway, labelOf } from '../../core/roster';
 import { readTool, writeTool } from '../../core/tools';
 import { ymd } from '../../dashboard/day';
 import { iconEl } from '../../ui/icons';
 import { playSound } from '../../ui/sound';
 import { button, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
-import { openPast, openRules, printSeats } from './dialogs';
+import { openMove, openPast, openRules, printSeats } from './dialogs';
 import { drawRoom, nameSize } from './room';
-import { MAX, addHistory, brokenRules, dayText, fitSeats, nextHidden, openSeats, parseSeats, sameSeats, shuffleSeats, swapSeats, type SeatState } from './rules';
+import { MAX, addHistory, brokenRules, dayText, fitSeats, moveSeats, nextHidden, openSeats, parseSeats, sameSeats, shuffleSeats, swapSeats, type SeatState } from './rules';
 import './seats.css';
 
 export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new Date(), rnd = Math.random }: { now?: () => Date; rnd?: Rnd } = {}): () => void {
@@ -50,14 +50,20 @@ export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new D
   }
 
   // 지난번 자리: 지금 자리를 이미 확정했으면 그 앞의 기록과 견준다
-  const previous = () => st.history.find(p => !sameSeats(p.seats, st.seats));
-  const broken = () => brokenRules(st.seats, st.shape, st.rules, previous());
+  const previous = () => st.history.findIndex(p => !sameSeats(p.seats, st.seats));
+  const older = (i: number) => st.history.slice(i + 1, i + (st.rules.back ?? 1));
+  const broken = () => { const i = previous(); return brokenRules(st.seats, st.shape, st.rules, st.history[i], i < 0 ? [] : older(i)); };
 
   function mix(): void {
-    const next = shuffleSeats({ shape: st.shape, seats: st.seats, ids: ids(), rules: st.rules, prev: st.history[0], rnd });
+    const next = shuffleSeats({ shape: st.shape, seats: st.seats, ids: ids(), rules: st.rules, prev: st.history[0], olds: older(0), rnd });
     pop = 'all';
     playSound(ctx, 'pop');
     change({ ...next, hidden: st.reveal === 'one' ? Object.keys(next.seats) : [] });
+  }
+  function move(kind: 'row' | 'col'): void {
+    pop = 'all';
+    playSound(ctx, 'pop');
+    change({ seats: moveSeats(st.seats, st.shape, st.rules.locks, kind), hidden: [] });
   }
   function show(key: string | undefined): void {
     if (key === undefined) return;
@@ -137,6 +143,7 @@ export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new D
     else if (who) {
       seat.classList.add('hand', 'thin');
       seat.append(h('span', { className: 'name' }, name));
+      if (isAway(who, ymd(now()))) { seat.classList.add('away'); seat.append(h('small', {}, '결석')); }
       seat.style.setProperty('--fs', String(nameSize(name, size.w, size.h)));
     } else { seat.classList.add('empty'); seat.setAttribute('aria-label', '빈자리'); }
     if (picked === key) seat.classList.add('picked');
@@ -167,19 +174,20 @@ export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new D
     const covered = st.hidden.length > 0;
     const rules = button('선생님 규칙', () => openRules(ctx, st, broken(), r => { st.rules = r; save(); return broken(); }), { icon: 'lock', action: 'rules' });
     if (!covered && broken().length) { rules.append(h('span', { className: 'seats-mark' }, '!')); rules.title = '확인할 것이 있어요'; }
+    const shift = button('옮기기', () => openMove(move), { icon: 'redo', action: 'move', title: '섞지 않고 줄이나 분단을 차례로 옮겨요' });
     const shape = button('교실 모양', () => { editing = !editing; picked = null; draw(); }, { icon: 'grid', action: 'shape' });
     shape.setAttribute('aria-pressed', String(editing));
     const old = button('지난 자리', () => openPast(ctx, st, {
       use: p => change({ shape: p.shape, seats: p.seats, hidden: [] }),
       remove: p => { st.history = st.history.filter(x => x !== p); save(); },
     }), { icon: 'calendar', action: 'past' });
-    const print = button('인쇄', () => { stopPrint(); stopPrint = printSeats(ctx, st, dayText(ymd(now()))); }, { icon: 'print', action: 'print' });
+    const print = button('', () => { stopPrint(); stopPrint = printSeats(ctx, st, dayText(ymd(now()))); }, { icon: 'print', action: 'print', title: '자리표 인쇄' });
     // 공개하기 전에는 결과가 새어 나갈 수 있는 것을 잠근다
-    for (const b of [rules, shape, print]) b.disabled = covered;
+    for (const b of [rules, shape, shift, print]) b.disabled = covered;
     old.disabled = covered || !st.history.length;
     bar.replaceChildren(
       segmented('보는 쪽', [['student', '학생 눈'], ['teacher', '선생님 눈']] as const, st.view, v => { st.view = v; save(); }),
-      shape, rules, old, print, soundButton(ctx));
+      shift, shape, rules, old, print, soundButton(ctx));
   }
 
   function footer(): HTMLElement {
