@@ -118,7 +118,7 @@
 }
 
 /* ── 1. 햇살 다락방 (reader) ── */
-.theme-reader { background: #e3d5c1; }
+.theme-reader { background: #f8e0d8; }
 .theme-reader .rd-bg {
   position: absolute;
   inset: 0;
@@ -127,45 +127,17 @@
   object-fit: cover;
   pointer-events: none;
 }
-.theme-reader .rd-bg-base { opacity: 1; }
-.theme-reader .rd-beam {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    118deg,
-    rgba(246, 197, 107, 0.16) 14%,
-    rgba(246, 197, 107, 0.08) 44%,
-    rgba(246, 197, 107, 0) 68%
-  );
-  opacity: 1;
-  transition: opacity var(--stage-t) ease;
-}
-.theme-reader[data-stage="2"] .rd-beam,
-.theme-reader[data-stage="3"] .rd-beam {
-  opacity: 0;
-}
-.theme-reader .rd-page-turn {
-  position: absolute;
-  left: 50.5%;
-  top: 59.5%;
-  width: 5.8%;
-  height: 5.5%;
-  border-radius: 3px 10px 4px 2px;
-  background: linear-gradient(90deg, rgba(255, 248, 234, 0.92), rgba(242, 229, 206, 0.85));
-  transform-origin: 95% 90%;
-  opacity: 0;
-  pointer-events: none;
-}
-.theme-reader .rd-page-turn.flip {
-  animation: rd-page-flip 1.2s cubic-bezier(.42, .08, .35, 1) forwards;
-}
-@keyframes rd-page-flip {
-  0% { opacity: 0; transform: rotate(12deg) scaleX(0.95); }
-  18% { opacity: 0.92; transform: rotate(6deg) scaleX(0.75); }
-  62% { opacity: 0.85; transform: rotate(-18deg) scaleX(-0.75); }
-  100% { opacity: 0; transform: rotate(-28deg) scaleX(-1); }
-}
+.theme-reader .rd-part { position: absolute; height: auto; pointer-events: none; will-change: transform; }
+/* 아이와 커튼은 짧게 바꿔치기한다(길게 겹치면 얼굴이 두 개로 보임) */
+.theme-reader .rd-part[data-show] { transition: opacity 0.15s linear; }
+.theme-reader.rd-old .rd-part { display: none; }
+/* 흐린 날 배경이 단계만큼 스며든다. 빛은 배경이 바꾸므로 공통 어둡기는 조금만 */
+.theme-reader[data-stage="1"] .rd-dusk { opacity: 0.35; }
+.theme-reader[data-stage="2"] .rd-dusk { opacity: 0.75; }
+.theme-reader[data-stage="3"] .rd-dusk { opacity: 1; }
+.theme-reader:not(.rd-old)[data-stage="1"] .theme-dim { opacity: 0.03; }
+.theme-reader:not(.rd-old)[data-stage="2"] .theme-dim { opacity: 0.08; }
+.theme-reader:not(.rd-old)[data-stage="3"] .theme-dim { opacity: 0.18; }
 .theme-reader .rd-story-layer {
   position: absolute;
   inset: 0;
@@ -175,89 +147,44 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 8.6%;
+  width: 6.6%;
   height: auto;
-  margin-left: -4.3%;
-  margin-top: -4.3%;
+  margin-left: -3.3%;
+  margin-top: -3.3%;
   will-change: transform, opacity;
   opacity: 0;
 }
 
+/* ── 부품으로 나눈 테마 공통(호수, 반딧불, 꽃): parts.ts ── */
+.tp-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.tp-part { position: absolute; height: auto; pointer-events: none; will-change: transform; }
+.theme .tp-part[data-show] { transition: opacity 0.15s linear; }
+.theme.tp-old .tp-part, .theme.tp-old .tp-bg:not(.tp-old-bg), .theme.tp-old .lk-wave { display: none; }
+/* 흐린 배경이 단계만큼 스며든다. 빛은 배경이 바꾸므로 공통 어둡기는 조금만 */
+.theme[data-stage="1"] .tp-gray { opacity: 0.5; }
+.theme[data-stage="2"] .tp-gray { opacity: 0.8; }
+.theme[data-stage="3"] .tp-gray { opacity: 1; }
+.theme:has(.tp-gray):not(.tp-old)[data-stage="1"] .theme-dim { opacity: 0.03; }
+.theme:has(.tp-gray):not(.tp-old)[data-stage="2"] .theme-dim { opacity: 0.08; }
+.theme:has(.tp-gray):not(.tp-old)[data-stage="3"] .theme-dim { opacity: 0.18; }
+
 /* ── 2. 거울 호수 (lake) ── */
-.theme-lake { background: #6484a6; }
-.theme-lake .lk-water-box {
+.theme-lake { background: #c5dcf0; }
+.theme-lake .scene-stage { container-type: inline-size; }
+.theme-lake .lk-wave {
   position: absolute;
   left: 0;
-  top: 58%;
   width: 100%;
-  height: 42%;
-  overflow: hidden;
+  background-repeat: repeat-x;
   pointer-events: none;
+  will-change: transform, background-position;
 }
-.theme-lake .lk-reflect-wrap {
-  position: absolute;
-  inset: 0;
-  opacity: 0.55;
-  transition: opacity var(--stage-t) ease;
-}
-.theme-lake[data-stage="1"] .lk-reflect-wrap { opacity: 0.45; }
-.theme-lake[data-stage="2"] .lk-reflect-wrap { opacity: 0.25; }
-.theme-lake[data-stage="3"] .lk-reflect-wrap { opacity: 0.05; }
-.theme-lake .lk-strip {
-  position: absolute;
-  left: -3%;
-  width: 106%;
-  background-repeat: no-repeat;
-  background-size: 100% 1000%;
-  will-change: transform;
-}
-.theme-lake .lk-shimmer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity var(--stage-t) ease;
-}
-.theme-lake[data-stage="1"] .lk-shimmer { opacity: 0.55; }
-.theme-lake[data-stage="2"] .lk-shimmer { opacity: 0.18; }
-.theme-lake[data-stage="3"] .lk-shimmer { opacity: 0; }
-.theme-lake .lk-glint {
-  position: absolute;
-  height: 0.65%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255, 241, 200, 0), rgba(255, 236, 185, 0.85) 50%, rgba(255, 241, 200, 0));
-  will-change: opacity, transform;
-}
-.theme-lake .lk-ripples {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.14;
-  transition: opacity var(--stage-t) ease;
-}
-.theme-lake[data-stage="1"] .lk-ripples { opacity: 0.42; }
-.theme-lake[data-stage="2"] .lk-ripples { opacity: 0.68; }
-.theme-lake[data-stage="3"] .lk-ripples { opacity: 0.82; }
-.theme-lake .lk-ripple-line {
-  position: absolute;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(245, 234, 224, 0), rgba(245, 234, 224, 0.72) 50%, rgba(245, 234, 224, 0));
-  will-change: transform;
-}
-.theme-lake .lk-lotus {
-  position: absolute;
-  width: 11%;
-  height: auto;
-  transform-origin: 50% 65%;
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, opacity;
-  transition: opacity 1.8s ease;
-}
-.theme-lake .lk-lotus.bloom {
-  opacity: 1;
-}
+/* 물결은 단계만큼 또렷해진다 */
+.theme-lake[data-stage="1"] .lk-wave[data-show~="1"] { opacity: 0.45; }
+.theme-lake[data-stage="2"] .lk-wave[data-show~="2"] { opacity: 0.6; }
+.theme-lake[data-stage="3"] .lk-wave[data-show~="3"] { opacity: 0.75; }
+.theme-lake .lk-lotus { width: 11%; opacity: 0; transition: opacity 1.8s ease; }
+.theme-lake .lk-lotus.bloom { opacity: 1; }
 
 /* ── 3. 반딧불 밤 (fireflies) ── */
 .theme-fireflies { background: #16263f; }
@@ -301,29 +228,14 @@
 .theme-flower .fl-drop {
   position: absolute;
   top: -15%;
-  width: max(4px, calc(var(--tu) * 0.28));
-  height: 12%;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(56, 86, 118, 0) 0%,
-    rgba(56, 86, 118, 0.52) 38%,
-    rgba(42, 68, 98, 0.82) 100%
-  );
+  width: 0.8%;
+  height: 7%;
+  background: center / contain no-repeat;
   transform: rotate(12deg);
   animation: fl-rain-fall var(--dur, 1.05s) linear infinite;
   animation-delay: var(--delay, 0s);
 }
-.theme-flower .fl-drop-bold {
-  width: max(5px, calc(var(--tu) * 0.36));
-  height: 14.5%;
-  background: linear-gradient(
-    180deg,
-    rgba(48, 76, 108, 0) 0%,
-    rgba(48, 76, 108, 0.62) 36%,
-    rgba(34, 58, 86, 0.9) 100%
-  );
-}
+.theme-flower .fl-drop-bold { width: 1%; height: 9%; }
 @keyframes fl-rain-fall {
   from { transform: translate3d(0, 0, 0) rotate(12deg); }
   to { transform: translate3d(-10vw, 122vh, 0) rotate(12deg); }
@@ -331,10 +243,10 @@
 
 .theme-flower .fl-main-wrap {
   position: absolute;
-  left: 50.2%;
-  top: 76.2%;
-  width: 24%;
-  height: 56%;
+  left: 50%;
+  top: 79%;
+  width: 27%;
+  height: 66%;
   transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
   pointer-events: none;
@@ -345,12 +257,14 @@
   left: 50%;
   bottom: 0;
   transform-origin: 50% 100%;
+  width: 100%;
   height: auto;
   opacity: 0;
   pointer-events: none;
   will-change: opacity, transform;
-  transition: opacity 0.9s ease;
+  transition: opacity 0.25s linear; /* 길게 겹치면 꽃이 두 송이로 보임 */
 }
+.theme-flower .fl-stage-img[data-look="seed"] { width: 11%; }
 .theme-flower .fl-stage-img.on {
   opacity: 1;
 }
@@ -363,6 +277,8 @@
   will-change: transform, opacity;
   transition: opacity 1.4s ease;
 }
+.theme-flower .fl-tuft { position: absolute; width: 9%; height: auto; opacity: 0; pointer-events: none; transition: opacity 1.4s ease; }
+.theme-flower .fl-tuft.on { opacity: 1; }
 .theme-flower .fl-wild.on {
   opacity: 1;
 }
@@ -427,7 +343,6 @@
 
 /* 모션 줄이기 설정 존중 */
 @media (prefers-reduced-motion: reduce) {
-  .theme-reader .rd-page-turn.flip,
   .theme-flower .fl-drop,
   .theme-dragon .dr-part img {
     animation: none;
@@ -438,9 +353,6 @@
   .theme-dim,
   .theme-caption,
   .theme-dot,
-  .theme-lake .lk-reflect-wrap,
-  .theme-lake .lk-shimmer,
-  .theme-lake .lk-ripples,
   .theme-lake .lk-lotus,
   .theme-flower .fl-rain-layer,
   .theme-flower .fl-stage-img,

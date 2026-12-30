@@ -1,136 +1,94 @@
-import { liveTheme, captions, ease, seeded, noiseAsset } from './types';
+import type { Stage } from '../../../core/types';
+import { liveTheme, captions, ease, noiseAsset } from './types';
+import { fallback, isReduced, movers, partHtml, setCss, skyHtml, type Part } from './parts';
 
-// 거울 호수: 조용하면 산과 오두막이 호수에 거울처럼 비치고 윤슬이 반짝이며, 35초마다 연꽃이 하나씩 핀다(최대 6송이, 시끄러워도 지지 않음).
-// 시끄러워질수록 물결선이 늘고 반사가 흐려지며(0.55 → 0.45 → 0.25 → 0.05), 3단계에서는 오두막 불빛이 꺼진다.
-const STRIPS = 10;
-const LOTUS_MS = 35000;
-const AMP = [0.16, 0.55, 1.35, 2.2]; // 단계별 반사 흔들림(% 폭) — 과한 파도 구경거리 금지
+// 거울 호수: 조용하면 잔잔한 물 위에서 아기 오리가 자고, 35초마다 연꽃이 하나씩 핀다(최대 6송이, 시끄러워도 지지 않음).
+// 시끄러워질수록 하늘이 흐려지고 물결 줄이 하나씩 늘며, 오리가 고개를 들고, 날개를 반쯤 들고, 활짝 펴고 버틴다. 배도 함께 흔들린다.
+export const LOTUS_MS = 35000;
 
-// 연꽃 6송이 자리(수면 위, 아래 가운데 안내 캡슐 영역 회피)
-const LOTUSES: { x: number; y: number; scale: number; variant: number }[] = [
-  { x: 15, y: 67, scale: 0.84, variant: 0 },
-  { x: 84, y: 68, scale: 0.88, variant: 1 },
-  { x: 22, y: 76, scale: 0.94, variant: 2 },
-  { x: 78, y: 76, scale: 0.96, variant: 0 },
-  { x: 10, y: 84, scale: 1.04, variant: 1 },
-  { x: 89, y: 84, scale: 1.02, variant: 2 },
+// 아래 가운데 안내 글, 오리, 배를 피한 자리(% 는 연꽃 한가운데)
+const LOTUSES = [
+  { x: 13, y: 63, scale: 0.72 }, { x: 89, y: 69, scale: 0.8 }, { x: 24, y: 73, scale: 0.86 },
+  { x: 77, y: 76, scale: 0.9 }, { x: 9, y: 83, scale: 1 }, { x: 91, y: 86, scale: 1.04 },
 ];
+
+const DUCK = { x: 540, y: 366, w: 760, ox: 48, oy: 85, move: 'duck' };
+const PARTS: Part[] = [
+  { file: 'lake2-boat.webp', x: 1340, y: 520, w: 330, ox: 50, oy: 85, move: 'boat' },
+  ...[0, 1, 2, 3].map(n => ({ file: `lake2-duck-${n}.webp`, ...DUCK, show: String(n) })),
+];
+
+// 물결 줄: 먼 줄(위)일수록 작고 느리다. from 단계부터 보인다. 앞의 두 줄은 오리보다 앞에 온다
+const WAVES = [
+  { y: 53.5, w: 46, from: 2, speed: 1.1, front: false },
+  { y: 60, w: 58, from: 1, speed: 1.5, front: false },
+  { y: 71, w: 74, from: 1, speed: 2, front: true },
+  { y: 83, w: 92, from: 2, speed: 2.6, front: true },
+];
+
+const WAVE_RATIO = (224 / 2172) * (16 / 9); // 물결 그림의 세로÷가로를 16:9 화면의 높이 %로 바꾼 값
+
+// 단계별 움직임: bob 오르내림(화면 높이 %), tilt 기울기(도), drift 물결이 흐르는 빠르기
+const MOVE = { bob: [0.25, 0.5, 1, 1.7], tilt: [0.8, 2, 5, 9], drift: [0, 0.6, 1.2, 1.8] };
+export const waves = (stage: Stage) => ({
+  bob: MOVE.bob[stage], tilt: MOVE.tilt[stage], drift: MOVE.drift[stage], rows: WAVES.filter(w => stage >= w.from).length,
+});
 
 export const lake = liveTheme(
   'lake',
   { ko: '거울 호수', tr: { ru: 'Зеркальное озеро', vi: 'Hồ gương' } },
   wrap => {
-    const r = seeded(29);
-    const reflectUrl = noiseAsset('lake-reflect.webp');
-
-    const stripsHtml = Array.from({ length: STRIPS }, (_, i) => {
-      const top = (i * 100) / STRIPS;
-      const height = 100 / STRIPS + 0.4;
-      const posY = (i / (STRIPS - 1)) * 100;
-      return `<div class="lk-strip" style="top:${top.toFixed(2)}%;height:${height.toFixed(2)}%;background-image:url('${reflectUrl}');background-position:50% ${posY.toFixed(3)}%"></div>`;
-    }).join('');
-
-    // 조용할 때 반짝이는 윤슬(수면 빛 반짝임)
-    const glints = Array.from({ length: 14 }, () => ({
-      x: 14 + r() * 72,
-      y: 6 + r() * 58,
-      w: 2.2 + r() * 4.5,
-      ph: r() * Math.PI * 2,
-      sp: 0.9 + r() * 1.1,
-    }));
-    const glintsHtml = glints
-      .map(g => `<span class="lk-glint" style="left:${g.x.toFixed(1)}%;top:${g.y.toFixed(1)}%;width:${g.w.toFixed(1)}%"></span>`)
-      .join('');
-
-    // 단계가 올라갈수록 선명해지는 잔잔한 물결선
-    const ripples = Array.from({ length: 12 }, (_, i) => ({
-      x: 4 + r() * 74,
-      y: 8 + i * 7.4 + (r() - 0.5) * 3,
-      w: 12 + r() * 16,
-      ph: r() * Math.PI * 2,
-      sp: 0.45 + r() * 0.45,
-    }));
-    const ripplesHtml = ripples
-      .map(w => `<span class="lk-ripple-line" style="left:${w.x.toFixed(1)}%;top:${w.y.toFixed(1)}%;width:${w.w.toFixed(1)}%"></span>`)
-      .join('');
-
-    const lotusesHtml = LOTUSES.map(
-      l => `<img class="lk-lotus" src="${noiseAsset(`lake-lotus-${l.variant}.webp`)}" alt="" decoding="async" style="left:${l.x}%;top:${l.y}%"/>`,
-    ).join('');
+    const waveHtml = (front: boolean) => WAVES.filter(w => w.front === front).map(w =>
+      `<div class="lk-wave" data-row="${WAVES.indexOf(w)}" data-show="${[1, 2, 3].filter(s => s >= w.from).join(' ')}" ` +
+      `style="top:${w.y}%;height:${(w.w * WAVE_RATIO).toFixed(2)}%;background-image:url('${noiseAsset('lake2-wave.webp')}');background-size:${w.w}% auto"></div>`).join('');
 
     wrap.innerHTML =
       `<div class="scene-stage" aria-hidden="true">` +
-        `<img class="scene-layer" src="${noiseAsset('lake-bg.webp')}" alt="" decoding="async"/>` +
-        `<img class="scene-layer" data-show="3" src="${noiseAsset('lake-bg-dark.webp')}" alt="" decoding="async"/>` +
-        `<div class="lk-water-box">` +
-          `<div class="lk-reflect-wrap">${stripsHtml}</div>` +
-          `<div class="lk-shimmer">${glintsHtml}</div>` +
-          `<div class="lk-ripples">${ripplesHtml}</div>` +
-        `</div>` +
-        lotusesHtml +
+        skyHtml('lake2-bg.webp', 'lake2-bg-dusk.webp') +
+        waveHtml(false) +
+        PARTS.map(partHtml).join('') +
+        waveHtml(true) +
+        LOTUSES.map((l, i) => `<img class="tp-part lk-lotus" src="${noiseAsset(`lake2-lotus-${i % 3}.webp`)}" alt="" decoding="async" style="left:${l.x}%;top:${l.y}%"/>`).join('') +
       `</div>` +
       captions(['호수가 거울처럼 잔잔해요', '살랑살랑 물결이 일어요', '물결이 출렁여요', '파도가 쳐요! 쉿…']);
+    fallback(wrap, 'lake-bg.webp');
 
-    const stripEls = [...wrap.querySelectorAll<HTMLElement>('.lk-strip')];
-    const glintEls = [...wrap.querySelectorAll<HTMLElement>('.lk-glint')];
-    const rippleEls = [...wrap.querySelectorAll<HTMLElement>('.lk-ripple-line')];
-    const lotusEls = [...wrap.querySelectorAll<HTMLImageElement>('.lk-lotus')];
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const duck = movers(wrap, 'duck'), boat = movers(wrap, 'boat');
+    const rows = [...wrap.querySelectorAll<HTMLElement>('.lk-wave')].map(el => ({ el, ...WAVES[Number(el.dataset.row)] }));
+    const lotusEls = [...wrap.querySelectorAll<HTMLElement>('.lk-lotus')];
+    const reduced = isReduced();
 
-    let amp = AMP[0];
+    const now = { bob: 0, tilt: 0, drift: 0 };
+    let t = 0;
+    let flow = 0;
     let bloomed = 0;
     let quietAcc = 0;
 
     return {
-      frame(dt, stage, now) {
-        const t = now / 1000;
-        amp = ease(amp, AMP[stage], dt, 600, 2500);
-
+      frame(dt, stage) {
         // 조용한 시간 35초마다 연꽃이 하나씩 핌(시끄러워도 절대 지지 않음)
-        if (stage === 0 && bloomed < LOTUSES.length) {
-          quietAcc += dt;
-          if (quietAcc >= LOTUS_MS) {
-            quietAcc -= LOTUS_MS;
-            lotusEls[bloomed].classList.add('bloom');
-            bloomed++;
-          }
+        if (stage === 0 && bloomed < LOTUSES.length && (quietAcc += dt) >= LOTUS_MS) {
+          quietAcc -= LOTUS_MS;
+          lotusEls[bloomed++].classList.add('bloom');
         }
 
-        if (reduced) {
-          lotusEls.forEach((el, i) => {
-            if (i < bloomed) el.style.transform = `translate(-50%, -50%) scale(${LOTUSES[i].scale})`;
-          });
-          return;
-        }
+        const to = waves(stage);
+        for (const k of ['bob', 'tilt', 'drift'] as const) now[k] = ease(now[k], to[k], dt, 600, 1500);
+        if (!reduced) { t += dt / 1000; flow += (dt / 1000) * now.drift; }
 
-        // 호수 반사 띠: 가까운 물일수록 조금 더 흔들림
-        stripEls.forEach((el, i) => {
-          const depth = 0.35 + i / STRIPS;
-          const dx = amp * depth * Math.sin(t * 1.45 + i * 0.85) + amp * 0.32 * Math.sin(t * 0.55 + i * 0.4);
-          el.style.transform = `translate3d(${dx.toFixed(2)}%, 0, 0)`;
+        // 오르내림은 화면 높이에 맞춘 %라 화면이 커져도 비율이 같다. 한 번 오가는 시간은 늘 2초가 넘는다
+        const float = (phase: number, size: number) => reduced ? 'none'
+          : `translateY(${(now.bob * size * Math.sin(t * 2 + phase)).toFixed(2)}%) rotate(${(now.tilt * Math.sin(t * 1.6 + phase)).toFixed(2)}deg)`;
+        setCss(duck, float(0, 2));
+        setCss(boat, float(1.4, 5));
+        rows.forEach(({ el, speed }, i) => {
+          el.style.backgroundPositionX = `${(flow * speed * 4 * (i % 2 ? -1 : 1)).toFixed(2)}cqw`;
+          el.style.transform = reduced ? 'none' : `translateY(${(now.bob * 6 * Math.sin(t * 1.8 + i * 1.3)).toFixed(2)}%)`;
         });
-
-        // 수면 윤슬 반짝임
-        glintEls.forEach((el, i) => {
-          const g = glints[i];
-          const op = 0.18 + 0.82 * Math.pow(0.5 + 0.5 * Math.sin(t * g.sp + g.ph), 2);
-          el.style.opacity = op.toFixed(3);
-        });
-
-        // 물결선 좌우 잔잔한 흐름
-        rippleEls.forEach((el, i) => {
-          const rp = ripples[i];
-          const dx = Math.sin(t * rp.sp + rp.ph) * (1.2 + amp * 1.6);
-          el.style.transform = `translate3d(${dx.toFixed(2)}%, 0, 0)`;
-        });
-
-        // 핀 연꽃 잔잔한 흔들림
         lotusEls.forEach((el, i) => {
           if (i >= bloomed) return;
-          const l = LOTUSES[i];
-          const bobY = Math.sin(t * 1.15 + i * 1.5) * (1.5 + amp * 2.4);
-          const tilt = Math.sin(t * 0.9 + i * 1.8) * (0.8 + amp * 1.1);
-          el.style.transform = `translate3d(-50%, calc(-50% + ${bobY.toFixed(1)}px), 0) scale(${l.scale}) rotate(${tilt.toFixed(2)}deg)`;
+          const wave = reduced ? 0 : Math.sin(t * 1.5 + i * 1.5);
+          el.style.transform = `translate(-50%, ${(-50 + wave * now.bob * 4).toFixed(2)}%) scale(${LOTUSES[i].scale}) rotate(${(wave * now.tilt * 0.4).toFixed(2)}deg)`;
         });
       },
     };

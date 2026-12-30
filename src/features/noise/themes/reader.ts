@@ -1,26 +1,50 @@
-import { liveTheme, captions, noiseAsset } from './types';
+import type { Stage } from '../../../core/types';
+import { liveTheme, captions, ease, noiseAsset } from './types';
 
-// 햇살 다락방: 조용하면 책장이 넘어가고 이야기 종이 조각 7개가 빛줄기 안 호 모양 자리에 떠오른다.
-// 조금 시끄러우면 아이가 고개를 들고 조각이 멈추며, 시끄러우면 빛줄기가 거의 꺼지고 조각이 흐려진다.
-// 아주 시끄러우면 책을 덮고 조각들이 떨어지지 않고 책 속으로 부드럽게 되돌아간다.
+// 햇살 다락방: 조용하면 아이가 책을 읽고 이야기 종이 조각 7개가 책에서 떠오른다.
+// 조금 시끄러우면 고개를 들고, 시끄러우면 얼굴을 찌푸리고 커튼이 날리며, 아주 시끄러우면 책을 덮고 귀를 막는다.
+// 전등·커튼은 소리가 커질수록 크게 흔들린다. 조각들은 3단계에 떨어지지 않고 책 속으로 되돌아간다.
 const SPAWN_MS = 5000;
-const FLIP_MS = 7000;
 const RISE_MS = 2200;
 const RETURN_MS = 1100;
 
-// 책 위치(16:9 스테이지 기준 % 좌표)
-const BOOK_X = 53.5;
-const BOOK_Y = 61.0;
+// 배경 위에 따로 얹는 부품. 자리는 1920×1080 그림 기준 px, 회전 중심은 부품 상자 안의 %.
+// show: 그 단계에서만 보임. 없으면 늘 보임. 아이 부품은 모두 같은 크기의 판에 그려져 자리가 같다.
+const W = 1920, H = 1080;
+const CHILD = { x: 584, y: 166, w: 752 };
+const CURTAIN = { x: 120, y: 214, w: 300, ox: 50, oy: 6.5 }; // 배경에 그려진 커튼 봉의 오른쪽 끝
+const HEAD = { ...CHILD, ox: 55, oy: 37 };
+const PARTS: { file: string; x: number; y: number; w: number; ox?: number; oy?: number; show?: string; move?: 'lamp' | 'curtain' | 'head' }[] = [
+  { file: 'reader-curtain.webp', ...CURTAIN, show: '0 1', move: 'curtain' },
+  { file: 'reader-curtain-blow.webp', ...CURTAIN, show: '2 3', move: 'curtain' },
+  { file: 'reader-lamp.webp', x: 360, y: 131, w: 560, ox: 49.9, oy: 0, move: 'lamp' },
+  { file: 'reader-plant.webp', x: 1480, y: 533, w: 240 },
+  { file: 'reader-body.webp', ...CHILD, show: '0 1 2' },
+  { file: 'reader-head-0.webp', ...HEAD, show: '0', move: 'head' },
+  { file: 'reader-head-1.webp', ...HEAD, show: '1', move: 'head' },
+  { file: 'reader-head-2.webp', ...HEAD, show: '2', move: 'head' },
+  { file: 'reader-ears.webp', ...CHILD, show: '3' },
+];
+const pct = (n: number, total: number) => `${((n / total) * 100).toFixed(3)}%`;
 
-// 빛줄기 안쪽 호 모양 고정 자리(가로 6~94%, 세로 8~92% 안전 영역 내)
+// 단계별 움직임 크기(도). 소리가 커질수록 크게 흔들리고, 한 번 오가는 시간은 늘 2초가 넘는다(깜빡임·떨림 없음).
+const SWING = { lamp: [0.8, 3.5, 8, 11], curtain: [0.5, 1, 1.6, 2.4], nod: [1.4, 0.8, 1.6, 0] };
+const HEAD_AT = [0, 3, 4, 0]; // 단계별 고개 각도
+export const swing = (stage: Stage) => ({ lamp: SWING.lamp[stage], curtain: SWING.curtain[stage], nod: SWING.nod[stage], head: HEAD_AT[stage] });
+
+// 책 위치(16:9 스테이지 기준 % 좌표)
+const BOOK_X = 43;
+const BOOK_Y = 50;
+
+// 이야기 조각이 머무는 자리: 전등·아이·시간판·안내 글을 피한 양옆 벽
 const STORY_SLOTS: { file: string; x: number; y: number }[] = [
-  { file: 'reader-story-0.webp', x: 46, y: 31 }, // 별
-  { file: 'reader-story-1.webp', x: 35, y: 33 }, // 배
-  { file: 'reader-story-2.webp', x: 56, y: 32 }, // 고래
-  { file: 'reader-story-3.webp', x: 26, y: 40 }, // 달
-  { file: 'reader-story-4.webp', x: 65, y: 33 }, // 열기구
-  { file: 'reader-story-5.webp', x: 42, y: 45 }, // 성
-  { file: 'reader-story-6.webp', x: 52, y: 46 }, // 새
+  { file: 'reader-story-0.webp', x: 40, y: 20 }, // 별
+  { file: 'reader-story-1.webp', x: 60.5, y: 41 }, // 배
+  { file: 'reader-story-2.webp', x: 33, y: 47 }, // 고래
+  { file: 'reader-story-3.webp', x: 60, y: 21 }, // 달
+  { file: 'reader-story-4.webp', x: 68, y: 53 }, // 열기구
+  { file: 'reader-story-5.webp', x: 30, y: 60 }, // 성
+  { file: 'reader-story-6.webp', x: 68.5, y: 30 }, // 새
 ];
 
 interface CutoutState {
@@ -37,12 +61,11 @@ export const reader = liveTheme(
   wrap => {
     wrap.innerHTML =
       `<div class="scene-stage" aria-hidden="true">` +
-        `<img class="rd-bg rd-bg-base" src="${noiseAsset('reader-0.webp')}" alt="" decoding="async"/>` +
-        `<img class="rd-bg" data-show="1" src="${noiseAsset('reader-1.webp')}" alt="" decoding="async"/>` +
-        `<img class="rd-bg" data-show="2" src="${noiseAsset('reader-2.webp')}" alt="" decoding="async"/>` +
-        `<img class="rd-bg" data-show="3" src="${noiseAsset('reader-3.webp')}" alt="" decoding="async"/>` +
-        `<div class="rd-beam"></div>` +
-        `<div class="rd-page-turn"></div>` +
+        `<img class="rd-bg" src="${noiseAsset('reader-bg.webp')}" alt="" decoding="async"/>` +
+        `<img class="rd-bg rd-dusk" data-show="1 2 3" src="${noiseAsset('reader-bg-dusk.webp')}" alt="" decoding="async"/>` +
+        PARTS.map(p =>
+          `<img class="rd-part"${p.show ? ` data-show="${p.show}"` : ''}${p.move ? ` data-move="${p.move}"` : ''} src="${noiseAsset(p.file)}" alt="" decoding="async" ` +
+          `style="left:${pct(p.x, W)};top:${pct(p.y, H)};width:${pct(p.w, W)};transform-origin:${p.ox ?? 50}% ${p.oy ?? 100}%"/>`).join('') +
         `<div class="rd-story-layer">` +
           STORY_SLOTS.map(s => `<img class="rd-item" src="${noiseAsset(s.file)}" alt="" decoding="async"/>`).join('') +
         `</div>` +
@@ -50,7 +73,17 @@ export const reader = liveTheme(
       captions(['쉿, 책 읽는 중이에요', '어? 무슨 소리지?', '시끄러워서 집중이 안 돼요', '책을 읽을 수 없어요']);
 
     const items = [...wrap.querySelectorAll<HTMLImageElement>('.rd-item')];
-    const pageTurn = wrap.querySelector<HTMLElement>('.rd-page-turn')!;
+    const movers = (name: string) => [...wrap.querySelectorAll<HTMLElement>(`[data-move="${name}"]`)];
+    const lamp = movers('lamp'), curtain = movers('curtain'), head = movers('head');
+
+    // 배경이나 부품을 하나라도 못 불러오면 옛 그림 4장(단계마다 한 장)으로 돌아간다
+    const useOld = () => {
+      if (wrap.classList.contains('rd-old')) return;
+      wrap.classList.add('rd-old');
+      wrap.querySelector('.rd-story-layer')!.insertAdjacentHTML('beforebegin', [0, 1, 2, 3].map(n =>
+        `<img class="rd-bg rd-old-bg"${n ? ` data-show="${n}"` : ''} src="${noiseAsset(`reader-${n}.webp`)}" alt="" decoding="async"/>`).join(''));
+    };
+    wrap.querySelectorAll('.rd-bg, .rd-part').forEach(el => el.addEventListener('error', useOld));
     const say0 = wrap.querySelector<HTMLElement>('.theme-caption-text[data-show="0"]')!;
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -60,7 +93,8 @@ export const reader = liveTheme(
 
     let shown = 0;
     let spawnAcc = 0;
-    let flipAcc = 0;
+    const now = { lamp: 0, curtain: 0, nod: 0, head: 0 };
+    let t = 0;
     let said = -1;
 
     return {
@@ -78,22 +112,22 @@ export const reader = liveTheme(
         }
       },
       frame(dt, stage) {
+        // 흔들림 크기를 천천히 바꿔 단계가 넘어갈 때 튀지 않게
+        const to = swing(stage);
+        for (const k of ['lamp', 'curtain', 'nod', 'head'] as const) now[k] = ease(now[k], to[k], dt, 600, 1500);
+        t += reduced ? 0 : dt / 1000;
+        const turn = (els: HTMLElement[], css: string) => els.forEach(el => { el.style.transform = css; });
+        turn(lamp, `rotate(${(reduced ? 0 : now.lamp * Math.sin(t * 2.6)).toFixed(2)}deg)`);
+        turn(curtain, `skewX(${(reduced ? 0 : now.curtain * Math.sin(t * 1.7)).toFixed(2)}deg)`);
+        turn(head, `rotate(${(now.head + (reduced ? 0 : now.nod * Math.sin(t * 1.3))).toFixed(2)}deg)`);
+
         if (stage === 0) {
           spawnAcc += dt;
-          flipAcc += dt;
           if (shown < STORY_SLOTS.length && spawnAcc >= SPAWN_MS) {
             const st = states[shown++];
             st.active = true;
             st.returning = false;
             spawnAcc = 0;
-          }
-          if (flipAcc >= FLIP_MS) {
-            flipAcc = 0;
-            if (!reduced) {
-              pageTurn.classList.remove('flip');
-              void pageTurn.getBoundingClientRect();
-              pageTurn.classList.add('flip');
-            }
           }
         }
 

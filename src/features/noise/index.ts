@@ -40,7 +40,7 @@ const MESSAGES: Record<MicErrorKind, [string, string]> = {
 };
 
 const THUMB: Record<string, string> = {
-  reader: 'reader-0.webp', lake: 'lake-bg.webp', fireflies: 'fireflies-bg.webp', flower: 'flower-bg.webp', dragon: 'dragon-0.webp',
+  reader: 'reader-thumb.webp', lake: 'lake2-thumb.webp', fireflies: 'fireflies2-thumb.webp', flower: 'flower2-thumb.webp', dragon: 'dragon-0.webp',
 };
 const T = {
   levels: [
