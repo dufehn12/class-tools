@@ -25,4 +25,5 @@ export function fontStack(id: string): string {
 
 export function applyFont(id: string, root: HTMLElement = document.documentElement): void {
   root.style.setProperty('--app-font', fontStack(id));
+  root.dataset.font = id;
 }

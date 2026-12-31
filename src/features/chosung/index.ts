@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // 초성 퀴즈: 첫소리만 보고 낱말 맞히기. 힌트는 한 글자씩, 정답에는 번역이 함께 나온다
 import type { AppContext, FeatureModule } from '../../core/registry';

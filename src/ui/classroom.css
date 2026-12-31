@@ -10,7 +10,7 @@
   background:#fff9ef;
 }
 [data-look="scene"] .classroom:is(.tool-groups,.tool-pick,.tool-bingo,.tool-qr,.tool-check,.tool-question,.tool-ladder,.tool-chosung) {
-  background: #fff9ed url(/scenes/meadow.png) center bottom / 100% 100% no-repeat;
+  background: #fff9ed url(/scenes/meadow.webp) center bottom / 100% 100% no-repeat;
 }
 .classroom .tool-title { font-size:calc(2.25 * var(--u)); color:var(--lesson-ink); }
 .classroom :is(.class-friend,.lesson-art) { display:block; width:calc(4.4 * var(--u)); height:calc(4.4 * var(--u)); flex:none; }
@@ -24,7 +24,7 @@
 .classroom .tool-actions .segmented button { padding-inline:.76em; }
 .classroom .tool-actions .segmented button.selected { box-shadow:inset 0 -3px 0 #22674e45; }
 .classroom .tool-stage .flag { display:none; }
-.classroom .tool-stage .tr { opacity:1; text-wrap:balance; }
+.classroom .tool-stage .tr { opacity:1; }
 .classroom .tool-stage :is(.ko,.tr) { text-wrap:balance; }
 .classroom :is(.score-num,.check-count,.num-cell,.clock-time,.bingo-cell,.dict-no) { font-variant-numeric:tabular-nums; }
 .classroom .tool-empty { color:#543d2b; font-size:calc(3.2 * var(--u)); }
@@ -101,6 +101,6 @@
 .classroom .ladder-say .class-friend { margin:0; width:calc(14 * var(--u)); height:85%; }
 .classroom .ladder-say .multi { max-width:75%; }
 @media (hover:hover) and (pointer:fine) {
-  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .classroom .tool-bar { padding-left:0; }
+  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop,.tool input:focus,.tool textarea:focus)) .classroom .tool-bar { padding-left:0; }
   body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .classroom.tool-notice:not(.reading) .tool-bar { padding-left:150px; }
 }

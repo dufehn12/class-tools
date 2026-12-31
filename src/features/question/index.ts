@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 오늘의 질문: 아침 이야기 나누기에 쓰는 큰 질문 카드와 대답 문장 틀
 import type { AppContext, FeatureModule } from '../../core/registry';
 import { h } from '../../core/dom';

@@ -4,7 +4,7 @@ import { h } from '../core/dom';
 import { iconEl } from './icons';
 import { numberRoster, parseRoster, rosterText } from '../core/roster';
 import './tool.css';
-import './classroom.css';
+import { toolArt } from './toolArt';
 import { lessonFriend, mascotSvg, type MascotOpts } from './mascots';
 
 export function classFriend(ctx: AppContext, pose: MascotOpts['pose'], tool: string) {
@@ -28,7 +28,7 @@ export function toolFrame(id: string, icon: string, title: string, ctx?: AppCont
     root.classList.add('classroom');
     const head = root.querySelector('.tool-title')!;
     if (poses[id]) head.replaceChildren(classFriend(ctx, poses[id], id), title);
-    else head.replaceChildren(h('img', { className: 'lesson-art', src: import.meta.env.BASE_URL + 'pics/tool-' + icon + '.svg', alt: '' }), title);
+    else head.replaceChildren(toolArt(icon, 'lesson-art'), title);
   }
   return { root, bar, stage };
 }

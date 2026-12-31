@@ -14,7 +14,8 @@ import { dishItem, noCodes, openMeal, openWeather } from './big';
 import { weatherTips } from './tips';
 import { translate } from '../i18n/phrasebook';
 import { watchedAllergens } from '../data/allergens';
-import { favoritesOf, toolArt } from './tools';
+import { toolArt } from '../ui/toolArt';
+import { favoritesOf } from './favorites';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
 import { backupState, resumeBackup, BACKUP_EVENT } from '../core/backup';
@@ -41,13 +42,18 @@ const TALK = {
 // 글자를 max(u)부터 줄여 가며 칸에 들어가는 가장 큰 크기를 찾는다
 function fit(el: HTMLElement, max: number, min: number, over: () => boolean): void {
   el.classList.remove('squeezed');
-  for (let u = max; ; u -= 0.3) {
-    const last = u <= min;
-    el.style.fontSize = `calc(var(--u) * ${(last ? min : u).toFixed(1)})`;
-    if (!over()) return;
-    if (last) break;
+  const set = (size: number) => { el.style.fontSize = 'calc(var(--u) * ' + size.toFixed(1) + ')'; };
+  set(max);
+  if (!over()) return;
+  let lo = min, hi = max;
+  while (hi - lo > 0.18) {
+    const mid = (hi + lo) / 2;
+    set(mid);
+    if (over()) hi = mid;
+    else lo = mid;
   }
-  el.classList.add('squeezed'); // 가장 작게 해도 넘치면 낱말 중간에서라도 줄을 바꾼다
+  set(lo);
+  if (over()) el.classList.add('squeezed'); // 가장 작게 해도 넘치면 낱말 중간에서라도 줄을 바꾼다
 }
 const wide = (el: HTMLElement) => el.scrollWidth > el.clientWidth + 1;
 const tall = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1;
@@ -96,9 +102,10 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   // ── 맨 위: 반 이름 · 날짜 · 시계 / 날씨
   const renderTop = () => {
     const d = deps.now();
-    const [ampm, ...time] = d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }).split(' ');
+    const ampm = d.getHours() < 12 ? '오전' : '오후';
+    const time = (d.getHours() % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0');
     const when = h('div', { className: 'dash-when' },
-      h('span', { className: 'dash-clock' }, h('small', {}, ampm), time.join(' ')),
+      h('span', { className: 'dash-clock' }, h('small', {}, ampm), time),
       h('div', { className: 'dash-today' },
         h('span', { className: 'dash-date' }, `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`),
         h('span', { className: 'dash-class' }, s().classroom.name || '우리 반')));
@@ -251,7 +258,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
         onclick: () => { editing = true; renderMsg(); } }, h('span', {}, m.text));
       title.append(h('span', { className: 'dash-msg-hint' }, iconEl('pencil'), m.custom ? '눌러서 고치기' : '눌러서 쓰기'));
       const list = notes(d);
-      const tr = (ko: string) => translationsFor(translate(s(), ko), ctx.langs()).map(x => h('span', { lang: x.lang }, x.text));
+      const tr = (ko: string) => (ctx.langs().length ? translationsFor(translate(s(), ko), ctx.langs()) : []).map(x => h('span', { lang: x.lang }, x.text));
       const said = tr(m.text);
       msg.replaceChildren(title, text, said.length ? h('div', { className: 'dash-msg-tr' }, ...said) : '',
         list.length ? h('ul', { className: 'dash-weekly' }, ...list.map(([label, t]) => { const x = tr(t); return h('li', {}, h('b', {}, `${label}:`), ` ${t}`, x.length ? h('small', {}, ...x) : ''); })) : '');
@@ -327,11 +334,16 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     fitTT();
   };
   const fitTT = () => {
-    for (const li of tt.querySelectorAll<HTMLElement>('li')) {
-      const name = li.querySelector('span')!;
+    const items = [...tt.querySelectorAll<HTMLElement>('li')];
+    for (const li of items) {
+      li.querySelector('span')!.style.fontSize = 'calc(var(--u) * 2.9)';
       const art = li.querySelector<HTMLElement>('.subj-pic');
       if (art) art.hidden = false;
-      fit(name, 2.9, 1.4, () => wide(name) || tall(li));
+    }
+    for (const li of items) {
+      const name = li.querySelector('span')!;
+      const art = li.querySelector<HTMLElement>('.subj-pic');
+      if (wide(name) || tall(li) || name.classList.contains('squeezed')) fit(name, 2.9, 1.4, () => wide(name) || tall(li));
       if (art) art.hidden = art.offsetHeight < art.offsetWidth * 0.6; // 두 줄짜리 이름처럼 자리가 없으면 글자만
     }
   };
@@ -362,13 +374,43 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   // ── 맨 아래: 꺼내 둔 도구와 도구 모음
   const full = fullscreenButton();
   full.classList.add('quiet', 'dash-tool');
+  const languageButton = h('button', { type: 'button', className: 'btn dash-tool lang-open',
+    dataset: { action: 'languages' }, title: '번역 언어 고르기', ariaHasPopup: 'dialog' });
+  const languageDialog = h('dialog', { className: 'language-picker', role: 'dialog', ariaLabel: '번역 언어 고르기' });
+  languageDialog.onclose = () => { if (!languageDialog.open) languageDialog.remove(); };
+  languageButton.onclick = () => {
+    const choices = LANGUAGES.map(l => {
+      const input = h('input', { type: 'checkbox', value: l.code, checked: s().languages.includes(l.code) });
+      const label = h('label', {}, input, h('img', { src: l.flag, alt: '' }),
+        h('strong', {}, l.code === 'ru' ? '러시아어' : l.code === 'vi' ? '베트남어' : l.name),
+        h('span', { lang: l.code }, l.name));
+      return { label, input };
+    });
+    const apply = (codes: string[]) => {
+      languageDialog.close();
+      ctx.store.update(st => { st.languages = codes; });
+      languageButton.focus();
+    };
+    languageDialog.replaceChildren(
+      h('div', { className: 'lang-heading' }, h('h2', {}, '함께 볼 언어'),
+        h('button', { type: 'button', className: 'btn quiet', onclick: () => languageDialog.close() }, '닫기')),
+      h('p', {}, '한국어 아래에 표시할 번역을 골라 주세요.'),
+      ...choices.map(x => x.label),
+      h('div', { className: 'lang-actions' },
+        h('button', { type: 'button', className: 'btn', onclick: () => apply([]) }, '한국어만'),
+        h('button', { type: 'button', className: 'btn primary', onclick: () => apply(choices.filter(x => x.input.checked).map(x => x.input.value)) }, '적용하기')));
+    root.append(languageDialog);
+    languageDialog.showModal();
+  };
   const renderTools = () => {
+    const count = ctx.langs().length;
+    languageButton.replaceChildren(iconEl('globe'), count ? '번역 ' + count : '번역 추가');
     tools.replaceChildren(
       ...favoritesOf(s(), features).map(f => h('a', { className: 'btn dash-tool', href: `#/f/${f.id}` }, toolArt(f.icon), f.title.ko)),
       h('a', { className: 'btn dash-tool all', href: '#/tools' }, iconEl('grid'), '도구 모음'),
       h('button', { className: 'btn dash-tool rest', dataset: { action: 'break' }, onclick: () => deps.openBreak(ctx) }, toolArt('cup'), '쉬는 시간'),
       h('a', { className: 'btn quiet dash-tool', href: '#/settings' }, iconEl('gear'), '설정'),
-      full,
+      languageButton, full,
       backupNotice());
   };
 

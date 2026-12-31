@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // QR 크게 보기: 주소를 넣으면 아이들이 태블릿으로 찍을 수 있게 TV에 크게 띄운다. 만들기는 모두 이 컴퓨터 안에서 한다
 import type { AppContext, FeatureModule } from '../../core/registry';

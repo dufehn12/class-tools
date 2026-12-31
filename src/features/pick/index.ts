@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 발표자 뽑기 화면: 친구 뽑기, 모둠 뽑기, 발표 순서(order.ts). 처음에는 오른쪽에 우리 반 이름판(뽑힘·이번만 빼기·결석), 뽑으면 이름판을 접고 이름이 화면을 다 쓴다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';

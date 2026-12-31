@@ -8,7 +8,7 @@ beforeEach(() => localStorage.clear());
 
 test('returns defaults when empty', () => {
   const s = loadSettings();
-  expect(s.languages).toEqual(['ru', 'vi']);
+  expect(s.languages).toEqual([]);
   expect(s.noise).toMatchObject({ theme: 'reader', thresholdDb: -35, showNumber: true, bandFilter: true, level: 0, goalMin: 10, loud: 'full', alertBorder: false });
   expect(s.break.chime).toBe(false);
   expect(s.timetable[1]).toHaveLength(6);
@@ -21,7 +21,7 @@ test('fills missing nested fields', () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, noise: { theme: 'bear' } }));
   const s = loadSettings();
   expect(s.noise).toMatchObject({ theme: 'bear', thresholdDb: -35, showNumber: true, bandFilter: true, goalMin: 10, today: { date: '', quietSec: 0 } });
-  expect(s.languages).toEqual(['ru', 'vi']);
+  expect(s.languages).toEqual([]);
 });
 test('export → import roundtrip', () => {
   const s = defaultSettings(); s.languages = ['vi'];
@@ -40,7 +40,7 @@ test('store saves and notifies', () => {
 });
 test('defaultSettings returns independent copies', () => {
   const a = defaultSettings(); a.languages.push('en');
-  expect(defaultSettings().languages).toEqual(['ru', 'vi']);
+  expect(defaultSettings().languages).toEqual([]);
 });
 test('import drops malformed list items', () => {
   const s = defaultSettings();
@@ -92,4 +92,16 @@ test('invalid events and pages are dropped', () => {
 test('invalid weekly dropped', () => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, weekly: [{ day: 3, text: '체육복' }, { day: 6, text: 'x' }, { day: 2 }, 'junk'] }));
   expect(loadSettings().weekly).toEqual([{ day: 3, text: '체육복' }]);
+});
+
+test('이전 자동 번역 조합은 끄고 새로 선택한 조합은 유지한다', () => {
+  const both = ['ru', 'vi'];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, languages: both }));
+  expect(loadSettings().languages).toEqual([]);
+  const store = createSettingsStore();
+  store.update(s => { s.languages = both; });
+  expect(loadSettings().languages).toEqual(both);
+  expect(importSettings(exportSettings(store.get())).languages).toEqual(both);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, languages: ['vi'] }));
+  expect(loadSettings().languages).toEqual(['vi']);
 });

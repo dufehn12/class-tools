@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 수 배열판: 1~100 칠하기·뛰어 세기·가리고 맞히기, 곱셈구구와 묶음 그림
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';

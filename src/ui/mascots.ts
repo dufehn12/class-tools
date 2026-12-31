@@ -1,4 +1,4 @@
-// 동물 친구 5종은 한 장에 네 장면, 기존 캐릭터 10종은 한 장에 한 장면.
+// 동물 친구 5종은 필요한 동작의 WebP만 읽고 기존 10종은 PNG로 표시한다.
 
 export type Expr = 'happy' | 'sleep' | 'peek' | 'surprised' | 'cry';
 
@@ -34,11 +34,9 @@ export interface MascotOpts {
 export function mascotSvg(id: string, o: MascotOpts = {}): string {
   const m = MASCOTS.find(x => x.id === id) ?? MASCOTS[0];
   if (FRIENDS.some(f => f.id === m.id)) {
-    const origin = { read: '0 0', play: '100 0', sit: '0 100', quiet: '100 100' }[o.pose ?? 'read'];
+    const pose = o.pose ?? 'read';
     return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}">
-      <svg x="5" width="150" height="150" overflow="hidden" viewBox="${origin} 100 100">
-        <image href="${import.meta.env.BASE_URL}mascots/${m.id}.png" width="200" height="200" preserveAspectRatio="none"/>
-      </svg>
+      <image x="5" width="150" height="150" href="${import.meta.env.BASE_URL}mascots/${m.id}-${pose}.webp"/>
     </svg>`;
   }
   return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}">

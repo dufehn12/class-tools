@@ -16,7 +16,7 @@
 [data-look="scene"] .dash .dash-msg { --msg: #ffedc4; }
 [data-look="scene"] .dash .dash-now[data-state="class"] {
   background-color: #d9f3e7;
-  background-image: linear-gradient(90deg,#dbf4e7 40%,#daf4e4a6 76%,#fff4db26), url(/scenes/class.webp);
+  background-image: linear-gradient(90deg,#dbf4e7 40%,#daf4e4a6 76%,#fff4db26), url(../assets/window.svg);
   --main-tone: #185f50;
   --bar: #26856d;
 }

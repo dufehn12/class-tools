@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // 제출 확인: 가정통신문·숙제를 낸 친구를 눌러 표시한다. 순위나 벌 없이 '몇 명 냈는지'만 크게 보여 준다
 import type { AppContext, FeatureModule } from '../../core/registry';

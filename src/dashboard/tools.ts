@@ -1,24 +1,16 @@
 // 도구 모음 화면(#/tools): 도구를 네 묶음으로 보여 주고, 별을 눌러 첫 화면에 꺼내 둔다.
 import type { AppContext, FeatureDef, FeatureModule, ToolGroup } from '../core/registry';
-import type { Settings } from '../core/types';
 import { h } from '../core/dom';
 import { openBreakLazy } from '../core/shell';
 import { iconEl } from '../ui/icons';
 import './tools.css';
+import '../ui/classroom.css';
 
-export function toolArt(icon: string) {
-  return h('img', { className: 'icon', alt: '', draggable: false,
-    src: import.meta.env.BASE_URL + 'pics/tool-' + icon + '.svg',
-    onerror: function (this: HTMLImageElement) { this.replaceWith(iconEl(icon)); } });
-}
+import { toolArt } from '../ui/toolArt';
 
-export const MAX_FAVORITES = 5;
 const GROUPS: [ToolGroup, string][] = [['lesson', '수업 진행'], ['play', '공부·놀이'], ['pick', '뽑기·모둠'], ['class', '학급 살림']];
-
-// 첫 화면에 꺼낸 도구: 고른 순서대로, 없어진 도구와 겹친 것은 빼고 최대 5개
-export function favoritesOf(s: Settings, features: FeatureDef[]): FeatureDef[] {
-  return [...new Set(s.favorites)].map(id => features.find(f => f.id === id)).filter(f => !!f).slice(0, MAX_FAVORITES);
-}
+import { favoritesOf, MAX_FAVORITES } from './favorites';
+export { favoritesOf, MAX_FAVORITES };
 
 export function toolsPage(features: FeatureDef[], openBreak = openBreakLazy): FeatureModule {
   return {

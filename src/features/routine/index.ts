@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 하루 습관 안내: 아침·점심·청소·하교 때 할 일을 크게 보여 주고, 다 한 일을 눌러 표시한다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import { h } from '../../core/dom';

@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 자리 바꾸기 화면: 섞기, 두 자리 맞바꾸기, 하나씩 공개, 확정 기록, 교실 모양 고치기. 규칙은 dialogs.ts의 교사 창에만 있다.
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Student } from '../../core/types';

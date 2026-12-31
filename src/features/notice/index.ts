@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // 알림장 화면: TV에 크게 띄워 아이들이 옮겨 적고, 선생님은 복사해서 학부모 앱에 붙인다.
 import type { AppContext, FeatureModule } from '../../core/registry';

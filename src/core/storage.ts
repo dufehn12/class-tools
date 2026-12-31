@@ -14,7 +14,7 @@ export function defaultSettings(): Settings {
   const empty = () => DEFAULT_BELL.map(() => null);
   return structuredClone({
     version: 1,
-    languages: ['ru', 'vi'],
+    languages: [],
     bellSchedule: DEFAULT_BELL,
     timetable: { 1: empty(), 2: empty(), 3: empty(), 4: empty(), 5: empty() },
     subjects: DEFAULT_SUBJECTS,
@@ -79,6 +79,7 @@ function fromRaw(raw: unknown): Settings {
   const rev = typeof raw.subjectsRev === 'number' ? raw.subjectsRev : 0;
   const s = merge(defaultSettings(), raw) as Settings;
   // 기본값이 빈 배열이면 merge()가 원소를 검사하지 못한다
+  s.languages = [...new Set(s.languages.filter(code => typeof code === 'string'))];
   s.events = s.events.filter(e => isObj(e) && typeof e.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
   s.hiddenEvents = s.hiddenEvents.filter(x => typeof x === 'string');
   s.weekly = s.weekly.filter(w => isObj(w) && [1, 2, 3, 4, 5].includes(w.day as number) && typeof w.text === 'string');
@@ -91,14 +92,18 @@ function fromRaw(raw: unknown): Settings {
 
 export function loadSettings(store: Storage = localStorage): Settings {
   try {
-    return fromRaw(JSON.parse(store.getItem(STORAGE_KEY) ?? 'null'));
+    const raw = JSON.parse(store.getItem(STORAGE_KEY) ?? 'null');
+    const settings = fromRaw(raw);
+    // 이전 기본 조합만 한국어로 시작. 직접 고른 단일 언어와 백업 가져오기는 유지한다.
+    if (!raw?.languagePreference && settings.languages.join(',') === 'ru,vi') settings.languages = [];
+    return settings;
   } catch {
     return defaultSettings();
   }
 }
 
 export function saveSettings(s: Settings, store: Storage = localStorage): void {
-  store.setItem(STORAGE_KEY, JSON.stringify(s));
+  store.setItem(STORAGE_KEY, JSON.stringify({ ...s, languagePreference: true }));
 }
 
 export function exportSettings(s: Settings): string {

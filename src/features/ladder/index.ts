@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // 사다리 타기: 위의 이름을 누르면 길을 따라 내려가 아래 칸을 만난다. 가로줄은 첫 사람이 출발할 때 나타난다
 import type { AppContext, FeatureModule } from '../../core/registry';

@@ -19,6 +19,7 @@ test('기본 한마디·알림장 문장·하루 습관은 모두 번역이 있�
 
 test('시간표·요일·쪽수 줄은 아는 낱말로만 옮기고, 모르는 것이 섞이면 붙이지 않는다', () => {
   const s = defaultSettings();
+  s.languages = ['ru', 'vi'];
   expect(translate(s, '12월 9일(수) 시간표: 국어, 수학').tr.ru).toBe('Среда (9.12), расписание: Корейский язык, Математика');
   expect(translate(s, '12월 9일(수) 시간표: 국어, 비밀 과목').tr).toEqual({});
   expect(translate(s, '화요일: 체육복').tr.vi).toBe('Thứ Ba: Đồ thể dục');

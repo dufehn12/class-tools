@@ -6,6 +6,7 @@ import { openWeather } from '../src/dashboard/big';
 import { showBreakScreen } from '../src/features/break/breakScreen';
 import { makeCtx } from './helpers';
 
+const SUBJECTS = import.meta.glob<string>('../src/assets/subjects/*.svg', { eager: true, query: '?inline', import: 'default' });
 const FILES = Object.keys(import.meta.glob('../public/pics/*.svg'));
 const at = (hm: string) => new Date(`2026-12-08T${hm}:00`); // 화요일
 const spare = () => document.createElement('i');
@@ -15,7 +16,10 @@ beforeEach(() => { document.body.innerHTML = ''; });
 afterEach(() => vi.useRealTimers());
 
 test('기본 과목은 모두 그림이 있고, 직접 넣은 과목은 없다', () => {
-  for (const s of DEFAULT_SUBJECTS) expect(has(subjectPic(s.id)!), s.id).toBe(true);
+  for (const s of DEFAULT_SUBJECTS) {
+    const img = subjectPic(s.id)!;
+    expect(img.getAttribute('src'), s.id).toBe(SUBJECTS['../src/assets/subjects/' + img.dataset.picture + '.svg']);
+  }
   for (const id of ['custom-1', 'constructor', '', null, undefined]) expect(subjectPic(id)).toBeNull();
 });
 
@@ -52,7 +56,7 @@ test('쉬는 시간: 책 카드와 끝 화면에 과목 그림, 다른 카드는
   showBreakScreen(makeCtx(), { endAt: at('10:34'), subjectId: 'math', extras: ['water'] }, () => new Date(t));
   expect([...document.querySelectorAll('.task')].map(c => c.querySelectorAll('.subj-pic').length)).toEqual([1, 0, 0]);
   t += 61e3; vi.advanceTimersByTime(250);
-  expect(document.querySelector('.break-end-next .subj-pic')?.getAttribute('src')).toContain('subj-math');
+  expect(document.querySelector('.break-end-next .subj-pic')?.getAttribute('data-picture')).toContain('subj-math');
   expect(document.querySelector('.break-end-next')?.textContent).toContain('수학');
 });
 

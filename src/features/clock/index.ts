@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 시계 공부: 바늘을 끌어 돌려 보기, 몇 시인지 읽기, 시각에 맞게 바늘 놓기
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';

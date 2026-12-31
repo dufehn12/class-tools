@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 1인 1역: 역할을 나누고, 누를 때만 다음 차례로 돌린다. '오늘 확인'에서는 이름을 눌러 다 한 일을 표시한다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import { h } from '../../core/dom';

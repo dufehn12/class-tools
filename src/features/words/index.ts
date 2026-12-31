@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 교실 말 카드: 그림말을 눌러 화면 가득 보여 주고 읽어 준다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { LangCode } from '../../core/types';

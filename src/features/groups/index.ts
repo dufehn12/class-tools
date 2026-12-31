@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 모둠 짜기 화면: 한 번 눌러 섞기, 이름 둘을 눌러 맞바꾸기, 교사 창에서 짝 규칙
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Student, Translatable } from '../../core/types';

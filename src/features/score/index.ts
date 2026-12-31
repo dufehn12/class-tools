@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 // 점수·칭찬 온도계: 모둠 점수판, 우리 반 목표 온도계, 친구 칭찬(praise.ts)
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';

@@ -3,6 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preload" href="/src/assets/fonts/home-eb.woff2" as="font" fetchpriority="low" type="font/woff2" crossorigin />
+    <script>
+      // 수업 시간에 첫 화면을 열면 JS를 받는 동안에도 오늘의 독서 그림을 받는다.
+      // 경로는 고정 목록으로만 만들고, 다른 설정이나 손상된 저장값은 앱이 처리한다.
+      (() => {
+        if (location.hash && location.hash !== '#/') return;
+        try {
+          const settings = JSON.parse(localStorage.getItem('class-tools:settings') || '{}');
+          const date = new Date();
+          const time = date.toTimeString().slice(0,5);
+          const inLesson = settings.bellSchedule?.some(p => p.start <= time && time < p.end);
+          if (!date.getDay() || date.getDay() === 6 || !(inLesson ?? (time >= '09:00' && time < '14:30'))) return;
+          const ids = ['panda','bunny','otter','chick','bear'];
+          const day = Math.floor(new Date(date.getFullYear(),date.getMonth(),date.getDate()).getTime()/86400000);
+          const id = !settings.mascot || settings.mascot === 'friends' ? ids[day % ids.length] : settings.mascot;
+          if (!ids.includes(id)) return;
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.fetchPriority = 'low';
+          link.href = 'mascots/' + id + '-read.webp';
+          document.head.append(link);
+        } catch { /* 저장소가 없어도 앱을 연다. */ }
+      })();
+    </script>
     <title>수업 도구</title>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="icons/icon-192.png" />

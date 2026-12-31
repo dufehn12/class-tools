@@ -59,7 +59,7 @@ button.dash-day:hover { background: var(--paper); }
 [data-look="crayon"] :is(.dash-now[data-state="after"], .dash-now[data-state="weekend"]) { --main: var(--peach); --main-tone: var(--peach-ink); --line: #f3a96a; }
 /* 그림책 장면: 때마다 그림이 바뀐다 (public/scenes, 나노바나나로 만든 그림) */
 [data-look="scene"] .dash-now { --main-tone: #6d3f2c; background-size: cover; background-position: 100% 60%; }
-[data-look="scene"] .dash-now[data-state="class"] { background-image: url(/scenes/class.webp); --main-tone: #7a2f47; --bar: var(--pink-deep); }
+[data-look="scene"] .dash-now[data-state="class"] { background-image: url(../assets/window.svg); --main-tone: #7a2f47; --bar: var(--pink-deep); }
 [data-look="scene"] .dash-now[data-state="before"] { background-image: url(/scenes/before.webp); --main-tone: #6b3a12; }
 [data-look="scene"] .dash-now[data-state="break"] { background-image: url(/scenes/break.webp); --main-tone: #0f3f66; }
 [data-look="scene"] .dash-now[data-state="lunch"] { background-image: url(/scenes/lunch.webp); --main-tone: #1f5430; }
@@ -223,3 +223,23 @@ li.allergy b { font-size: 0.72em; padding: 0.05em 0.45em; border-radius: 8px; ba
 .big-now-side { line-height: 1.12; }
 .big-hours .wx-pic { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); object-fit: contain; }
 .dash-dust .dust-pic { flex: none; width: 1.7em; height: 1.7em; object-fit: contain; }
+
+.dash .dash-tools { gap:calc(.45 * var(--u)); }
+.dash .dash-tool { padding-inline:.67em; }
+.dash .lang-open { background:#deedf9; color:#164f78; }
+.language-picker { width:min(460px,90vw); box-sizing:border-box; padding:26px; color:var(--ink); border:0; border-radius:24px; font-size:18px; }
+.language-picker::backdrop { background:#352b2666; }
+.lang-heading,.lang-actions,.language-picker label { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.language-picker label { cursor:pointer; justify-content:flex-start; border-radius:14px; padding:16px; margin:10px 0; background:#f6f5ef; }
+.language-picker label:has(:checked) { background:#d9f3e7; color:#155343; }
+.language-picker input { width:22px; height:22px; accent-color:#21694f; }
+.language-picker img { width:32px; }
+.language-picker label span { margin-left:auto; }
+.lang-actions { margin-top:22px; }
+@media (max-width:1150px) { .dash .dash-tools { flex-wrap:wrap; } }
+
+/* 기본 화풍에서 보조 문구는 기기 글꼴, 학생용 큰 글자는 나눔스퀘어라운드. */
+[data-font="nanum-round"] .dash :is(.dash-hint,.dash-faint,.dash-tt-list small,.dash-tt-list li.done span,
+  .dash-tt-edit,.dash-msg-hint,.dash-tool.quiet,.dash-kcal,.dash-range,.dash-day,.dash-corner-title a,.dash-meal a) {
+  font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+}

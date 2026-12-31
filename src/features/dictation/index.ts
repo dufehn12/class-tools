@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // 받아쓰기: 미리 보기(누르면 가려짐) → 듣고 쓰기(번호만 크게) → 답 맞추기(누르면 보임)
 import type { AppContext, FeatureModule } from '../../core/registry';

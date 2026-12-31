@@ -1,3 +1,4 @@
+import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
 // 빙고: 숫자나 낱말을 하나씩 뽑고 나온 것을 모아 보여 준다. 아이들 판은 인쇄하거나 공책에 그려 쓴다
 import type { AppContext, FeatureModule } from '../../core/registry';

@@ -1,4 +1,5 @@
 import './fonts.css';
+import './home-fonts.css';
 import './ui/theme.css';
 import './style.css';
 import { installFilters } from './ui/icons';
