@@ -16,7 +16,7 @@ const groupsText = (n: number, k: number): Translatable => ({ ko: `${n}씩 ${k}�
 export function mountNumbers(el: HTMLElement, ctx: AppContext): () => void {
   const s = readTool(ctx, 'numbers', parseNumbers);
   const save = () => writeTool(ctx, 'numbers', s);
-  const { root, bar, stage } = toolFrame('numbers', 'numbers', '수 배열판');
+  const { root, bar, stage } = toolFrame('numbers', 'numbers', '수 배열판', ctx);
   let hiding = false;            // 100칸: 누르면 가리기
   let covered = new Set<number>(); // 100칸: 가린 수
   let open = new Set(multiples(1, 9)); // 곱셈구구: 답이 보이는 줄

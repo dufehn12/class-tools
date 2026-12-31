@@ -30,7 +30,7 @@ export function mountWords(el: HTMLElement, ctx: AppContext, o: { synth?: Speech
   let quiz = false;    // 가리고 맞히기: 그림만 보이고, 누르면 답이 나온다
   let answer = false;
   let closeDialog = () => {};
-  const { root, bar, stage } = toolFrame('words', 'globe', '교실 말 카드');
+  const { root, bar, stage } = toolFrame('words', 'globe', '교실 말 카드', ctx);
   const find = h('input', { type: 'search', placeholder: '낱말 찾기', ariaLabel: '낱말 찾기', oninput: () => { open = null; page = 0; draw(); } });
   const tabs = h('div', { className: 'wd-tabs' });
   const quizBtn = button('가리고 맞히기', () => { quiz = !quiz; answer = false; draw(); }, { icon: 'question', action: 'quiz' });

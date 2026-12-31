@@ -12,7 +12,7 @@ const SUBJECT_PIC: Record<string, string> = {
 
 // 못 불러오면 spare(없으면 아무것도 없음)로 바뀌어 깨진 그림이 보이지 않는다
 function pic(file: string, cls: string, spare?: () => Element): HTMLImageElement {
-  const img = h('img', { className: `pic ${cls}`, src: `${import.meta.env.BASE_URL}pics/${file}.webp`, alt: '', draggable: false });
+  const img = h('img', { className: `pic ${cls}`, src: `${import.meta.env.BASE_URL}pics/${file}.svg`, alt: '', draggable: false });
   img.addEventListener('error', () => { if (spare) img.replaceWith(spare()); else img.remove(); }, { once: true });
   return img;
 }

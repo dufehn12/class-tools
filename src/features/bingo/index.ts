@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // 빙고: 숫자나 낱말을 하나씩 뽑고 나온 것을 모아 보여 준다. 아이들 판은 인쇄하거나 공책에 그려 쓴다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -24,7 +25,7 @@ const SPIN_MS = 600;
 export function mountBingo(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.random): () => void {
   const s = readTool(ctx, 'bingo', parseBingo);
   const save = () => writeTool(ctx, 'bingo', s);
-  const { root, bar, stage } = toolFrame('bingo', 'bingo', '빙고');
+  const { root, bar, stage } = toolFrame('bingo', 'bingo', '빙고', ctx);
   let timer = 0;
   let closeDialog = () => {};
   let clearPrint = () => {};
@@ -107,7 +108,7 @@ export function mountBingo(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.ran
 
     paint = () => {
       const last = s.called.at(-1);
-      now.replaceChildren(last ? h('strong', { className: last.length > 3 ? 'long' : '' }, last) : renderMulti(ready(s.size, s.kind === 'word'), ctx.langs(), 'bingo-ready'));
+      now.replaceChildren(...(last ? [] : [classFriend(ctx, 'play', 'bingo')]), last ? h('strong', { className: last.length > 3 ? 'long' : '' }, last) : renderMulti(ready(s.size, s.kind === 'word'), ctx.langs(), 'bingo-ready'));
       if (last && s.called.length === items.length) now.append(renderMulti(T.end, ctx.langs(), 'bingo-end'));
       cells.forEach((c, i) => {
         const on = s.called.includes(items[i]);

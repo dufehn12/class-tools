@@ -7,7 +7,7 @@ import { ymd } from '../../dashboard/day';
 import { renderMulti } from '../../i18n/multi';
 import { button, openDialog, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { iconEl } from '../../ui/icons';
-import { mascotFor, mascotSvg } from '../../ui/mascots';
+import { lessonFriend, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { bindKeys } from './keys';
 import { buildPraise } from './praise';
@@ -22,7 +22,7 @@ const PARTY_MS = 6000;
 export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => Date } = { now: () => new Date() }): () => void {
   const s = readTool(ctx, 'score', parseScore);
   const save = () => writeTool(ctx, 'score', s);
-  const { root, bar, stage } = toolFrame('score', 'plus', '점수·칭찬 온도계');
+  const { root, bar, stage } = toolFrame('score', 'plus', '점수·칭찬 온도계', ctx);
   let paint = () => {};
   let closeDialog = () => {};
   let closeResult = () => {};
@@ -47,7 +47,7 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
   function party() {
     endParty();
     const art = document.createElement('template');
-    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, deps.now()), { cls: 'score-mascot' });
+    art.innerHTML = mascotSvg(lessonFriend(ctx.store.get().mascot, deps.now(), 'score'), { pose: 'play', cls: 'score-mascot' });
     const box = h('div', { className: 'score-party hand', onclick: endParty }, art.content, renderMulti(DONE, ctx.langs()),
       h('p', { className: 'score-party-reward' }, iconEl('star'), s.thermo.reward, iconEl('star')));
     box.setAttribute('role', 'status');
@@ -74,7 +74,7 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
     pour.disabled = !sum || s.thermo.count >= s.thermo.goal;
     const box = h('div', { className: 'score-result hand' }, renderMulti(TOTAL(sum), ctx.langs()),
       h('div', { className: 'score-rows' }, ...rows.map(t => {
-        const bar = h('div', { className: `score-bar c${t.i % 5}` });
+        const bar = h('div', { className: `score-bar c${t.i % 6}` });
         bar.style.width = `${top ? Math.max(2, t.score / top * 100) : 2}%`;
         return h('div', { className: 'score-row' }, h('b', {}, t.name), h('div', { className: 'score-track' }, bar),
           h('span', {}, String(t.score), ...(t.score && t.score === top ? [iconEl('star')] : [])));
@@ -140,7 +140,7 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
     const tiles = s.teams.map((t, i) => {
       const num = h('output', { className: 'score-num' });
       const minus = button('', () => score(i, -1), { icon: 'minus', action: `minus-${i}`, title: `${t.name} 1점 빼기` });
-      const tile = h('div', { className: `score-tile hand c${i % 5}` },
+      const tile = h('div', { className: `score-tile hand c${i % 6}` },
         h('button', { type: 'button', className: `score-name${t.name.length > 6 ? ' long' : ''}`, title: '눌러서 이름 바꾸기', onclick: () => teamDialog(i) }, t.name),
         num, h('div', { className: 'score-btns' }, minus, button('+1', () => score(i, 1), { kind: 'primary', action: `plus-${i}`, title: `${t.name} 1점 더하기` })));
       return { tile, num, minus };

@@ -4,12 +4,32 @@ import { h } from '../core/dom';
 import { iconEl } from './icons';
 import { numberRoster, parseRoster, rosterText } from '../core/roster';
 import './tool.css';
+import './classroom.css';
+import { lessonFriend, mascotSvg, type MascotOpts } from './mascots';
 
-export function toolFrame(id: string, icon: string, title: string): { root: HTMLElement; bar: HTMLElement; stage: HTMLElement } {
+export function classFriend(ctx: AppContext, pose: MascotOpts['pose'], tool: string) {
+  const friend = h('span', { className: 'class-friend', ariaHidden: 'true' });
+  friend.innerHTML = mascotSvg(lessonFriend(ctx.store.get().mascot, new Date(), tool), { pose });
+  return friend;
+}
+
+// 화면 가운데 이미 친구가 있으면 제목에는 도구 그림만 쓴다.
+const poses: Record<string, MascotOpts['pose']> = {
+  clock: 'sit', dictation: 'quiet', chosung: 'read', numbers: 'sit', seats: 'sit',
+  jobs: 'play', words: 'read', score: 'play', notice: 'read', check: 'sit', qr: 'sit',
+};
+
+export function toolFrame(id: string, icon: string, title: string, ctx?: AppContext): { root: HTMLElement; bar: HTMLElement; stage: HTMLElement } {
   const bar = h('div', { className: 'tool-actions' });
   const stage = h('div', { className: 'tool-stage' });
   const root = h('section', { className: `tool tool-${id}` },
     h('header', { className: 'tool-bar' }, h('h1', { className: 'tool-title' }, iconEl(icon), title), bar), stage);
+  if (ctx) {
+    root.classList.add('classroom');
+    const head = root.querySelector('.tool-title')!;
+    if (poses[id]) head.replaceChildren(classFriend(ctx, poses[id], id), title);
+    else head.replaceChildren(h('img', { className: 'lesson-art', src: import.meta.env.BASE_URL + 'pics/tool-' + icon + '.svg', alt: '' }), title);
+  }
   return { root, bar, stage };
 }
 

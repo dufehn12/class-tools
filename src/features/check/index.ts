@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // 제출 확인: 가정통신문·숙제를 낸 친구를 눌러 표시한다. 순위나 벌 없이 '몇 명 냈는지'만 크게 보여 준다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -22,7 +23,7 @@ const PRESETS = ['가정통신문', '숙제', '일기장', '수학 익힘책', '
 export function mountCheck(el: HTMLElement, ctx: AppContext, now: () => Date = () => new Date()): () => void {
   const s = readTool(ctx, 'check', parseCheck);
   const save = () => writeTool(ctx, 'check', s);
-  const { root, bar, stage } = toolFrame('check', 'check', '제출 확인');
+  const { root, bar, stage } = toolFrame('check', 'check', '제출 확인', ctx);
   let closeDialog = () => {};
   let noteTimer = 0;
 
@@ -57,7 +58,7 @@ export function mountCheck(el: HTMLElement, ctx: AppContext, now: () => Date = (
     if (add.disabled) add.title = `${LISTS_MAX}개까지 만들 수 있어요. 다 걷은 것은 지워 주세요.`;
     bar.replaceChildren(...(list ? [add] : []), button('명단', () => openRosterDialog(ctx, build), { icon: 'group', action: 'roster-edit' }), soundButton(ctx));
     if (!roster.length) return stage.replaceChildren(rosterEmpty(ctx, build));
-    if (!list) return stage.replaceChildren(h('div', { className: 'tool-empty' }, h('p', {}, '무엇을 걷을까요?'), button('걷을 것 더하기', () => listDialog(null), { kind: 'primary', icon: 'plus', action: 'new-list' })));
+    if (!list) return stage.replaceChildren(h('div', { className: 'tool-empty' }, classFriend(ctx, 'read', 'check'), h('p', {}, '무엇을 걷을까요?'), button('걷을 것 더하기', () => listDialog(null), { kind: 'primary', icon: 'plus', action: 'new-list' })));
 
     const tabs = h('div', { className: 'check-tabs' }, ...s.lists.map(l => {
       const c = countOf(l, roster, today);

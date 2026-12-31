@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // QR 크게 보기: 주소를 넣으면 아이들이 태블릿으로 찍을 수 있게 TV에 크게 띄운다. 만들기는 모두 이 컴퓨터 안에서 한다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -13,7 +14,7 @@ const SCAN: Translatable = { ko: '카메라로 찍어 보세요', tr: { ru: 'Н�
 export function mountQr(el: HTMLElement, ctx: AppContext): () => void {
   const s = readTool(ctx, 'qr', parseQr);
   const save = () => writeTool(ctx, 'qr', s);
-  const { root, bar, stage } = toolFrame('qr', 'qr', 'QR 크게 보기');
+  const { root, bar, stage } = toolFrame('qr', 'qr', 'QR 크게 보기', ctx);
   let closeDialog = () => {};
 
   function dialog(id: string | null) {
@@ -45,7 +46,7 @@ export function mountQr(el: HTMLElement, ctx: AppContext): () => void {
     add.disabled = s.items.length >= ITEMS_MAX;
     if (add.disabled) add.title = `${ITEMS_MAX}개까지 만들 수 있어요. 안 쓰는 것은 지워 주세요.`;
     bar.replaceChildren(...(item ? [button('고치기·지우기', () => dialog(item.id), { icon: 'pencil', action: 'edit-qr' }), add] : []));
-    if (!item) return stage.replaceChildren(h('div', { className: 'tool-empty' }, h('p', {}, '아이들이 들어갈 주소를 넣어 주세요.'),
+    if (!item) return stage.replaceChildren(h('div', { className: 'tool-empty' }, classFriend(ctx, 'read', 'qr'), h('p', {}, '아이들이 들어갈 주소를 넣어 주세요.'),
       button('QR 만들기', () => dialog(null), { kind: 'primary', icon: 'plus', action: 'new-qr' })));
     const code = h('div', { className: 'qr-code' });
     code.innerHTML = qrSvg(item.text);

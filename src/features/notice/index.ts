@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // 알림장 화면: TV에 크게 띄워 아이들이 옮겨 적고, 선생님은 복사해서 학부모 앱에 붙인다.
 import type { AppContext, FeatureModule } from '../../core/registry';
 import { h } from '../../core/dom';
@@ -26,7 +27,7 @@ interface Draft { day: string; cur: string[]; edited: Date; base: string }
 let rescue: Draft | null = null; // 저장 공간이 없어 못 남긴 글: 다른 도구에 다녀와도 다시 보여 준다
 
 export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = () => new Date(), synth = browserSynth()): () => void {
-  const { root, bar, stage } = toolFrame('notice', 'pencil', '');
+  const { root, bar, stage } = toolFrame('notice', 'pencil', '', ctx);
   const title = root.querySelector<HTMLElement>('.tool-title')!;
   el.append(root);
 
@@ -279,7 +280,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
     const d = toDate(day);
     const read = reading || locked;
 
-    title.replaceChildren(iconEl('pencil'), `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일 알림장`);
+    title.replaceChildren(classFriend(ctx, 'read', 'notice'), `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일 알림장`);
     const date = h('input', { type: 'date', value: day, ariaLabel: '날짜 고르기', dataset: { field: 'day' } });
     date.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(date.value)) go(date.value); };
     bar.replaceChildren(

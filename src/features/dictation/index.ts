@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // 받아쓰기: 미리 보기(누르면 가려짐) → 듣고 쓰기(번호만 크게) → 답 맞추기(누르면 보임)
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -21,7 +22,7 @@ const T = {
 export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
   const s = readTool(ctx, 'dictation', parseDict);
   const save = () => writeTool(ctx, 'dictation', s);
-  const { root, bar, stage } = toolFrame('dictation', 'dictate', '받아쓰기');
+  const { root, bar, stage } = toolFrame('dictation', 'dictate', '받아쓰기', ctx);
   let phase: Phase = 'study';
   let at = 0; // 듣고 쓰기: 지금 번호. 줄 수와 같으면 다 쓴 것
   let open = new Set<number>(); // 글이 보이는 줄
@@ -85,7 +86,7 @@ export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
     const next = button(at === lines().length - 1 ? '다 썼어요' : '다음 번호', () => { stopSpeaking(); at++; build(); }, { action: 'next', kind: voice ? undefined : 'primary' });
     return h('div', { className: 'dict-write hand focal' },
       h('div', { className: 'dict-dots' }, ...lines().map((_, i) => h('i', { className: i < at ? 'past' : i === at ? 'now' : '' }))),
-      done ? renderMulti(T.end, ctx.langs(), 'dict-end') : h('div', { className: 'dict-no' }, h('strong', {}, String(at + 1)), '번'),
+      done ? h('div', { className: 'dict-finish' }, classFriend(ctx, 'play', 'dictation'), renderMulti(T.end, ctx.langs(), 'dict-end')) : h('div', { className: 'dict-no' }, h('strong', {}, String(at + 1)), '번'),
       ...(done ? [] : [renderMulti(T.listen, ctx.langs(), 'dict-say')]),
       h('div', { className: 'dict-go' }, prev, ...(done ? [button('답 맞추기', () => enter('answer'), { kind: 'primary', icon: 'check', action: 'to-answer' })] : [read, next])));
   }

@@ -7,7 +7,7 @@ import { readTool, writeTool } from '../../core/tools';
 import { ymd } from '../../dashboard/day';
 import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
-import { mascotFor, mascotSvg } from '../../ui/mascots';
+import { lessonFriend, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from '../pick/keys';
@@ -26,7 +26,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
   const today = () => ymd(now());
   const load = () => readTool(ctx, 'groups', parseGroupsState);
   const set = (change: Partial<GroupsState>) => writeTool(ctx, 'groups', { ...load(), ...change });
-  const { root, bar, stage } = toolFrame('groups', 'group', '모둠 짜기');
+  const { root, bar, stage } = toolFrame('groups', 'group', '모둠 짜기', ctx);
   let picked = ''; // 맞바꾸려고 먼저 누른 학생
   let undo: Group[][] = [];
   let closeDialog = () => {};
@@ -107,7 +107,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
     const byId = new Map(roster.map(x => [x.id, x]));
     if (!s.groups.length) {
       const pet = h('div', { className: 'groups-pet' });
-      pet.innerHTML = mascotSvg(mascotFor(mascot, now())); // 고정 그림
+      pet.innerHTML = mascotSvg(lessonFriend(mascot, now(), 'groups'), { pose: 'play' }); // 고정 그림
       const go = button('모둠 짜기', shuffleNow, { icon: 'group', kind: 'primary', action: 'shuffle' });
       go.classList.add('groups-go');
       stage.replaceChildren(h('div', { className: 'groups-start hand focal' }, pet, renderMulti(READY, ctx.langs(), 'groups-say'), h('p', {}, sizeText(s)), go));

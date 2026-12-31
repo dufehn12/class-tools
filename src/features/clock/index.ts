@@ -44,7 +44,7 @@ function faceSvg(minutes: boolean): SVGSVGElement {
 export function mountClock(el: HTMLElement, ctx: AppContext, deps: { now: () => Date; rnd: Rnd } = { now: () => new Date(), rnd: Math.random }): () => void {
   const s = readTool(ctx, 'clock', parseClock);
   const save = () => writeTool(ctx, 'clock', s);
-  const { root, bar, stage } = toolFrame('clock', 'clock', '시계 공부');
+  const { root, bar, stage } = toolFrame('clock', 'clock', '시계 공부', ctx);
   let quiz = -1;       // 지금 문제의 시각
   let shown = false;   // 읽기: 정답을 보였는지
   let result: 'right' | 'again' | null = null; // 맞추기: 확인한 결과

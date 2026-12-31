@@ -14,7 +14,7 @@ import { dishItem, noCodes, openMeal, openWeather } from './big';
 import { weatherTips } from './tips';
 import { translate } from '../i18n/phrasebook';
 import { watchedAllergens } from '../data/allergens';
-import { favoritesOf } from './tools';
+import { favoritesOf, toolArt } from './tools';
 import { getWeather, getMeal, getSchoolEvents, upcoming, type DayEvent, dustGrade, weatherKind, DUST_LABEL, WEATHER_LABEL, type Weather, type Meal } from './data';
 import { pageOf, parsePage } from '../data/subjects';
 import { backupState, resumeBackup, BACKUP_EVENT } from '../core/backup';
@@ -364,9 +364,9 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   full.classList.add('quiet', 'dash-tool');
   const renderTools = () => {
     tools.replaceChildren(
-      ...favoritesOf(s(), features).map(f => h('a', { className: 'btn dash-tool', href: `#/f/${f.id}` }, iconEl(f.icon), f.title.ko)),
+      ...favoritesOf(s(), features).map(f => h('a', { className: 'btn dash-tool', href: `#/f/${f.id}` }, toolArt(f.icon), f.title.ko)),
       h('a', { className: 'btn dash-tool all', href: '#/tools' }, iconEl('grid'), '도구 모음'),
-      h('button', { className: 'btn dash-tool rest', dataset: { action: 'break' }, onclick: () => deps.openBreak(ctx) }, iconEl('cup'), '쉬는 시간'),
+      h('button', { className: 'btn dash-tool rest', dataset: { action: 'break' }, onclick: () => deps.openBreak(ctx) }, toolArt('cup'), '쉬는 시간'),
       h('a', { className: 'btn quiet dash-tool', href: '#/settings' }, iconEl('gear'), '설정'),
       full,
       backupNotice());

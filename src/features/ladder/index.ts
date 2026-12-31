@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // 사다리 타기: 위의 이름을 누르면 길을 따라 내려가 아래 칸을 만난다. 가로줄은 첫 사람이 출발할 때 나타난다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -26,7 +27,7 @@ const svg = (tag: string, attrs: Record<string, string | number>) => {
 };
 
 export function mountLadder(el: HTMLElement, ctx: AppContext, { now = () => new Date(), rnd = Math.random as Rnd } = {}): () => void {
-  const { root, bar, stage } = toolFrame('ladder', 'ladder', '사다리 타기');
+  const { root, bar, stage } = toolFrame('ladder', 'ladder', '사다리 타기', ctx);
   let s: LadderState = readTool(ctx, 'ladder', parseLadder);
   if (!s.rungs.length) s.rungs = makeRungs(s.top.length, rnd);
   let running = -1; // 지금 내려가는 사람
@@ -104,7 +105,7 @@ export function mountLadder(el: HTMLElement, ctx: AppContext, { now = () => new 
     const again = button('새 사다리', () => fresh(), { icon: 'redo', kind: all ? 'primary' : undefined, action: 'again' });
     const go = button('다음 사람 출발', next, { icon: 'play', kind: 'primary', action: 'next' });
     go.disabled = running >= 0;
-    stage.replaceChildren(h('div', { className: 'ladder hand' }, tops, h('div', { className: 'ladder-art' }, art, ...(s.opened.length ? [] : [renderMulti(READY, ctx.langs(), 'ladder-say')])), ends),
+    stage.replaceChildren(h('div', { className: 'ladder hand' }, tops, h('div', { className: 'ladder-art' }, art, ...(s.opened.length ? [] : [h('div', { className: 'ladder-say' }, classFriend(ctx, 'play', 'ladder'), renderMulti(READY, ctx.langs()))])), ends),
       h('div', { className: 'ladder-foot' }, ...(all ? [] : [go]), again, quick, ...(running >= 0 ? [] : all ? [renderMulti(END, ctx.langs())] : [])));
     if (focus) root.querySelector<HTMLElement>(`[data-action="${focus}"]`)?.focus();
   }

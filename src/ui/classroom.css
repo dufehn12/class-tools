@@ -1,0 +1,106 @@
+/* 활동에 따라 색을 바꾸되 조작부와 학생의 읽기 영역은 같은 자리에 둔다. */
+.classroom { --lesson: #d8eee6; --lesson-ink:#1a5849; }
+.classroom:is(.tool-dictation,.tool-words,.tool-clock,.tool-numbers) { --lesson:#dceffa; --lesson-ink:#205977; }
+.classroom:is(.tool-groups,.tool-pick,.tool-ladder,.tool-seats) { --lesson:#ffedbf; --lesson-ink:#744718; }
+.classroom:is(.tool-question,.tool-chosung,.tool-bingo) { --lesson:#e8e4fa; --lesson-ink:#564080; }
+[data-look="scene"] :is(.classroom,.tools-page) {
+  --ink:#3e342f; --ink-soft:#64574e; --soft:#f0f4f2;
+  --ground:#fff9ee; --sel:#c1ead8; --sel-ink:#124e40; --accent:#8bd6b9;
+  --main:var(--lesson,#d8eee6); --main-ink:var(--ink);
+  background:#fff9ef;
+}
+[data-look="scene"] .classroom:is(.tool-groups,.tool-pick,.tool-bingo,.tool-qr,.tool-check,.tool-question,.tool-ladder,.tool-chosung) {
+  background: #fff9ed url(/scenes/meadow.png) center bottom / 100% 100% no-repeat;
+}
+.classroom .tool-title { font-size:calc(2.25 * var(--u)); color:var(--lesson-ink); }
+.classroom :is(.class-friend,.lesson-art) { display:block; width:calc(4.4 * var(--u)); height:calc(4.4 * var(--u)); flex:none; }
+.classroom .class-friend > svg { display:block; width:100%; height:100%; }
+.classroom .lesson-art { width:calc(3.35 * var(--u)); height:calc(3.35 * var(--u)); }
+.classroom :is(.tool-empty,.bingo-now,.cho-box) > .class-friend { width:calc(15 * var(--u)); height:calc(14 * var(--u)); }
+.classroom :is(.ladder-say,.dict-finish) .class-friend { width:calc(8 * var(--u)); height:calc(7 * var(--u)); margin-inline:auto; }
+.classroom:has(.tool-empty > .class-friend) .tool-title .class-friend { display:none; }
+.classroom .tool-actions { gap:calc(.5 * var(--u)); }
+.classroom .tool-actions .btn { padding-inline:.72em; }
+.classroom .tool-actions .segmented button { padding-inline:.76em; }
+.classroom .tool-actions .segmented button.selected { box-shadow:inset 0 -3px 0 #22674e45; }
+.classroom .tool-stage .flag { display:none; }
+.classroom .tool-stage .tr { opacity:1; text-wrap:balance; }
+.classroom .tool-stage :is(.ko,.tr) { text-wrap:balance; }
+.classroom :is(.score-num,.check-count,.num-cell,.clock-time,.bingo-cell,.dict-no) { font-variant-numeric:tabular-nums; }
+.classroom .tool-empty { color:#543d2b; font-size:calc(3.2 * var(--u)); }
+.classroom .tool-empty .btn.primary { font-size:.78em; }
+.tools-page .tile-icon { background:transparent; }
+.tools-page .tile-icon img { width:100%; height:100%; object-fit:contain; }
+.tools-page .tools-group.lesson { --face:#ffe2cf; --face-ink:#814027; }
+.tools-page .tile-open:hover { background:#fffaf3; box-shadow:inset 0 0 0 3px var(--face-ink); }
+.tools-page .tile-text b { font-size:calc(1.72 * var(--u)); }
+.tools-page .tile-text span { color:#68594e; }
+@media (min-aspect-ratio: 4/3) {
+  .tools-page .tile-text { text-wrap:pretty; }
+  .tools-page .tools-group { padding:calc(.95 * var(--u)); }
+  .tools-page .tile-open { gap:calc(.65 * var(--u)); }
+}
+.classroom .clock-face .dial { fill:#fffdf8; stroke:#775239; stroke-width:4; }
+.classroom .clock-face .tick { stroke:#8e8177; }
+.classroom .clock-face .tick.big { stroke:#4c3931; }
+.classroom.tool-clock .tool-stage { --hour:#bd3856; --minute:#176fa9; }
+.classroom .dict-line b { background:#e0f1ff; border-radius:50%; text-align:center; line-height:1.4; min-width:1.45em; }
+.classroom .dict-line.closed b { background:var(--soft); color:#62554c; }
+.classroom .cho-tile { box-shadow:inset 0 -.055em 0 #42312119; }
+.classroom .cho-tile.open { background:#fff0ad; color:#754612; }
+.classroom .bingo-ready { font-size:calc(3.45 * var(--u)); }
+.classroom .bingo-cell.on:not(.last) { background:#c6e9dc; color:#225849; }
+.classroom .bingo-cell.last { background:#ffd469; box-shadow:inset 0 0 0 .08em #a9611e; }
+.classroom .num-cell:nth-child(5n):not(.off) { box-shadow:inset -.09em 0 0 #42769142; }
+.classroom .num-cell:nth-child(10n):not(.off) { color:#124674; font-weight:900; }
+.classroom .num-cell.off { background:#594f4a; }
+.classroom .num-colors button[aria-pressed="true"] { outline:3px solid #573f37; outline-offset:3px; }
+.classroom .pick-pet, .classroom .groups-pet { max-height:calc(15 * var(--u)); }
+.classroom .seats-board { background:#225849; box-shadow:inset 0 0 0 3px #b48551; }
+.classroom .seats-board .tr { color:white; }
+.classroom .seats-label { font-weight:800; }
+.classroom .ladder-say { text-align:center; gap:calc(.5 * var(--u)); }
+.classroom .notice-paper { background:#fff3ca; box-shadow:inset calc(.55 * var(--u)) 0 #f9b590; }
+.classroom .notice-head { color:#74511d; }
+.classroom .rt-item:not(.done) .rt-no { background:#ffdf96; color:#62401b; }
+.classroom .rt-item.done .multi { opacity:.78; }
+.classroom .qs-frame { background:#fff2c7; }
+.classroom .qs-text .ko { text-wrap:balance; }
+.classroom .score-tile { background:#def0fc; }
+.classroom .score-tile.c1 { background:#fff0bd; }
+.classroom .score-tile.c2 { background:#d4f1dd; }
+.classroom .score-tile.c3 { background:#fbe0e5; }
+.classroom .score-tile.c4 { background:#ffe3cc; }
+.classroom .score-tile.c5 { background:#ebe5fd; }
+.classroom .score-btns .btn.primary { color:#164f40; }
+.classroom .jb-card { box-shadow:inset 0 calc(.34 * var(--u)) #8bd1b7; }
+.classroom .jb-name .ko { color:#194f46; }
+.classroom .wd-card > .icon { background:#fff6e4; border-radius:50%; padding:calc(.65 * var(--u)); }
+.classroom .wd-card .tr { text-align:center; line-height:1.22; }
+.classroom .wd-card .ko { color:#3f332c; }
+.classroom .check-cell.on { background:#bae7d1; color:#165340; }
+.classroom .check-track { background:#e4ece9; }
+.classroom .qr-box { background:white; }
+.classroom .qr-scan .ko { color:#1d574b; font-weight:800; }
+.classroom .qr-side { color:#43372e; }
+@media (hover:hover) and (pointer:fine) {
+  /* 조작부의 공간은 유지해 표시 중인 과제나 수가 움직이지 않게 한다. */
+  body.tv-idle:has(.classroom):not(:has(:focus-visible,.dialog-backdrop,.tool input:focus,.tool textarea:focus)) :is(
+    .view-nav,.break-btn,.classroom:not(.tool-words,.tool-numbers,.tool-notice:not(.reading),.tool-jobs:has(.jb-who:empty)) .tool-actions:not(:has([role="timer"])),
+    .classroom .score-btns,.classroom .score-foot,.classroom .qs-controls,.classroom .clock-nudges,
+    .classroom .wd-controls
+  ) { opacity:0; pointer-events:none; }
+}
+
+
+.classroom .score-bar.c5 { background:#ac90df; }
+.classroom .wd-card > .icon { flex-shrink:0; min-height:calc(5.6 * var(--u)); }
+.classroom .wd-card .tr { font-size:.72em; }
+.classroom .wd-card .ko { font-size:1.04em; }
+.classroom .ladder-say { flex-direction:row; gap:calc(2 * var(--u)); }
+.classroom .ladder-say .class-friend { margin:0; width:calc(14 * var(--u)); height:85%; }
+.classroom .ladder-say .multi { max-width:75%; }
+@media (hover:hover) and (pointer:fine) {
+  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .classroom .tool-bar { padding-left:0; }
+  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .classroom.tool-notice:not(.reading) .tool-bar { padding-left:150px; }
+}

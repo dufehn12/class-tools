@@ -28,7 +28,24 @@ const PICS: Record<string, string> = {
 
 export function wordIcon(name: string): SVGSVGElement {
   const svg = iconEl(name);
-  if (PICS[name]) svg.innerHTML = PICS[name];
+  if (Object.hasOwn(PICS, name)) svg.innerHTML = PICS[name];
+  const palette: Record<string, string> = {
+    happy: '#ffd569', okay: '#a0e0b7', angry: '#ff9c80', scared: '#d3baf5', sad: '#a1d6fa',
+    worried: '#ffd29a', sleepy: '#c8c2ef', sick: '#bddbaf', nurse: '#fff5df', bag: '#ffd774',
+    pencil: '#ffda78', eraser: '#f8a5a3', chat: '#94dfbf', star: '#ffcc62', book: '#9cd4f3',
+    hand: '#ffce98', bowl: '#8dd8c8', cup: '#96dafa', ball: '#fff8df', glue: '#ffc5a2',
+    gym: '#aed9fa', notebook: '#a6debc', shoes: '#ffb68a', seat: '#ffd383', umbrella: '#92d9ed',
+  };
+  svg.setAttribute('stroke-width', '1.85');
+  svg.setAttribute('stroke', '#563f38');
+  const shape = svg.firstElementChild;
+  if (shape && Object.hasOwn(palette, name)) shape.setAttribute('fill', palette[name]);
+  if (name === 'nurse') svg.lastElementChild?.setAttribute('stroke', '#c83945');
+  if (name === 'happy') svg.lastElementChild?.setAttribute('fill', '#ff9984');
+  if (name === 'scissors' || name === 'toilet' || name === 'line' || name === 'group') {
+    svg.querySelectorAll('circle').forEach((el,i) => el.setAttribute('fill', ['#89d4f6','#ffad86','#ffd569'][i % 3]));
+  }
+  if (name === 'check' || name === 'redo') svg.setAttribute('stroke', '#126751');
   return svg;
 }
 

@@ -1,3 +1,4 @@
+import { classFriend } from '../../ui/tool';
 // 초성 퀴즈: 첫소리만 보고 낱말 맞히기. 힌트는 한 글자씩, 정답에는 번역이 함께 나온다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -22,7 +23,7 @@ const T = {
 export function mountChosung(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.random): () => void {
   const s = readTool(ctx, 'chosung', parseCho);
   const save = () => writeTool(ctx, 'chosung', s);
-  const { root, bar, stage } = toolFrame('chosung', 'hangul', '초성 퀴즈');
+  const { root, bar, stage } = toolFrame('chosung', 'hangul', '초성 퀴즈', ctx);
   let words: Translatable[] = [];
   let at = 0;
   let open = new Set<number>();
@@ -79,7 +80,7 @@ export function mountChosung(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.r
       skip.disabled = !word || shown;
       main.textContent = !word ? '다시 하기' : shown ? '다음 문제' : '정답 보기';
       count.textContent = word ? `${at + 1} / ${words.length}` : `${words.length}문제 끝`;
-      if (!word) { box.replaceChildren(renderMulti(T.end, ctx.langs(), 'cho-end')); return; }
+      if (!word) { box.replaceChildren(classFriend(ctx, 'play', 'chosung'), renderMulti(T.end, ctx.langs(), 'cho-end')); return; }
       const letters = [...word.ko];
       const tiles = h('div', { className: 'cho-tiles' }, ...letters.map((c, i) => (c === ' ' ? h('span', { className: 'gap' })
         : h('span', { className: `cho-tile ${shown || open.has(i) ? 'open' : ''}` }, shown || open.has(i) ? c : chosungOf(c)))));

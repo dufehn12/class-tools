@@ -16,7 +16,7 @@ const same = (a: Spot | null, b: Spot) => !!a && a.job === b.job && a.i === b.i;
 
 export function mountJobs(el: HTMLElement, ctx: AppContext, o: { now?: () => Date; rnd?: Rnd } = {}): () => void {
   const now = o.now ?? (() => new Date());
-  const { root, bar, stage } = toolFrame('jobs', 'broom', '1인 1역');
+  const { root, bar, stage } = toolFrame('jobs', 'broom', '1인 1역', ctx);
   let d = readTool(ctx, 'jobs', raw => parseJobs(raw, ctx.store.get().roster.length));
   let checking = false; // 오늘 확인 중
   let stopPrint = () => {};

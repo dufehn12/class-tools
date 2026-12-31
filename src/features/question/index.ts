@@ -7,7 +7,7 @@ import { renderMulti } from '../../i18n/multi';
 import { translate } from '../../i18n/phrasebook';
 import { button, openDialog, segmented, toolFrame } from '../../ui/tool';
 import { browserSynth, speak, voiceFor } from '../../ui/speech';
-import { dayNumber, mascotFor, mascotSvg } from '../../ui/mascots';
+import { dayNumber, lessonFriend, mascotSvg } from '../../ui/mascots';
 import { fitBox, keepFit, keyBusy } from '../jobs/fit';
 import { KINDS, QUESTIONS, cleanMine, parseQuestion, type Question, type Saved } from './data';
 import './question.css';
@@ -16,7 +16,7 @@ const FRAME = { ko: '이렇게 말해 봐요', tr: { ru: 'Можно ответ�
 
 export function mountQuestion(el: HTMLElement, ctx: AppContext, o: { now?: () => Date; rnd?: Rnd; synth?: SpeechSynthesis } = {}): () => void {
   const now = o.now ?? (() => new Date()), synth = o.synth ?? browserSynth();
-  const { root, bar, stage } = toolFrame('question', 'chat', '오늘의 질문');
+  const { root, bar, stage } = toolFrame('question', 'chat', '오늘의 질문', ctx);
   el.append(root);
   let saved = readTool(ctx, 'question', parseQuestion);
   let closeDialog = () => {};
@@ -49,7 +49,7 @@ export function mountQuestion(el: HTMLElement, ctx: AppContext, o: { now?: () =>
       return;
     }
     const art = h('div', { className: 'qs-art' });
-    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, now()), {}); // 우리가 넣어 둔 그림 파일뿐이라 안전하다
+    art.innerHTML = mascotSvg(lessonFriend(ctx.store.get().mascot, now(), 'question'), { pose: 'sit' }); // 우리가 넣어 둔 그림 파일뿐이라 안전하다
     const frameOn = saved.frame && !!item.frame;
     const frameBtn = button('대답 틀', () => { save({ frame: !saved.frame }); draw(); }, { icon: saved.frame ? 'check' : 'chat', action: 'frame', title: '대답 문장 틀 보이기' });
     frameBtn.setAttribute('aria-pressed', String(saved.frame));

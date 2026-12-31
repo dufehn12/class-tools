@@ -6,7 +6,7 @@ import { renderMulti } from '../../i18n/multi';
 import { translate } from '../../i18n/phrasebook';
 import { button, openDialog, segmented, toolFrame } from '../../ui/tool';
 import { iconEl } from '../../ui/icons';
-import { mascotFor, mascotSvg } from '../../ui/mascots';
+import { lessonFriend, mascotSvg } from '../../ui/mascots';
 import { dayState, ymd } from '../../dashboard/day';
 import { fitBox, keepFit } from '../jobs/fit';
 import { DEFAULTS, MAX_ITEMS, SETS, cleanItems, parseHabits, setFor, type SetId } from './model';
@@ -15,7 +15,7 @@ import './routine.css';
 const ALL_DONE = { ko: '모두 했어요!', tr: { ru: 'Всё сделано!', vi: 'Xong hết rồi!' } };
 
 export function mountRoutine(el: HTMLElement, ctx: AppContext, now: () => Date = () => new Date()): () => void {
-  const { root, bar, stage } = toolFrame('routine', 'list', '하루 습관');
+  const { root, bar, stage } = toolFrame('routine', 'list', '하루 습관', ctx);
   el.append(root);
   let pick: SetId = setFor(dayState(now(), ctx.store.get()).kind); // 열면 지금 때에 맞는 묶음부터
   let closeDialog = () => {};
@@ -41,7 +41,7 @@ export function mountRoutine(el: HTMLElement, ctx: AppContext, now: () => Date =
       button('고치기', edit, { icon: 'pencil', action: 'habit-edit' }));
     const all = items.length > 0 && items.every(x => keys.includes(keyOf(x)));
     const art = h('div', { className: 'rt-art' });
-    art.innerHTML = mascotSvg(mascotFor(s.mascot, now()), {}); // 우리가 넣어 둔 그림 파일뿐이라 안전하다
+    art.innerHTML = mascotSvg(lessonFriend(s.mascot, now(), 'routine'), { pose: all ? 'play' : 'sit' }); // 우리가 넣어 둔 그림 파일뿐이라 안전하다
     stage.replaceChildren(
       h('aside', { className: `rt-head hand focal${all ? ' all' : ''}` }, iconEl(set.icon), renderMulti(all ? ALL_DONE : set.title, ctx.langs()), art),
       h('ol', { className: 'rt-list' }, ...items.map((x, i) => {

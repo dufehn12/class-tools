@@ -7,7 +7,7 @@ import { readTool, writeTool } from '../../core/tools';
 import { ymd } from '../../dashboard/day';
 import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
-import { mascotFor, mascotSvg } from '../../ui/mascots';
+import { lessonFriend, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
 import { button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from './keys';
@@ -32,7 +32,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   const kind = () => (view === 'group' ? 'group' : 'student');
   const load = () => forDay(all()[kind()], today());
   const save = (s: PickState) => writeTool(ctx, 'pick', packPick({ ...all(), [kind()]: s }));
-  const { root, bar, stage } = toolFrame('pick', 'star', '발표자 뽑기');
+  const { root, bar, stage } = toolFrame('pick', 'star', '발표자 뽑기', ctx);
   let tap: 'skip' | 'away' = 'skip';
   let board = true; // 이름판을 펼쳐 두었나
   let timer = 0; // 0이 아니면 이름이 도는 중
@@ -155,7 +155,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     swap.lastChild!.textContent = view === 'group' ? '다른 모둠으로' : '다른 친구로';
     if (!picked.length) {
       const pet = h('div', { className: 'pick-pet' });
-      pet.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, now())); // 고정 그림
+      pet.innerHTML = mascotSvg(lessonFriend(ctx.store.get().mascot, now(), 'pick'), { pose: 'play' }); // 고정 그림
       result.replaceChildren(pet, renderMulti(view === 'group' ? WHICH : WHO, ctx.langs(), 'pick-say'));
     } else {
       const done = s.mode === 'once' && !remaining(s, present()).length;

@@ -6,6 +6,12 @@ import { openBreakLazy } from '../core/shell';
 import { iconEl } from '../ui/icons';
 import './tools.css';
 
+export function toolArt(icon: string) {
+  return h('img', { className: 'icon', alt: '', draggable: false,
+    src: import.meta.env.BASE_URL + 'pics/tool-' + icon + '.svg',
+    onerror: function (this: HTMLImageElement) { this.replaceWith(iconEl(icon)); } });
+}
+
 export const MAX_FAVORITES = 5;
 const GROUPS: [ToolGroup, string][] = [['lesson', '수업 진행'], ['play', '공부·놀이'], ['pick', '뽑기·모둠'], ['class', '학급 살림']];
 
@@ -58,7 +64,7 @@ export function toolsPage(features: FeatureDef[], openBreak = openBreakLazy): Fe
       };
 
       const inside = (icon: string, name: string, desc: string) =>
-        [h('span', { className: 'tile-icon' }, iconEl(icon)), h('span', { className: 'tile-text' }, h('b', {}, name), h('span', {}, desc))];
+        [h('span', { className: 'tile-icon' }, toolArt(icon)), h('span', { className: 'tile-text' }, h('b', {}, name), h('span', {}, desc))];
       const tile = (f: FeatureDef) => {
         const star = h('button', { type: 'button', className: 'tile-star', ariaLabel: `${f.title.ko} 첫 화면에 꺼내기`, dataset: { star: f.id }, onclick: () => toggle(f.id) }, iconEl('star'));
         stars.set(f.id, star);

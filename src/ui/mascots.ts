@@ -57,3 +57,17 @@ export function mascotFor(setting: string, date: Date): string {
 }
 
 export { dayNumber };
+
+// 동물 친구 모드는 도구마다 다른 친구가 맡고, 하루가 지나면 바뀐다.
+// 교사가 직접 고른 캐릭터와 전체 순환 설정은 그대로 둔다.
+export function lessonFriend(setting: string, date: Date, tool: string) {
+  if (setting !== 'friends') return mascotFor(setting, date);
+  const offset: Record<string, number> = {
+    clock: 1, dictation: 2, chosung: 3, bingo: 4, numbers: 0,
+    pick: 4, groups: 1, seats: 2, ladder: 3, notice: 0, routine: 4,
+    question: 1, score: 3, jobs: 2, words: 4, check: 1, qr: 3,
+  };
+  const day = new Date(date);
+  day.setDate(day.getDate() + (offset[tool] ?? 0));
+  return mascotFor(setting, day);
+}

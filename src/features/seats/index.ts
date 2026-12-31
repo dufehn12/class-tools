@@ -15,7 +15,7 @@ import { MAX, addHistory, brokenRules, dayText, fitSeats, moveSeats, nextHidden,
 import './seats.css';
 
 export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new Date(), rnd = Math.random }: { now?: () => Date; rnd?: Rnd } = {}): () => void {
-  const { root, bar, stage } = toolFrame('seats', 'seat', '자리 바꾸기');
+  const { root, bar, stage } = toolFrame('seats', 'seat', '자리 바꾸기', ctx);
   let st: SeatState;
   let left: Student[] = []; // 자리가 모자라 못 앉은 학생
   let past: Pick<SeatState, 'shape' | 'seats' | 'hidden'>[] = []; // 되돌리기

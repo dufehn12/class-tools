@@ -6,7 +6,7 @@ import { openWeather } from '../src/dashboard/big';
 import { showBreakScreen } from '../src/features/break/breakScreen';
 import { makeCtx } from './helpers';
 
-const FILES = Object.keys(import.meta.glob('../public/pics/*.webp'));
+const FILES = Object.keys(import.meta.glob('../public/pics/*.svg'));
 const at = (hm: string) => new Date(`2026-12-08T${hm}:00`); // 화요일
 const spare = () => document.createElement('i');
 const has = (img: HTMLImageElement) => FILES.includes('../public/' + img.getAttribute('src')!.replace(/^.*?(pics\/)/, '$1'));
