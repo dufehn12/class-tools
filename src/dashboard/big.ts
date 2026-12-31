@@ -4,6 +4,7 @@ import { h } from '../core/dom';
 import { renderMulti } from '../i18n/multi';
 import { allergenName, watchedAllergens } from '../data/allergens';
 import { dustFace, iconEl, weatherIcon } from '../ui/icons';
+import { dustPic, weatherPic } from '../ui/pics';
 import { button } from '../ui/tool';
 import { ymd } from './day';
 import { DUST_LABEL, WEATHER_LABEL, dustGrade, getMealWeek, weatherKind, type Meal, type Weather } from './data';
@@ -35,13 +36,14 @@ export function openWeather(ctx: AppContext, w: Weather, now: Date): () => void 
   const kind = weatherKind(w.code), g = dustGrade(w.pm10, w.pm25);
   const hours = hoursLeft(w, now, ymd(now));
   const step = hours.length > 8 ? 2 : 1;
-  const dust = g === null ? '' : h('span', { className: `dash-dust g${g}` }, html(dustFace(g)), `미세먼지 ${DUST_LABEL[g]}`);
+  const wx = (k: typeof kind) => weatherPic(k, () => html(weatherIcon(k)));
+  const dust = g === null ? '' : h('span', { className: `dash-dust g${g}` }, dustPic(g, () => html(dustFace(g))), `미세먼지 ${DUST_LABEL[g]}`);
   const tips = weatherTips(w, now, ymd(now)).slice(0, 3);
   return openBig('big-weather', renderMulti(TITLE.weather, langs, 'big-title'), h('div', { className: 'big-body' },
-    h('div', { className: 'big-now' }, html(weatherIcon(kind)), h('b', {}, `${w.temp}°`),
+    h('div', { className: 'big-now' }, wx(kind), h('b', {}, `${w.temp}°`),
       h('div', { className: 'big-now-side' }, h('span', {}, WEATHER_LABEL[kind]), h('span', {}, `가장 높을 때 ${w.max}°, 가장 낮을 때 ${w.min}°`), dust)),
     h('ul', { className: 'big-tips' }, ...tips.map(t => h('li', { className: 'hand' }, iconEl(t.icon), renderMulti(t, langs)))),
-    hours.length ? h('ol', { className: 'big-hours' }, ...hours.filter((_, i) => i % step === 0).map(x => h('li', {}, h('span', {}, `${x.h}시`), html(weatherIcon(weatherKind(x.code))), h('b', {}, `${x.temp}°`),
+    hours.length ? h('ol', { className: 'big-hours' }, ...hours.filter((_, i) => i % step === 0).map(x => h('li', {}, h('span', {}, `${x.h}시`), wx(weatherKind(x.code)), h('b', {}, `${x.temp}°`),
       h('small', {}, x.pop >= 30 ? `비·눈 ${x.pop}%` : '')))) : ''));
 }
 

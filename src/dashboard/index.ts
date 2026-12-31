@@ -6,6 +6,7 @@ import { fullscreenButton, openBreakLazy } from '../core/shell';
 import { LANGUAGES } from '../i18n/languages';
 import { translationsFor } from '../i18n/multi';
 import { iconEl, weatherIcon, dustFace } from '../ui/icons';
+import { subjectPic } from '../ui/pics';
 import { mascotSvg, mascotFor, type Expr } from '../ui/mascots';
 import { dayName, dayState, nextSchoolDay, notesFor, planMessage, plannedMessage, todayRows, todaysMessage, weeklyNotes, ymd, type DayState } from './day';
 import { openDayDialog } from './dayDialog';
@@ -319,7 +320,8 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
       const i = row.slot.index;
       const subj = subjectOf(row.slot.subjectId);
       const cls = i === curIdx ? 'cur' : i === nextIdx ? 'next' : i < lastDone ? 'done' : '';
-      list.append(h('li', { className: cls, ariaCurrent: i === curIdx ? 'step' : null } as any, h('span', {}, subj?.ko ?? '—'), h('small', {}, row.slot.note || row.slot.period.label), row.slot.changed ? h('i', { className: 'dash-tt-new' }, '바뀜') : ''));
+      const art = i === curIdx || i === nextIdx ? subjectPic(subj?.id) : null; // 지금과 다음 과목에만
+      list.append(h('li', { className: cls, ariaCurrent: i === curIdx ? 'step' : null } as any, art ?? '', h('span', {}, subj?.ko ?? '—'), h('small', {}, row.slot.note || row.slot.period.label), row.slot.changed ? h('i', { className: 'dash-tt-new' }, '바뀜') : ''));
     }
     tt.replaceChildren(title, list);
     fitTT();
@@ -327,7 +329,10 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
   const fitTT = () => {
     for (const li of tt.querySelectorAll<HTMLElement>('li')) {
       const name = li.querySelector('span')!;
+      const art = li.querySelector<HTMLElement>('.subj-pic');
+      if (art) art.hidden = false;
       fit(name, 2.9, 1.4, () => wide(name) || tall(li));
+      if (art) art.hidden = art.offsetHeight < art.offsetWidth * 0.6; // 두 줄짜리 이름처럼 자리가 없으면 글자만
     }
   };
 

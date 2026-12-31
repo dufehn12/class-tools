@@ -213,3 +213,13 @@ li.allergy b { font-size: 0.72em; padding: 0.05em 0.45em; border-radius: 8px; ba
 .day-row.off { opacity: 0.55; }
 .day-row select, .day-row input { min-width: 0; width: 100%; }
 .day-change .segmented { --btn: var(--soft); }
+
+/* 시간표의 과목 그림: 글자가 쓰고 남은 높이만 쓴다. 자리가 없으면 fitTT가 숨긴다 */
+.dash-tt-list .subj-pic { align-self: center; flex: 0 1 auto; width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); min-height: 0; object-fit: contain; }
+.dash-tt-list .subj-pic[hidden] { display: none; }
+.dash-tt-list li > :is(span, small) { flex-shrink: 0; }
+/* 날씨 크게 보기의 그림 */
+.big-now .wx-pic { flex: none; width: calc(var(--u) * 11); height: calc(var(--u) * 11); object-fit: contain; }
+.big-now-side { line-height: 1.12; }
+.big-hours .wx-pic { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); object-fit: contain; }
+.dash-dust .dust-pic { flex: none; width: 1.7em; height: 1.7em; object-fit: contain; }

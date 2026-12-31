@@ -4,6 +4,7 @@ import { h } from '../../core/dom';
 import { readTool, writeTool } from '../../core/tools';
 import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
+import { voicePic } from '../../ui/pics';
 import { playSound } from '../../ui/sound';
 import { button, openDialog, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { fitBox, keepFit, keyBusy } from '../jobs/fit';
@@ -57,7 +58,7 @@ export function mountSignal(el: HTMLElement, ctx: AppContext, { now = () => new 
       h('div', { className: 'sg-hero' }, iconEl(m.icon), renderMulti(m.text, langs)),
       segmented('활동 방식', MODES.map(x => [x.id, x.short] as const), d.mode, v => change(() => { d.mode = v; })));
     voice.replaceChildren(
-      h('div', { className: 'sg-hero' }, h('b', { className: 'sg-level' }, String(d.voice)), renderMulti(VOICES[d.voice].text, langs)),
+      h('div', { className: 'sg-hero' }, voicePic(d.voice), h('b', { className: 'sg-level' }, String(d.voice)), renderMulti(VOICES[d.voice].text, langs)),
       segmented('목소리', VOICES.map((x, i) => [String(i), `${i} ${x.short}`] as const), String(d.voice), v => change(() => { d.voice = Number(v); })));
     drawTasks();
     drawTime(true);

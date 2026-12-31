@@ -105,3 +105,9 @@ button.task { border: 0; font: inherit; font-size: inherit; color: inherit; curs
 .break-line { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
 .dialog .break-line h3 { flex: none; width: 3.6em; margin: 0; }
 @media (max-height: 800px) { .dialog:has(.break-start) h3 { margin: 12px 0 6px; } .dialog:has(.break-start) .actions { margin-top: 10px; } .break-line { margin-top: 10px; } }
+
+/* 과목 그림 */
+.task-icon { width: 1.15em; height: 1.15em; align-items: center; justify-content: center; }
+.task-icon .subj-pic { width: 100%; height: 100%; object-fit: contain; }
+.break-end-next { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
+.break-end-next .subj-pic { flex: none; width: 1.45em; height: 1.45em; object-fit: contain; }
