@@ -10,6 +10,7 @@ import { QuietClock, freshDay, localDay, fmtDuration, parseWeek, weekDates } fro
 import { BREATH_MS, BREATHS, FOCUS_MINUTES, breathAt, focusLeft, startFocus, tickFocus, type Focus } from './focus';
 import { formatRemaining } from '../break/schedule';
 import { THEMES, themeById } from './themes';
+import { albumCard, clearBag, keeperFor, openAlbum } from './album';
 import { noiseAsset } from './themes/types';
 import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
@@ -26,6 +27,7 @@ const STAGE_CAP = { full: 3, gentle: 2, still: 0 } as const; // 시끄러울 때
 const QUIET_LABEL: Record<string, string> = {
   reader: '조용히 책 읽은 시간', lake: '호수가 잔잔했던 시간', fireflies: '반딧불이 머문 시간',
   flower: '꽃이 자란 시간', dragon: '용이 푹 잔 시간',
+  moon: '별을 찾은 시간', dino: '화석을 찾은 시간',
 };
 const CALIB_FAIL = {
   silent: ['소리가 거의 안 들어와요', '마이크를 확인한 뒤 다시 눌러 주세요.'],
@@ -41,6 +43,7 @@ const MESSAGES: Record<MicErrorKind, [string, string]> = {
 
 const THUMB: Record<string, string> = {
   reader: 'reader-thumb.webp', lake: 'lake2-thumb.webp', fireflies: 'fireflies2-thumb.webp', flower: 'flower2-thumb.webp', dragon: 'dragon-0.webp',
+  moon: 'moon-thumb.webp', dino: 'dino-thumb.webp',
 };
 const T = {
   levels: [
@@ -80,7 +83,22 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
 
   const root = h('div', { className: 'noise' });
   const scene = h('div', { className: 'noise-scene' });
-  let theme = themeById(cfg().theme).create(scene);
+  // 달 기지·공룡 박물관: 모은 것을 저장하고 오른쪽 작은 판과 도감에 보여 준다
+  let closeAlbum = () => {};
+  const find = albumCard(ctx, () => { closeAlbum = openAlbum(ctx, themeById(cfg().theme).id, () => makeTheme(true)); });
+  const mountTheme = () => {
+    const { id, create } = themeById(cfg().theme);
+    const made = create(scene, keeperFor(ctx, id, () => find.render(id)));
+    find.render(id);
+    return made;
+  };
+  let theme = mountTheme();
+  const makeTheme = (clear = false) => {
+    theme.destroy(); // 모으던 것을 저장한 뒤에 비운다
+    if (clear) clearBag(ctx, themeById(cfg().theme).id);
+    theme = mountTheme();
+    shown = -1; // 새 장면에 지금 단계를 바로 알린다
+  };
 
   // 왼쪽 위: 아이들이 보는 목소리 단계 표지. 누르거나 막대·숫자 키 0~3으로 바꾼다
   const levelBtn = h('button', { type: 'button', className: 'noise-level', title: '누르거나 숫자 키 0~3으로 바꿔요' });
@@ -162,9 +180,9 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   shushBtn.title = 'H 키나 리모컨 앞·뒤 키로도 돼요';
   const setTheme = (id: string) => {
     if (id === themeById(cfg().theme).id) return;
-    ctx.store.update(s => { s.noise.theme = id; });
     theme.destroy();
-    theme = themeById(id).create(scene);
+    ctx.store.update(s => { s.noise.theme = id; });
+    theme = mountTheme();
     shown = -1; // 새 장면에 지금 단계를 바로 알린다
     renderGoalLabel();
     markPicked(themePick, id);
@@ -271,7 +289,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
 
   const alertEdge = h('div', { className: 'noise-alert', ariaHidden: 'true' });
   const msg = h('div', { className: 'noise-msg', hidden: true });
-  root.append(scene, alertEdge, bar, levelBtn, focusBox, h('div', { className: 'noise-side' }, goal, meter), msg);
+  root.append(scene, alertEdge, bar, levelBtn, focusBox, h('div', { className: 'noise-side' }, goal, meter, find.el), msg);
   host.append(root);
 
   // 화면을 덮는 안내 한 장. tone = 면 색
@@ -446,6 +464,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
     cancelCalib();
     hideMsg();
     closePick();
+    closeAlbum();
     clearTimeout(askTimer);
     clearTimeout(idleTimer);
     for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) document.removeEventListener(type, wakeBar);

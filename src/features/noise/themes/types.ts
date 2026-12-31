@@ -1,7 +1,8 @@
 import type { Stage, Translatable } from '../../../core/types';
+import type { Keeper } from './collect';
 
 export interface ThemeInstance { setStage(stage: Stage): void; destroy(): void }
-export interface NoiseTheme { id: string; title: Translatable; create(host: HTMLElement): ThemeInstance }
+export interface NoiseTheme { id: string; title: Translatable; create(host: HTMLElement, keep?: Keeper): ThemeInstance } // keep: 모은 것을 저장하는 테마만 쓴다
 
 export interface LiveScene {
   frame?(dtMs: number, stage: Stage, nowMs: number): void; // 매 프레임: 자라기·모이기·물결 같은 시간 연출
@@ -16,17 +17,17 @@ export const STAGE_HOLD_MS = 1500;
 export const noiseAsset = (file: string) => `${import.meta.env.BASE_URL}noise/${file}`;
 
 // 화면 한 장 + 프레임 루프 + 최소 단계 유지(1.5초) + 공통 어둡기 오버레이
-export function liveTheme(id: string, title: Translatable, mount: (wrap: HTMLElement) => LiveScene): NoiseTheme {
+export function liveTheme(id: string, title: Translatable, mount: (wrap: HTMLElement, keep?: Keeper) => LiveScene): NoiseTheme {
   return {
     id, title,
-    create(host) {
+    create(host, keep) {
       const wrap = document.createElement('div');
       wrap.className = `theme theme-${id}`;
       wrap.dataset.stage = '0';
       wrap.dataset.dir = 'down';
       host.append(wrap);
 
-      const scene = mount(wrap);
+      const scene = mount(wrap, keep);
 
       // 모든 테마 공통 어둡기 오버레이(일러스트 위, 안내 캡슐 아래)
       const dim = document.createElement('div');

@@ -12,8 +12,8 @@
 .noise-bar .segmented { gap: 2px; padding: 2px; }
 .noise-bar .segmented button { padding: 0.35em 0.75em; }
 .noise-sens input { width: calc(var(--u) * 8); min-width: 90px; }
-.noise-themes { display: inline-flex; gap: 6px; }
-.noise-themes button { width: calc(var(--u) * 3.6); min-width: 44px; aspect-ratio: 16 / 11; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--paper); }
+.noise-themes { display: inline-flex; gap: 4px; }
+.noise-themes button { width: calc(var(--u) * 2.7); min-width: 34px; aspect-ratio: 16 / 11; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--paper); }
 .noise-themes button.selected { outline: 3px solid var(--ink); outline-offset: 0; }
 .noise-themes button:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; }
 .noise-themes img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -39,12 +39,33 @@
 .noise-focus b { font-size: calc(var(--u) * 7.4); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .noise-focus .noise-goal-bar { background: var(--mint); }
 
+/* 최근에 찾은 것과 모은 수(달 기지, 공룡 박물관). 누르면 도감 */
+.noise-find { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 0.4) calc(var(--u) * 1.2); box-sizing: border-box; width: 100%; padding: calc(var(--u) * 0.7) calc(var(--u) * 1.4); border: 0; border-radius: var(--r); background: var(--butter); color: var(--ink); text-align: left; }
+.noise-find[hidden] { display: none; }
+.noise-find img { flex: none; width: calc(var(--u) * 8); height: calc(var(--u) * 4.6); object-fit: contain; border-radius: calc(var(--u) * 0.6); }
+.noise-find img[hidden] { display: none; }
+.noise-find img[src*="moon-star"] { background: #2c3560; }
+.noise-find-name { flex: 0 0 100%; font-size: calc(var(--u) * 2.2); line-height: 1.25; white-space: nowrap; }
+.noise-find b { font-size: calc(var(--u) * 2.6); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.noise-find:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; }
+.noise-find.new { animation: noise-find-new 1.2s ease-out 2; }
+@keyframes noise-find-new { 0%, 100% { transform: none; } 40% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .noise-find.new { animation: none; } }
+
+/* 도감 창 */
+.tool-dialog .dialog:has(.album) { width: min(1800px, 94vw); max-height: 94vh; }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(110px, 8.2vw), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.album-cell { display: grid; justify-items: center; gap: 2px; padding: 6px; border-radius: 14px; background: var(--soft); font-size: max(14px, 0.95vw); font-weight: 800; line-height: 1.25; text-align: center; }
+.album-cell img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; border-radius: 10px; filter: brightness(0); opacity: 0.13; }
+.album-cell.has img { filter: none; opacity: 1; }
+.album-moon .album-cell.has img { background: #2c3560; }
+
 /* 숨 고르기 */
 .noise-breath { width: calc(var(--u) * 17); aspect-ratio: 1; border-radius: 50%; background: var(--sky-deep); display: grid; place-items: center; font-size: calc(var(--u) * 3); font-weight: 800; transform: scale(0.5); transition: transform 4s ease-in-out; }
 .noise-breath.in { transform: scale(1); }
 
 /* 오른쪽 위: 오늘과 이번 주 조용했던 시간, 소리 막대 */
-.noise-side { position: absolute; right: calc(var(--u) * 2.4); top: calc(var(--u) * 1.6 + 56px); z-index: 5; width: calc(var(--u) * 24); display: grid; gap: calc(var(--u) * 0.8); }
+.noise-side { position: absolute; right: calc(var(--u) * 2.4); top: calc(var(--u) * 1.6 + 56px); z-index: 5; width: calc(var(--u) * 24); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
 .noise-goal { display: grid; gap: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.9) calc(var(--u) * 1.4); border-radius: var(--r); background: var(--mint); color: var(--ink); }
 .noise-goal.done { background: var(--butter); }
 .noise-goal-label { font-size: calc(var(--u) * 2.4); line-height: 1.2; white-space: nowrap; }
