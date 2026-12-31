@@ -32,7 +32,7 @@ export function defaultSettings(): Settings {
     notice: { size: 3 },
     school: { name: '', office: '', code: '', city: '', lat: 0, lon: 0 },
     message: { text: '', date: '', defaults: DEFAULT_MESSAGES },
-    mascot: 'daily',
+    mascot: 'friends',
     roster: [],
     favorites: ['noise', 'timer', 'pick', 'notice'],
     sound: true,

@@ -158,7 +158,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
         const leftMs = st.endsAt.getTime() - d.getTime();
         return { kind: 'class', label: `${subj ? `지금은 ${st.slot.period.label}` : '지금은'}${st.slot.note ? ` · ${st.slot.note}` : ''}`, big: subj?.ko ?? st.slot.period.label,
           tr: subj,
-          bar: 1 - leftMs / total, sub: `${hm(st.endsAt)}까지`, left: `${Math.max(1, Math.ceil(leftMs / 60e3))}분 남음`, expr: 'happy' };
+          bar: leftMs / total, sub: `${hm(st.endsAt)}까지`, left: `${Math.max(1, Math.ceil(leftMs / 60e3))}분 남음`, expr: 'happy' };
       }
       case 'break': case 'lunch': case 'before': {
         const subj = subjectOf(st.next.subjectId);
@@ -215,18 +215,18 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     if (c.sub) line.append(h('span', { className: 'dash-now-sub' }, c.sub));
     if (st.kind !== 'class' && pageBtn) line.append(pageBtn);
     if (c.bar !== undefined) {
-      const bar = h('span', { className: 'dash-bar', role: 'progressbar', ariaValueNow: String(Math.round(c.bar * 100)), ariaValueMin: '0', ariaValueMax: '100' });
+      const bar = h('span', { className: 'dash-bar', role: 'progressbar', ariaLabel: '남은 수업 시간', ariaValueNow: String(Math.round(c.bar * 100)), ariaValueMin: '0', ariaValueMax: '100' });
       bar.append(h('i', { style: `width:${Math.min(100, Math.max(2, c.bar * 100))}%` } as any));
       line.append(bar);
     }
     if (c.left) line.append(h('span', { className: 'dash-now-left' }, c.left));
-    const art = html(mascotSvg(mascotFor(s().mascot, d), { expr: c.expr, cls: 'dash-mascot' }));
+    const art = html(mascotSvg(mascotFor(s().mascot, d), { pose: ['break','weekend','after'].includes(c.kind) ? 'play' : ['before','soon'].includes(c.kind) ? 'sit' : 'read', expr: c.expr, cls: 'dash-mascot' }));
     now.replaceChildren(h('div', { className: 'dash-now-body' }, h('div', { className: 'dash-now-text' }, ...kids), art), line);
     fitNow();
   };
   const fitNow = () => {
     const box = now.querySelector<HTMLElement>('.dash-now-text')!, big = now.querySelector<HTMLElement>('.dash-now-big')!;
-    fit(big, 12, 3, () => tall(box) || wide(box) || wide(big));
+    fit(big, 10, 3, () => tall(box) || wide(box) || wide(big));
   };
 
   // ── 선생님 한마디: 누르면 그 자리에서 고친다. 오늘 하루만 보이고, 안 쓰면 기본 문구가 돌아간다
@@ -291,7 +291,7 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
 
   const fitMsg = () => {
     const box = msg.querySelector<HTMLElement>('.dash-msg-text'), text = box?.querySelector<HTMLElement>('span');
-    if (box && text) fit(text, 5.6, 2, () => text.offsetHeight > box.clientHeight || wide(text));
+    if (box && text) fit(text, 3.65, 2, () => text.offsetHeight > box.clientHeight || wide(text));
   };
 
   // ── 왼쪽 아래: 오늘 시간표 (수업이 끝나면 다음 수업일)

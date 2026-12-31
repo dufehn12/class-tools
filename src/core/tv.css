@@ -1,0 +1,83 @@
+/* 16:9 교실 TV. 조작부를 접을 때 안내 글자의 위치는 유지한다. */
+@media (min-aspect-ratio: 4/3) {
+  body .dash { grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr); gap: calc(1.35 * var(--u)); }
+  .dash .dash-clock { font-size: calc(5.5 * var(--u)); }
+  .dash .dash-now { padding-inline: calc(2.6 * var(--u)); }
+  .dash .dash-mascot { width: calc(19 * var(--u)); }
+  .dash .dash-now-left { font-size: calc(3.1 * var(--u)); }
+  .dash .dash-now-line { font-size: calc(2.3 * var(--u)); }
+  .dash .dash-tt-list li > span { margin-block: auto; }
+  .dash .dash-tt-list small { padding-bottom: .2em; }
+  .dash .dash-tt-list li.cur > span { margin-top: 0; }
+  .dash .dash-msg { padding-inline: calc(1.65 * var(--u)); }
+  .dash:has(.dash-msg-input) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+}
+[data-look="scene"] .dash { background: #fffaf0; color: #39342e; }
+[data-look="scene"] .dash .dash-msg { --msg: #ffedc4; }
+[data-look="scene"] .dash .dash-now[data-state="class"] {
+  background-color: #d9f3e7;
+  background-image: linear-gradient(90deg,#dbf4e7 40%,#daf4e4a6 76%,#fff4db26), url(/scenes/class.webp);
+  --main-tone: #185f50;
+  --bar: #26856d;
+}
+[data-look="scene"] .dash .dash-now[data-state="class"] .dash-now-line { --bar-track: #dceee7; }
+[data-look="scene"] .dash .dash-tt-list li.cur:not(.lunch) { background: #bee9d6; color: #154b3f; }
+[data-look="scene"] .dash .dash-tt-list li.next { box-shadow: inset 0 0 0 3px #6698b5; }
+.dash .dash-now-tr .flag, .break-main .flag, .tool-signal .flag, .timer-note .flag { display: none; }
+.dash .dash-now-tr span + span { border-inline-start: 2px solid #80796d70; padding-left: .8em; }
+.break-main .tr, .tool-signal .tr { opacity: 1; }
+.break-main .tasks[hidden], .break-ready[hidden], .minimized .break-ready { display: none; }
+.break-overlay.soon:not(.minimized) { background: #ffedbe; color: #533c28; }
+.soon .break-ring .bar { stroke: #bd5e18; }
+.soon:not(.minimized) .break-hero :is(.break-mascot,.break-until) { display: none; }
+.soon:not(.minimized) .break-hero::after { content: '수업 시작까지'; font-size: calc(3.1 * var(--u)); font-weight: 800; }
+.break-ready { grid-area: tasks; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 0; background: #fffdf6; border-radius: calc(2 * var(--u)); gap: calc(.8 * var(--u)); padding: calc(1.2 * var(--u));
+  font-size: calc(5.5 * var(--u)); line-height: 1.2; }
+.break-ready .break-mascot { width: calc(19 * var(--u)); min-height: 0; flex: 0 1 auto; }
+.break-ready .tr { font-size: calc(2.1 * var(--u)); line-height: 1.24; }
+.ready-book { background: #dfefe6; color: #184d42; border-radius: var(--r-in); padding: .22em .8em; font-size: calc(3.3 * var(--u)); }
+.break-main .tasks[data-size=l] { gap: calc(1.2 * var(--u)); font-size: calc(3.25 * var(--u)); }
+.break-main .task { padding-inline: .55em; gap: .45em; }
+.break-main .task .tr { font-size: .59em; line-height: 1.23; }
+.sg-friend { display: none; }
+
+@media (hover:hover) and (pointer:fine) {
+  body.tv-idle:not(:has(:focus-visible, .dialog-backdrop)) :is(
+    .dash-tools, .dash-hint, .break-controls, .timer-run .timer-controls,
+    .tool-timer:has(.timer-run) .tool-bar, .tool-signal .tool-bar,
+    .feature-view:has(.timer-run,.tool-signal,.noise) .view-nav,
+    .sg-panel .segmented, .sg-time .btn, .sg-time[data-state="none"],
+    .noise.idle .noise-bar
+  ), body.tv-idle:has(.timer-run,.tool-signal,.noise):not(:has(:focus-visible)) .break-btn {
+    opacity: 0; pointer-events: none;
+  }
+  body.tv-idle .noise.idle .noise-week { display: none; }
+  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .sg-todo:has(.sg-friend) > :not(.sg-friend) { display: none; }
+  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .sg-friend { display: grid; flex: 1; min-height: 0; place-items: center; }
+  .sg-friend > svg { width: 95%; height: 100%; min-height: 0; }
+  @media (min-aspect-ratio: 1001/1000) {
+    body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .sg-lights { grid-template-rows: 1fr; }
+    body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .sg-light:not(.on) { display: none; }
+    body.tv-idle .sg-light.on .icon { font-size: calc(7 * var(--u)); margin-bottom: .3em; }
+    body.tv-idle .sg-light.on .tr { font-size: calc(2.1 * var(--u)); }
+  }
+}
+
+.break-main .task-icon svg { width: 100%; height: 100%; }
+.break-main .task .ko, .break-ready .ko, .dash .dash-msg-text { text-wrap: balance; }
+.break-main .task .multi { min-width: 0; overflow-wrap: anywhere; }
+.break-main .task:not(.done) .task-done { display: none; }
+.break-main .task.done .task-done { position: absolute; }
+.break-main .task { position: relative; }
+.break-main .task.done .task-icon { visibility: hidden; }
+.break-main .task.done .task-done { inset: 50% auto auto .75em; transform: translateY(-50%); }
+.break-ready .ready-book .tr { font-size: calc(1.85 * var(--u)); }
+.break-main .break-ready { overflow-wrap: anywhere; }
+.break-main .break-ready .break-mascot { max-height: calc(17 * var(--u)); }
+@media (min-aspect-ratio: 4/3) {
+
+  .break-main .tasks[data-size=l] .task .ko { line-height: 1.17; }
+  .break-main .tasks[data-size=l] .task .tr { font-size: .61em; }
+  .break-main .break-title { font-size: calc(3.9 * var(--u)); }
+}

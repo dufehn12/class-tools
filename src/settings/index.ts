@@ -175,7 +175,8 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
       return b;
     };
     return [hint('첫 화면, 쉬는 시간, 소음 화면에 나와요.'), h('div', { className: 'mascot-grid' },
-      card('daily', '날마다 바꾸기', '<span class="mascot-daily">' + MASCOTS.slice(0, 3).map(m => mascotSvg(m.id, {})).join('') + '</span>'),
+      card('friends', '동물 친구 5종', '<span class="mascot-daily">' + MASCOTS.slice(0, 3).map(m => mascotSvg(m.id)).join('') + '</span>'),
+      card('daily', '날마다 바꾸기', '<span class="mascot-daily">' + MASCOTS.slice(-3).map(m => mascotSvg(m.id, {})).join('') + '</span>'),
       ...MASCOTS.map(m => card(m.id, m.name, mascotSvg(m.id, {}))))];
   };
 

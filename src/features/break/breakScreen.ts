@@ -23,7 +23,18 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   let endAt = plan.endAt.getTime();
   let total = Math.max(1, endAt - now().getTime());
 
-  const LINE = ['book', 'sun', 'home']; // 이모지가 아니라 선 아이콘인 것
+  const taskIcon = (key: string) => {
+    const drawing = {
+      home: '<path fill="#ffe3a3" d="M12 29h40v26H12z"/><path fill="#ed946b" d="M5 30 32 7l27 23Z"/><path fill="#9cd7cb" d="M25 55V37h14v18"/><circle cx="32" cy="21" r="3" fill="white"/>',
+      sun: '<path d="M32 3v7m0 44v7M3 32h7m44 0h7M11 11l5 5m32 32 5 5M11 53l5-5m32-32 5-5"/><circle cx="32" cy="32" r="17" fill="#ffd360"/><path d="M26 30v1m12-1v1m-9 6q3 3 6 0"/>',
+      '🚻': '<rect x="4" y="5" width="56" height="54" rx="12" fill="#9bd8e6"/><g fill="#fff9e9" stroke-width="2.4"><circle cx="20" cy="19" r="5"/><circle cx="44" cy="19" r="5"/><path d="M16 49V38h-3V27h14v11h-3v11zM40 49v-8h-5l5-14h8l5 14h-5v8z"/></g>',
+    }[key];
+    if (!drawing) return key === 'book' ? iconEl(key) : key;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox','0 0 64 64');
+    svg.innerHTML = '<g stroke="#654637" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' + drawing + '</g>';
+    return svg;
+  };
   const tasks: { icon: string; text: Translatable; subjectId?: string }[] = [];
   const subject = s.subjects.find(x => x.id === plan.subjectId);
   const page = pageOf(subject);
@@ -53,16 +64,23 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   const bar = ring.querySelector('.bar') as SVGCircleElement;
 
   const mascotId = mascotFor(s.mascot, now());
-  const art = () => { const t = document.createElement('template'); t.innerHTML = mascotSvg(mascotId, { cls: 'break-mascot' }); return t.content.firstElementChild!; };
+  const art = (pose: 'play' | 'sit' = 'play') => { const t = document.createElement('template'); t.innerHTML = mascotSvg(mascotId, { pose, cls: 'break-mascot' }); return t.content.firstElementChild!; };
   const overlay = h('div', { className: 'break-overlay' });
   const until = h('div', { className: 'break-until' }, renderMulti(UI.untilClass, langs));
   const pillLabel = h('div', { className: 'break-pill-label' }, '쉬는 시간');
+  const reminder = subject && !subject.noBook
+    ? (page !== null ? withPage(UI.bookPageTask) : fillTemplate({ ...UI.bookTask, ko: '{subject} 책을 꺼내요' }, { subject }))
+    : nextUp;
+  const ready = h('div', { className: 'break-ready' }, art('sit'),
+    renderMulti({ ko: '자리에 앉아요', tr: { ru: 'Садимся на свои места', vi: 'Ngồi vào chỗ của mình' } }, langs),
+    reminder ? h('div', { className: 'ready-book' }, renderMulti(reminder, langs)) : '');
+  ready.hidden = true;
   const main = h('div', { className: 'break-main' },
-    renderMulti(UI.breakTitle, langs, 'break-title'),
+    ready, renderMulti(UI.breakTitle, langs, 'break-title'),
     h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art()),
     h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => {
       const card = h('button', { type: 'button', className: 'task hand thin', title: '다 했으면 눌러요', onclick: () => { card.setAttribute('aria-pressed', String(card.classList.toggle('done'))); } },
-        h('span', { className: 'task-icon' }, subjectPic(t.subjectId, () => iconEl(t.icon)) ?? (LINE.includes(t.icon) ? iconEl(t.icon) : t.icon)), renderMulti(t.text, langs), h('span', { className: 'task-done' }, iconEl('check')));
+        h('span', { className: 'task-icon' }, subjectPic(t.subjectId, () => iconEl(t.icon)) ?? taskIcon(t.icon)), renderMulti(t.text, langs), h('span', { className: 'task-done' }, iconEl('check')));
       card.setAttribute('aria-pressed', 'false');
       return card;
     })));
@@ -89,8 +107,13 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
     time.classList.toggle('long', time.textContent.length > 5);
     bar.style.strokeDashoffset = String(RING * (1 - Math.min(1, Math.max(0, left) / total)));
     minus.disabled = left <= 60e3;
-    if (left > 0 && soon !== left <= 60e3) { // 1분 전: 색과 글자로 알린다
-      soon = !soon;
+    if (left > 0 && soon !== (left <= 60e3)) { // 1분 전: 색과 글자로 알린다
+      soon = left <= 60e3;
+      ready.hidden = !soon;
+      main.querySelector<HTMLElement>('.tasks')!.hidden = soon;
+      main.querySelector('.break-title')!.replaceWith(renderMulti(soon
+        ? { ko: '수업 준비', tr: { ru: 'Готовимся к уроку', vi: 'Chuẩn bị vào học' } }
+        : UI.breakTitle, langs, 'break-title'));
       overlay.classList.toggle('soon', soon);
       until.replaceChildren(renderMulti(soon ? UI.sitReady : UI.untilClass, langs));
       pillLabel.textContent = soon ? '앉을 준비' : '쉬는 시간';
@@ -99,7 +122,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
       ended = true;
       clearInterval(timer);
       overlay.classList.remove('minimized');
-      overlay.replaceChildren(h('div', { className: 'break-end', onclick: close }, art(), renderMulti(UI.classStart, langs),
+      overlay.replaceChildren(h('div', { className: 'break-end', onclick: close }, art('sit'), renderMulti(UI.classStart, langs),
         nextUp ? h('div', { className: 'break-end-next hand' }, subjectPic(nextId) ?? '', renderMulti(nextUp, langs)) : ''));
       autoClose = setTimeout(() => { close(); ctx.goHome(); }, 60e3);
       if (ctx.store.get().break.chime) playChime();

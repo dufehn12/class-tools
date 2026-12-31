@@ -90,7 +90,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
   function runView(c: Countdown, slot: 'timer' | 'steps'): HTMLElement {
     const road = h('div', { className: 'timer-road' });
     road.setAttribute('aria-hidden', 'true');
-    road.innerHTML = `<div class="road-line"><i></i></div><div class="road-walker"><div>${mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { cls: 'road-mascot' })}</div></div>`;
+    road.innerHTML = `<div class="road-line"><i></i></div><div class="road-walker"><div>${mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { pose: 'play', cls: 'road-mascot' })}</div></div>`;
     const walker = road.querySelector<HTMLElement>('.road-walker > div')!;
     walker.onanimationend = () => walker.classList.remove('walking');
     let at = -1;
@@ -165,7 +165,7 @@ export function mountTimer(el: HTMLElement, ctx: AppContext, deps: { now?: () =>
 
   function doneView(c: Countdown, slot: 'timer' | 'steps'): HTMLElement {
     const art = document.createElement('template');
-    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { cls: 'timer-mascot' });
+    art.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, new Date(nowMs())), { pose: 'sit', cls: 'timer-mascot' });
     return h('div', { className: 'timer-done hand', role: 'alert' }, art.content, renderMulti(UI.timeUp, ctx.langs()),
       h('div', { className: 'timer-controls' },
         button('확인', () => { state[slot] = null; sync(); }, { icon: 'check', kind: 'primary', action: 'stop' }),

@@ -1,3 +1,4 @@
+import './tv.css';
 import type { AppContext, FeatureDef, FeatureModule } from './registry';
 import { fullscreenButton, installFullscreenKey, reloadPrompt } from './shell';
 import { mountDashboard } from '../dashboard';
@@ -65,8 +66,23 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
     unmount = mountDashboard(root, ctx, features);
   };
 
+  // 교탁 PC에서만 자동으로 접는다. 키보드/터치 사용 중에는 조작부를 유지한다.
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const wake = (e?: Event) => {
+    clearTimeout(idle);
+    document.body.classList.remove('tv-idle');
+    if (e && 'pointerType' in e && e.pointerType !== 'mouse') return;
+    idle = setTimeout(() => document.body.classList.add('tv-idle'), 5000);
+  };
+  const events = ['pointermove','pointerdown','keydown','hashchange'] as const;
+  events.forEach(type => window.addEventListener(type, wake));
+  wake();
   const offKey = installFullscreenKey();
   window.addEventListener('hashchange', render);
   render();
-  return () => { offKey(); window.removeEventListener('hashchange', render); unmount?.(); };
+  return () => {
+    events.forEach(type => window.removeEventListener(type, wake));
+    clearTimeout(idle);
+    document.body.classList.remove('tv-idle');
+    offKey(); window.removeEventListener('hashchange', render); unmount?.(); };
 }

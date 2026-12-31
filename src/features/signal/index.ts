@@ -4,6 +4,7 @@ import { h } from '../../core/dom';
 import { readTool, writeTool } from '../../core/tools';
 import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
+import { mascotFor, mascotSvg } from '../../ui/mascots';
 import { voicePic } from '../../ui/pics';
 import { playSound } from '../../ui/sound';
 import { button, openDialog, segmented, soundButton, toolFrame } from '../../ui/tool';
@@ -74,7 +75,11 @@ export function mountSignal(el: HTMLElement, ctx: AppContext, { now = () => new 
     next.classList.toggle('short', short);
     next.replaceChildren(renderMulti({ ko: `${NEXT_TITLE.ko} ${d.next}`, tr: Object.fromEntries(Object.entries(after.tr).map(([l, text]) => [l, short ? text : `${NEXT_TITLE.tr[l] ?? ''} ${text}`.trim()])) }, langs));
     if (!d.tasks.length) {
-      todo.replaceChildren(renderMulti(TASK_TITLE, langs, 'sg-task-title'),
+      const friend = h('div', { className: 'sg-friend' });
+      friend.innerHTML = mascotSvg(mascotFor(ctx.store.get().mascot, now()), {
+        pose: d.light === 'ready' ? 'sit' : d.light === 'stop' || d.voice === 0 ? 'quiet' : 'play',
+      });
+      todo.replaceChildren(friend, renderMulti(TASK_TITLE, langs, 'sg-task-title'),
         h('div', { className: 'sg-none' }, button('할 일 적기', openTasks, { icon: 'pencil', kind: 'primary' })));
       return;
     }

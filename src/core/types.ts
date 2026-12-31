@@ -33,7 +33,7 @@ export interface Settings {
   notice: { size: number }; // 알림장 글씨 크기 1~5
   school: School; // code가 빈 문자열이면 아직 안 고름
   message: { text: string; date: string; defaults: string[] }; // text는 date(YYYY-MM-DD) 하루만
-  mascot: string; // daily 또는 캐릭터 id
+  mascot: string; // daily, friends 또는 캐릭터 id
   roster: Student[]; // 우리 반 명단 (이 브라우저와 백업 파일에만 있다)
   favorites: string[]; // 첫 화면에 꺼내 둔 도구 id
   sound: boolean; // 새 수업 도구들의 효과음 (쉬는 시간 알림음은 break.chime)

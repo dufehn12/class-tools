@@ -107,3 +107,19 @@ test('끝 화면을 눌러 닫으면 화면을 옮기지 않는다', () => {
   vi.advanceTimersByTime(120e3);
   expect(ctx.goHome).not.toHaveBeenCalled();
 });
+
+test('수업 준비 때 놀이는 숨기고, 연장하면 체크한 상태가 돌아온다', () => {
+  const close = showBreakScreen(makeCtx(), { endAt: at('10:35'), subjectId: 'math', place: 'in', extras: [] }, now);
+  const list = document.querySelector<HTMLElement>('.tasks')!;
+  const first = list.querySelector('button')!;
+  first.click();
+  act('minus').click();
+  expect(list.hidden).toBe(true);
+  expect(document.querySelector('.break-title')!.textContent).toContain('수업 준비');
+  expect(document.querySelector('.break-ready')!.textContent).toContain('수학 책을 꺼내요');
+  act('plus').click();
+  expect(list.hidden).toBe(false);
+  expect(first.getAttribute('aria-pressed')).toBe('true');
+  expect(document.querySelector<HTMLElement>('.break-ready')!.hidden).toBe(true);
+  close();
+});

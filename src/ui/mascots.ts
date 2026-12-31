@@ -1,8 +1,17 @@
-// 캐릭터 10종: 선생님이 준 그림에서 잘라 낸 PNG(public/mascots/<id>.png). 코드로 그린 소품은 겹치지 않는다(그림과 겉돈다).
+// 동물 친구 5종은 한 장에 네 장면, 기존 캐릭터 10종은 한 장에 한 장면.
 
 export type Expr = 'happy' | 'sleep' | 'peek' | 'surprised' | 'cry';
 
+export const FRIENDS = [
+  { id: 'panda', name: '단풍이' },
+  { id: 'bunny', name: '보리' },
+  { id: 'otter', name: '몽글이' },
+  { id: 'chick', name: '콩이' },
+  { id: 'bear', name: '꿀이' },
+];
+
 export const MASCOTS = [
+  ...FRIENDS,
   { id: 'nagano', name: '농담곰' },
   { id: 'opanchu', name: '오판츄우사기' },
   { id: 'npochamu', name: '음포챠무' },
@@ -16,6 +25,7 @@ export const MASCOTS = [
 ];
 
 export interface MascotOpts {
+  pose?: 'read' | 'play' | 'sit' | 'quiet';
   expr?: Expr; // shortcut: 그림 파일이라 표정은 못 바꿈. 표정 그림이 생기면 그때 반영
   cls?: string;
   attrs?: string; // 다른 SVG 안에 넣을 때 x·y·width·height
@@ -23,6 +33,14 @@ export interface MascotOpts {
 
 export function mascotSvg(id: string, o: MascotOpts = {}): string {
   const m = MASCOTS.find(x => x.id === id) ?? MASCOTS[0];
+  if (FRIENDS.some(f => f.id === m.id)) {
+    const origin = { read: '0 0', play: '100 0', sit: '0 100', quiet: '100 100' }[o.pose ?? 'read'];
+    return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}">
+      <svg x="5" width="150" height="150" overflow="hidden" viewBox="${origin} 100 100">
+        <image href="${import.meta.env.BASE_URL}mascots/${m.id}.png" width="200" height="200" preserveAspectRatio="none"/>
+      </svg>
+    </svg>`;
+  }
   return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}">
   <ellipse class="mascot-shade" cx="80" cy="145" rx="42" ry="5"/>
   <image href="${import.meta.env.BASE_URL}mascots/${m.id}.png" x="0" y="0" width="160" height="150" preserveAspectRatio="xMidYMax meet"/>
@@ -33,6 +51,7 @@ const dayNumber = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth()
 
 // 'daily'면 날마다 다른 친구, 아니면 고른 친구
 export function mascotFor(setting: string, date: Date): string {
+  if (setting === 'friends') return FRIENDS[((dayNumber(date) % FRIENDS.length) + FRIENDS.length) % FRIENDS.length].id;
   if (setting !== 'daily' && MASCOTS.some(m => m.id === setting)) return setting;
   return MASCOTS[((dayNumber(date) % MASCOTS.length) + MASCOTS.length) % MASCOTS.length].id;
 }
