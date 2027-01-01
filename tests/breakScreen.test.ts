@@ -123,3 +123,42 @@ test('수업 준비 때 놀이는 숨기고, 연장하면 체크한 상태가 �
   expect(document.querySelector<HTMLElement>('.break-ready')!.hidden).toBe(true);
   close();
 });
+
+test('놀이 안내는 맨 아래에 따로 두고, 다 해도 그림이 남는다', () => {
+  showBreakScreen(makeCtx(), { endAt: at('10:40'), subjectId: 'math', place: 'out', extras: ['water'] }, now);
+  const cards = [...document.querySelectorAll<HTMLElement>('.task')];
+  expect(cards).toHaveLength(4);
+  expect(cards.map(c => c.classList.contains('free'))).toEqual([false, false, false, true]);
+  expect(cards[3].textContent).toContain('밖에서 놀아도 돼요');
+  cards[0].click();
+  expect(cards[0].classList.contains('done')).toBe(true);
+  expect(cards[0].querySelector('.task-icon')!.childElementCount).toBe(1);
+});
+test('다음 수업은 과목과 시작 시각을 보이고, 시간을 바꾸면 시각만 숨긴다', () => {
+  const close = showBreakScreen(makeCtx(), { endAt: at('10:40'), subjectId: 'math', extras: [] }, now);
+  const start = document.querySelector<HTMLElement>('.break-next-at')!;
+  expect(document.querySelector('.break-next-name .ko')!.textContent).toBe('3교시 수학');
+  expect(start.textContent).toBe('10:40 시작');
+  expect(start.hidden).toBe(false);
+  act('plus').click();
+  expect(start.hidden).toBe(true);
+  expect(document.querySelector('.break-next-name .ko')!.textContent).toBe('3교시 수학');
+  act('minus').click();
+  expect(start.hidden).toBe(false);
+  close();
+});
+test('남은 수업이 없으면 다음 수업 안내를 비운다', () => {
+  t = at('15:00').getTime();
+  showBreakScreen(makeCtx(), { endAt: at('15:10'), subjectId: null, extras: [] }, now);
+  expect(document.querySelector('.break-next')!.childElementCount).toBe(0);
+});
+test('3분 전부터 시계 색을 바꾸고, 5분 이하로 쉴 때는 바꾸지 않는다', () => {
+  const near = () => document.querySelector('.break-overlay')!.classList.contains('near');
+  const close = showBreakScreen(makeCtx(), { endAt: at('10:40'), subjectId: null, extras: [] }, now);
+  expect(near()).toBe(false);
+  t += 4 * 60e3; vi.advanceTimersByTime(250);
+  expect(near()).toBe(true);
+  close();
+  showBreakScreen(makeCtx(), { endAt: new Date(t + 3 * 60e3), subjectId: null, extras: [] }, now);
+  expect(near()).toBe(false);
+});

@@ -1,0 +1,1093 @@
+/* 쉬는 시간 펼친 화면: 큰 시계, 할 일, 바닥의 캐릭터와 다음 수업. break.css 다음에 불러와 그 위에 덮는다 */
+
+.break-overlay:not(.minimized) {
+  --clock-size: calc(32 * var(--u));
+  --left-size: calc(35 * var(--u));
+  --right-size: calc(53 * var(--u));
+  --column-gap: calc(4 * var(--u));
+
+  --ring-color: #235D89;
+  --ring-track: var(--soft);
+  --ring-edge: var(--sky-ink);
+  --face-color: #FFF6DF;
+  --face-ink: var(--ink);
+  --next-ink: var(--ink);
+
+  --content-top: calc(8 * var(--u));
+  --content-bottom: max(
+    calc(11.25 * var(--u)),
+    min(11.4vw, calc(14 * var(--u)))
+  );
+
+  background: var(--sky);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.break-overlay:not(.minimized):has(
+  .tasks:is([data-size="s"], [data-size="xs"])
+) {
+  --clock-size: calc(27 * var(--u));
+  --left-size: calc(30 * var(--u));
+  --right-size: calc(59 * var(--u));
+  --column-gap: calc(3 * var(--u));
+}
+
+/* ── 배경과 화풍 ── */
+
+[data-look="scene"] .break-overlay:not(.minimized, .soon) {
+  background: var(--sky) url("/scenes/break-yard.webp")
+    center bottom / cover no-repeat;
+}
+
+[data-look="crayon"] .break-overlay:not(.minimized, .soon) {
+  background: var(--sky);
+}
+
+[data-look="board"] .break-overlay:not(.minimized, .soon) {
+  --ring-color: #ffe08a;
+  --ring-track: var(--bar-track);
+  --ring-edge: var(--main-ink);
+  --face-color: var(--main);
+  --face-ink: var(--main-ink);
+  --next-ink: var(--main-ink);
+
+  background: var(--main);
+  color: var(--main-ink);
+}
+
+[data-look="board"] .break-overlay:not(.minimized) svg[data-mascot] {
+  filter: none;
+}
+
+/* ── 100u 안에 제목·시계·카드 정렬 ── */
+
+.break-overlay:not(.minimized) .break-main {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  width: calc(100 * var(--u));
+  max-width: 100%;
+  height: 100%;
+  margin-inline: auto;
+  padding: 0 calc(4 * var(--u));
+  grid-template:
+    "title title" var(--content-top)
+    "hero  tasks" minmax(0, 1fr)
+    ".     .    " var(--content-bottom)
+    / var(--left-size) var(--right-size);
+  column-gap: var(--column-gap);
+  row-gap: 0;
+  align-items: stretch;
+}
+
+.break-overlay:not(.minimized) .break-title {
+  grid-area: title;
+  align-self: center;
+  justify-self: start;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  max-width: calc(52 * var(--u));
+  min-width: 0;
+  gap: .12em .45em;
+  font-size: calc(3.9 * var(--u));
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.break-overlay:not(.minimized) .break-title .tr {
+  font-size: .46em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.break-overlay:not(.minimized) .break-title:has(.tr) {
+  font-size: calc(3.2 * var(--u));
+}
+
+.break-overlay:not(.minimized) .break-hero {
+  grid-area: hero;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+}
+
+/* ── 시계 ── */
+
+.break-overlay:not(.minimized) .break-clock {
+  position: relative;
+  flex: none;
+  width: var(--clock-size);
+  height: var(--clock-size);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.break-overlay:not(.minimized) .break-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.break-overlay:not(.minimized) .break-ring circle {
+  fill: none;
+}
+
+.break-overlay:not(.minimized) .break-ring .track {
+  stroke: var(--ring-track);
+  stroke-width: 14;
+}
+
+.break-overlay:not(.minimized) .break-ring .bar {
+  stroke: var(--ring-color);
+  stroke-width: 14;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset .25s linear,
+    stroke 2s ease-in-out;
+  animation: none;
+}
+
+.break-overlay:not(.minimized) .break-ring .edge {
+  stroke: var(--ring-edge);
+  stroke-width: .8;
+  opacity: .65;
+}
+
+[data-look="board"] .break-overlay:not(.minimized, .soon) .break-ring .track {
+  stroke: var(--ring-track);
+}
+
+[data-look="board"] .break-overlay:not(.minimized, .soon) .break-ring .bar {
+  stroke: var(--ring-color);
+}
+
+.break-overlay:not(.minimized) .break-face {
+  position: absolute;
+  inset: 9%;
+  z-index: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqi;
+  border-radius: 50%;
+  background: var(--face-color);
+  color: var(--face-ink);
+  text-align: center;
+}
+
+.break-overlay:not(.minimized) .break-hero .break-until {
+  position: static;
+  flex: none;
+  width: 88%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: 6cqi;
+  font-weight: 800;
+  line-height: 1.18;
+  text-align: center;
+}
+
+.break-overlay:not(.minimized) .break-until .multi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .12em;
+}
+
+.break-overlay:not(.minimized) .break-until .ko {
+  white-space: nowrap;
+}
+
+.break-overlay:not(.minimized) .break-until .tr {
+  display: flex;
+  justify-content: center;
+  color: inherit;
+  font-size: .62em;
+  font-weight: 400;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.break-overlay:not(.minimized) .break-time {
+  position: static;
+  inset: auto;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: 30cqi;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+  transform: scaleX(.83);
+  transform-origin: center;
+}
+
+.break-overlay:not(.minimized) .break-time.long {
+  font-size: 20cqi;
+  letter-spacing: -.025em;
+  transform: scaleX(.88);
+}
+
+/* ── 모래 바닥의 캐릭터와 다음 수업 ── */
+
+.break-overlay:not(.minimized) .break-foot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(1.2 * var(--u) - var(--content-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(1.25 * var(--u));
+  box-sizing: border-box;
+  height: calc(11 * var(--u));
+  min-width: 0;
+  padding: 0;
+  color: var(--next-ink);
+}
+
+.break-overlay:not(.minimized) .break-hero .break-foot .break-mascot,
+[data-look="scene"] .break-overlay:not(.minimized, .soon)
+  .break-hero .break-foot .break-mascot {
+  position: static;
+  inset: auto;
+  align-self: flex-end;
+  display: block;
+  flex: 0 0 auto;
+  width: calc(11 * var(--u));
+  height: auto;
+  max-width: calc(11 * var(--u));
+  max-height: calc(11 * var(--u));
+  margin: 0;
+  padding: 0;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: none;
+}
+
+.break-overlay:not(.minimized) .break-foot .mascot-shade,
+[data-look="scene"] .break-overlay:not(.minimized, .soon)
+  .break-foot .mascot-shade {
+  display: none;
+}
+
+.break-overlay:not(.minimized) .break-next:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(.45 * var(--u));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--next-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.break-overlay:not(.minimized) .break-next-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .12em;
+  font-size: calc(2.35 * var(--u));
+  font-weight: 800;
+  line-height: 1.16;
+}
+
+.break-overlay:not(.minimized) .break-next-name .tr {
+  justify-content: flex-start;
+  color: inherit;
+  font-size: .61em;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.break-overlay:not(.minimized) .break-next-at {
+  color: inherit;
+  font-size: calc(1.8 * var(--u));
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.break-overlay:not(.minimized) .break-next:has(.tr) .break-next-name {
+  font-size: calc(2.05 * var(--u));
+}
+
+.break-overlay:not(.minimized) .break-next:has(.tr) .break-next-at {
+  font-size: calc(1.55 * var(--u));
+}
+
+/* ── 할 일 목록 ── */
+
+.break-overlay:not(.minimized) .tasks[data-size] {
+  --task-height: calc(7.2 * var(--u));
+  --task-font: calc(3.1 * var(--u));
+  --task-picture: calc(4.5 * var(--u));
+  --task-check: calc(2.8 * var(--u));
+  --task-gap: calc(.9 * var(--u));
+  --free-gap: calc(2 * var(--u));
+  --task-pad-x: calc(1.4 * var(--u));
+  --task-pad-y: calc(.45 * var(--u));
+  --task-inner-gap: calc(1.1 * var(--u));
+
+  grid-area: tasks;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: safe center;
+  align-items: stretch;
+  gap: var(--task-gap);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--task-font);
+  color: var(--ink);
+}
+
+.break-overlay:not(.minimized) .tasks[data-size] > button.task {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--task-inner-gap);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--task-height);
+  height: auto;
+  margin: 0;
+  padding: var(--task-pad-y) var(--task-pad-x);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 800;
+  line-height: 1.17;
+  text-align: left;
+}
+
+.break-overlay:not(.minimized) .tasks .task .task-icon {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--task-picture);
+  width: var(--task-picture);
+  height: var(--task-picture);
+  font-size: var(--task-picture);
+  line-height: 1;
+  visibility: visible;
+  opacity: 1;
+}
+
+.break-overlay:not(.minimized) .tasks .task .task-icon > :is(svg, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.break-overlay:not(.minimized) .tasks .task .multi {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .08em;
+  min-width: 0;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  opacity: 1;
+}
+
+.break-overlay:not(.minimized) .tasks[data-size] .task .ko {
+  color: inherit;
+  font-size: 1em;
+  font-weight: inherit;
+  line-height: 1.17;
+  text-wrap: pretty;
+}
+
+.break-overlay:not(.minimized) .tasks[data-size] .task .tr {
+  justify-content: flex-start;
+  color: inherit;
+  font-size: .62em;
+  font-weight: 400;
+  line-height: 1.16;
+  text-align: left;
+  opacity: 1;
+}
+
+/* 체크 영역은 완료 여부와 관계없이 같은 자리를 차지한다. */
+
+.break-overlay:not(.minimized) .tasks .task .task-done,
+.break-overlay:not(.minimized) .tasks .task:not(.done) .task-done,
+.break-overlay:not(.minimized) .tasks .task.done .task-done {
+  position: static;
+  inset: auto;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 var(--task-check);
+  align-items: center;
+  justify-content: center;
+  width: var(--task-check);
+  height: var(--task-check);
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: max(2px, calc(.17 * var(--u))) solid var(--ink-soft);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mint-ink);
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+.break-overlay:not(.minimized) .tasks .task .task-done > svg.icon {
+  display: block;
+  flex: none;
+  width: 80%;
+  height: 80%;
+  color: inherit;
+  visibility: hidden;
+}
+
+.break-overlay:not(.minimized) .tasks[data-size] > .task.free {
+  background: #FFF6DF;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.break-overlay:not(.minimized) .tasks[data-size] > .task.free:not(:first-child) {
+  margin-top: calc(var(--free-gap) - var(--task-gap));
+}
+
+.break-overlay:not(.minimized) .tasks .task.free:not(.done) .task-done {
+  border-color: var(--ink-faint);
+}
+
+.break-overlay:not(.minimized) .tasks[data-size] > .task.done {
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.break-overlay:not(.minimized) .tasks .task.done :is(.task-icon, .multi) {
+  visibility: visible;
+  opacity: 1;
+}
+
+.break-overlay:not(.minimized) .tasks .task.done .task-done {
+  border-color: var(--mint-ink);
+  color: var(--mint-ink);
+}
+
+.break-overlay:not(.minimized) .tasks .task.done .task-done > svg.icon {
+  visibility: visible;
+}
+
+/* ── 1~3개 / 5개 ── */
+
+.break-overlay:not(.minimized) .tasks[data-size="l"] {
+  --task-height: calc(8.2 * var(--u));
+  --task-font: calc(3.25 * var(--u));
+  --task-gap: calc(1.2 * var(--u));
+}
+
+.break-overlay:not(.minimized) .tasks[data-size="m"]:has(> .task:nth-child(5)) {
+  --task-height: calc(6.1 * var(--u));
+  --task-font: calc(2.8 * var(--u));
+  --task-picture: calc(4.1 * var(--u));
+  --task-gap: calc(.55 * var(--u));
+  --task-pad-y: calc(.3 * var(--u));
+}
+
+/* ── 6개 이상: 첫 카드와 놀이 안내는 두 칸 ── */
+
+.break-overlay:not(.minimized) .tasks:is([data-size="s"], [data-size="xs"]) {
+  --task-height: calc(5.7 * var(--u));
+  --task-font: calc(2.15 * var(--u));
+  --task-picture: calc(3.3 * var(--u));
+  --task-check: calc(2.2 * var(--u));
+  --task-gap: calc(.65 * var(--u));
+  --task-pad-x: calc(.85 * var(--u));
+  --task-pad-y: calc(.35 * var(--u));
+  --task-inner-gap: calc(.65 * var(--u));
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.break-overlay:not(.minimized) .tasks:is([data-size="s"], [data-size="xs"])
+  > .task:is(:first-child, .free) {
+  grid-column: 1 / -1;
+}
+
+.break-overlay:not(.minimized) .tasks[data-size="xs"] {
+  --task-height: calc(4.8 * var(--u));
+  --task-font: calc(1.95 * var(--u));
+  --task-picture: calc(2.9 * var(--u));
+  --task-check: calc(2 * var(--u));
+  --task-gap: calc(.45 * var(--u));
+  --task-pad-y: calc(.25 * var(--u));
+}
+
+/* ── 번역: 내용이 길면 카드 높이를 늘리고 목록만 스크롤 ── */
+
+.break-overlay:not(.minimized) .tasks:is([data-size="l"], [data-size="m"]):has(.tr) {
+  --task-height: calc(7.3 * var(--u));
+  --task-font: calc(2.4 * var(--u));
+  --task-picture: calc(4 * var(--u));
+  --task-gap: calc(.65 * var(--u));
+  --task-pad-y: calc(.35 * var(--u));
+}
+
+.break-overlay:not(.minimized) .tasks[data-size="m"]:has(.tr):has(> .task:nth-child(5)) {
+  --task-height: calc(6.1 * var(--u));
+  --task-font: calc(2.05 * var(--u));
+  --task-picture: calc(3.5 * var(--u));
+  --task-gap: calc(.45 * var(--u));
+  --task-pad-y: calc(.25 * var(--u));
+}
+
+.break-overlay:not(.minimized) .tasks[data-size="s"]:has(.tr) {
+  --task-font: calc(1.8 * var(--u));
+  --task-picture: calc(2.9 * var(--u));
+  --task-pad-y: calc(.25 * var(--u));
+}
+
+.break-overlay:not(.minimized) .tasks[data-size="xs"]:has(.tr) {
+  --task-font: calc(1.65 * var(--u));
+  --task-picture: calc(2.6 * var(--u));
+  --task-pad-y: calc(.2 * var(--u));
+}
+
+/* ── 조작 버튼 ── */
+
+.break-overlay:not(.minimized) .break-controls {
+  position: absolute;
+  top: calc(4 * var(--u));
+  right: calc((100% - 100 * var(--u)) / 2 + 4 * var(--u));
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  font-size: max(16px, calc(1.3 * var(--u)));
+  transform: translateY(-50%);
+}
+
+.break-overlay:not(.minimized) .break-controls [data-action] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+  min-height: 36px;
+  margin: 0;
+  padding: .6em 1em;
+  border: 0;
+  border-radius: var(--r-in);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.break-overlay:not(.minimized) .break-controls [data-action="minus"] {
+  border-top-right-radius: calc(.25 * var(--u));
+  border-bottom-right-radius: calc(.25 * var(--u));
+}
+
+.break-overlay:not(.minimized) .break-controls [data-action="plus"] {
+  margin-left: calc(.2 * var(--u));
+  border-top-left-radius: calc(.25 * var(--u));
+  border-bottom-left-radius: calc(.25 * var(--u));
+}
+
+.break-overlay:not(.minimized) .break-controls [data-action="minimize"] {
+  margin-left: calc(1.2 * var(--u));
+}
+
+.break-overlay:not(.minimized) .break-controls [data-action="close"] {
+  margin-left: calc(2.5 * var(--u));
+  color: #a3283c;
+}
+
+/* ── 3분 전 / 1분 전 ── */
+
+.break-overlay.near:not(.minimized, .soon),
+[data-look="board"] .break-overlay.near:not(.minimized, .soon) {
+  --ring-color: #A8521A;
+}
+
+.break-overlay.soon:not(.minimized) {
+  --ring-color: #bd5e18;
+  --ring-track: var(--paper);
+  --ring-edge: var(--peach-ink);
+  --face-color: #FFF6DF;
+  --face-ink: var(--ink);
+  --next-ink: var(--ink);
+
+  background: var(--butter);
+  color: var(--ink);
+}
+
+.break-overlay.soon:not(.minimized) .break-title {
+  color: var(--butter-ink);
+}
+
+.break-overlay.soon:not(.minimized) .tasks[data-size],
+.break-overlay.soon:not(.minimized) .break-hero .break-foot .break-mascot {
+  display: none;
+}
+
+.break-overlay.soon:not(.minimized) .break-foot {
+  justify-content: center;
+}
+
+.break-overlay.soon:not(.minimized) .break-next:not([hidden]) {
+  align-items: center;
+  text-align: center;
+}
+
+.break-overlay.soon:not(.minimized) .break-next-name {
+  align-items: center;
+}
+
+.break-overlay.soon:not(.minimized) .break-next-name .tr {
+  justify-content: center;
+  text-align: center;
+}
+
+.break-overlay.soon:not(.minimized) .break-ready:not([hidden]) {
+  grid-area: tasks;
+  box-sizing: border-box;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: calc(.8 * var(--u));
+  min-width: 0;
+  min-height: 0;
+  padding: calc(1.2 * var(--u));
+  border: 0;
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.break-overlay.soon:not(.minimized) .break-ready .tr {
+  color: inherit;
+  font-weight: 400;
+}
+
+.break-overlay:not(.minimized) .break-main :is(
+  .tasks, .break-ready, .break-next, .break-next-at, .tr
+)[hidden] {
+  display: none !important;
+}
+
+/* ── 접힘: 기존 알약의 크기와 위치 유지 ── */
+
+.break-overlay.minimized .break-face {
+  display: contents;
+  background: transparent;
+  border: 0;
+}
+
+.break-overlay.minimized :is(
+  .break-foot, .break-next, .break-until, .break-ready
+) {
+  display: none !important;
+}
+
+.break-overlay.minimized .break-time,
+.break-overlay.minimized .break-time.long {
+  position: static;
+  font-size: 24px;
+  transform: none;
+}
+
+/* ── 가로가 짧은 창: 바닥 영역 확보 ── */
+
+@media (min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 16/9) {
+  .break-overlay:not(.minimized) {
+    --content-bottom: max(calc(11.25 * var(--u)), 20vh);
+  }
+
+  .break-overlay:not(.minimized) .break-foot {
+    bottom: calc(
+      max(1.2 * var(--u), 2.2vh) - var(--content-bottom)
+    );
+  }
+}
+
+@media (min-aspect-ratio: 1001/1000) and (max-width: 1000px) {
+  .break-overlay:not(.minimized) .break-controls {
+    font-size: clamp(13px, 1.65vw, 16px);
+  }
+
+  .break-overlay:not(.minimized) .break-controls [data-action] {
+    gap: .2em;
+    padding-inline: .65em;
+  }
+
+  .break-overlay:not(.minimized) .break-title {
+    max-width: 43vw;
+  }
+}
+
+/* ── 세로 창: 제목 → 조작 → 시계 → 다음 수업 → 목록 ── */
+
+@media (max-aspect-ratio: 1/1) {
+  .break-overlay:not(.minimized),
+  .break-overlay:not(.minimized):has(
+    .tasks:is([data-size="s"], [data-size="xs"])
+  ) {
+    --clock-size: 44vw;
+    --portrait-title: max(9vw, 44px);
+    --portrait-controls: max(8vw, 40px);
+    --portrait-foot: max(15vw, 76px);
+    --portrait-gap: 1.5vw;
+    --portrait-hero: calc(
+      var(--clock-size) + var(--portrait-foot) + var(--portrait-gap)
+    );
+    --portrait-floor: calc(
+      2vw + var(--portrait-title) + var(--portrait-controls)
+      + var(--portrait-hero) + 2 * var(--portrait-gap) - 4vw
+    );
+  }
+
+  [data-look="scene"] .break-overlay:not(.minimized, .soon) {
+    background-position: left bottom;
+    background-size: auto max(
+      100%,
+      calc((100vh - var(--portrait-floor)) * 5.08)
+    );
+  }
+
+  .break-overlay:not(.minimized) .break-main {
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 2vw 4vw;
+    grid-template:
+      "title" var(--portrait-title)
+      ".    " var(--portrait-controls)
+      "hero " var(--portrait-hero)
+      "tasks" minmax(0, 1fr)
+      / minmax(0, 1fr);
+    gap: var(--portrait-gap);
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .break-overlay:not(.minimized) .break-title,
+  .break-overlay:not(.minimized) .break-title:has(.tr) {
+    align-self: center;
+    justify-self: center;
+    align-items: baseline;
+    justify-content: center;
+    max-width: 100%;
+    gap: .08em .35em;
+    font-size: clamp(28px, 6vw, 48px);
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .break-overlay:not(.minimized) .break-title:has(.tr) {
+    font-size: clamp(24px, 5vw, 40px);
+  }
+
+  .break-overlay:not(.minimized) .break-title .tr {
+    font-size: .48em;
+  }
+
+  .break-overlay:not(.minimized) .break-controls {
+    position: absolute;
+    inset: calc(
+      2vw + var(--portrait-title) + var(--portrait-gap)
+    ) 4vw auto;
+    height: var(--portrait-controls);
+    justify-content: center;
+    align-items: stretch;
+    font-size: clamp(14px, 2.7vw, 22px);
+    transform: none;
+  }
+
+  .break-overlay:not(.minimized) .break-controls [data-action] {
+    gap: .2em;
+    min-width: 0;
+    min-height: 36px;
+    padding: .35em .65em;
+  }
+
+  .break-overlay:not(.minimized) .break-controls .icon {
+    width: 1.15em;
+    height: 1.15em;
+  }
+
+  .break-overlay:not(.minimized) .break-controls [data-action="plus"] {
+    margin-left: max(2px, .2vw);
+  }
+
+  .break-overlay:not(.minimized) .break-controls [data-action="minimize"] {
+    margin-left: 1.2vw;
+  }
+
+  .break-overlay:not(.minimized) .break-controls [data-action="close"] {
+    margin-left: 2.5vw;
+  }
+
+  .break-overlay:not(.minimized) .break-hero {
+    justify-content: flex-start;
+    gap: var(--portrait-gap);
+    height: var(--portrait-hero);
+  }
+
+  .break-overlay:not(.minimized) .break-clock {
+    width: 44vw;
+    height: 44vw;
+  }
+
+  .break-overlay:not(.minimized) .break-foot {
+    position: static;
+    flex: none;
+    justify-content: center;
+    gap: 3vw;
+    width: 100%;
+    height: var(--portrait-foot);
+  }
+
+  .break-overlay:not(.minimized) .break-hero .break-foot .break-mascot,
+  [data-look="scene"] .break-overlay:not(.minimized, .soon)
+    .break-hero .break-foot .break-mascot {
+    width: 11vw;
+    height: auto;
+    max-width: 11vw;
+    max-height: 11vw;
+  }
+
+  .break-overlay:not(.minimized) .break-next:not([hidden]) {
+    flex: 0 1 auto;
+    max-width: 72vw;
+    gap: .4vw;
+  }
+
+  .break-overlay:not(.minimized) .break-next-name,
+  .break-overlay:not(.minimized) .break-next:has(.tr) .break-next-name {
+    font-size: clamp(20px, 4vw, 32px);
+  }
+
+  .break-overlay:not(.minimized) .break-next-at,
+  .break-overlay:not(.minimized) .break-next:has(.tr) .break-next-at {
+    font-size: clamp(16px, 3vw, 25px);
+  }
+
+  .break-overlay:not(.minimized) .break-next-name .tr {
+    font-size: max(14px, .62em);
+  }
+
+  .break-overlay:not(.minimized) .break-main .tasks[data-size],
+  .break-overlay:not(.minimized) .break-main .tasks[data-size]:has(.tr),
+  .break-overlay:not(.minimized) .break-main
+    .tasks[data-size]:has(> .task:nth-child(5)),
+  .break-overlay:not(.minimized) .break-main
+    .tasks[data-size]:has(.tr):has(> .task:nth-child(5)) {
+    --task-height: max(10vw, 62px);
+    --task-font: clamp(24px, 4.3vw, 36px);
+    --task-picture: clamp(34px, 7vw, 56px);
+    --task-check: clamp(25px, 4.8vw, 40px);
+    --task-gap: max(8px, 1.4vw);
+    --free-gap: max(16px, 3vw);
+    --task-pad-x: 2.4vw;
+    --task-pad-y: max(7px, 1.2vw);
+    --task-inner-gap: 2vw;
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    gap: var(--task-gap);
+    overflow-y: auto;
+    font-size: var(--task-font);
+  }
+
+  .break-overlay:not(.minimized) .tasks[data-size] .task .tr {
+    font-size: .62em;
+    line-height: 1.2;
+  }
+
+  .break-overlay.soon:not(.minimized) .break-ready:not([hidden]) {
+    gap: 1.5vw;
+    padding: 2vw;
+    font-size: clamp(26px, 5.5vw, 46px);
+  }
+
+  .break-overlay.soon:not(.minimized) .break-ready .break-mascot {
+    width: 25vw;
+    max-height: 18vh;
+  }
+
+  .break-overlay.soon:not(.minimized) .break-ready .ready-book {
+    font-size: clamp(22px, 4.2vw, 34px);
+  }
+
+  .break-overlay.soon:not(.minimized) .break-ready .tr,
+  .break-overlay.soon:not(.minimized) .break-ready .ready-book .tr {
+    font-size: clamp(15px, 2.8vw, 24px);
+  }
+
+  .break-overlay.soon:not(.minimized) .break-main .tasks[data-size] {
+    display: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) and (max-width: 420px) {
+  .break-overlay:not(.minimized) .break-controls [data-action] {
+    gap: .12em;
+    padding-inline: .4em;
+  }
+
+  .break-overlay:not(.minimized) .break-controls .icon {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .break-overlay:not(.minimized) .break-ring .bar {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ── 실제 화면을 보고 고친 것 ── */
+/* 1. 1861px 기준 구름 x465~633, 782~949 / 제목 끝 x433 / 버튼 시작 x1135 */
+@media (aspect-ratio > 16/9) {
+  [data-look="scene"] .break-overlay:not(.minimized, .soon) {
+    isolation: isolate;
+  }
+
+  [data-look="scene"] .break-overlay:not(.minimized, .soon)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: min(7.875vw, calc(9.135 * var(--u)));
+    background: url("/scenes/break-yard.webp")
+      center top / min(100vw, calc(116 * var(--u))) auto no-repeat;
+    pointer-events: none;
+  }
+}
+
+/* 2. 제목 아래에 번역 쌓기 */
+@media (aspect-ratio > 1/1) {
+  .break-overlay:not(.minimized) .break-title:has(.tr),
+  .break-overlay:not(.minimized) .break-title:has(.tr) .multi {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: .04em;
+    min-width: 0;
+    max-width: min(24vw, calc(17 * var(--u)));
+  }
+
+  .break-overlay:not(.minimized) .break-title:has(.tr) {
+    font-size: calc(3.1 * var(--u));
+  }
+
+  .break-overlay:not(.minimized) .break-title .tr {
+    display: block;
+    max-width: 100%;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+/* 3. 25cqi × 393 / 146 = 67.30cqi ≤ 68.88cqi */
+.break-overlay:not(.minimized) .break-time,
+.break-overlay:not(.minimized) .break-time.long {
+  font-size: 25cqi;
+  letter-spacing: 0;
+  transform: none;
+}
+
+.break-overlay:not(.minimized) .break-time.long {
+  font-size: 17cqi;
+}
+
+/* 4. 11개 기준 7행 총높이 33.05u */
+@media (aspect-ratio > 1/1) {
+  .break-overlay:not(.minimized) .tasks[data-size="xs"] {
+    --task-height: calc(4.35 * var(--u));
+    --task-gap: calc(.32 * var(--u));
+    --free-gap: calc(1 * var(--u));
+    --task-pad-y: calc(.2 * var(--u));
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  /* 5. 지평선을 시계 하단과 캐릭터 영역 사이로 이동 */
+  [data-look="scene"] .break-overlay:not(.minimized, .soon) {
+    --portrait-floor: calc(
+      2vw + var(--portrait-title) + var(--portrait-controls)
+      + var(--clock-size) + 2.5 * var(--portrait-gap)
+    );
+  }
+
+  /* 6. 세로 창의 놀이 카드에만 테두리 추가 */
+  .break-overlay:not(.minimized) .tasks[data-size] > .task.free:not(.done) {
+    border: 1.5px solid var(--field);
+  }
+}

@@ -15,6 +15,7 @@ import { pageOf } from '../../data/subjects';
 import { subjectPic } from '../../ui/pics';
 import { mascotSvg, mascotFor } from '../../ui/mascots';
 import './break.css';
+import './breakScreen.css';
 
 const RING = 2 * Math.PI * 90;
 
@@ -24,7 +25,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   let endAt = plan.endAt.getTime();
   let total = Math.max(1, endAt - now().getTime());
 
-  const tasks: { icon: Element | string; text: Translatable }[] = [];
+  const tasks: { icon: Element | string; text: Translatable; free?: boolean }[] = []; // free: 해도 되는 일(놀이 안내)
   const subject = s.subjects.find(x => x.id === plan.subjectId);
   const page = pageOf(subject);
   const withPage = (tpl: Translatable) => { const n = String(page); return fillTemplate(tpl, { subject: subject!, page: { ko: n, tr: Object.fromEntries(langs.map(l => [l, n])) } }); };
@@ -32,13 +33,13 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
     const icon = subjectPic(subject.id, () => iconEl('book')) ?? iconEl('book');
     tasks.push({ icon, text: page !== null ? withPage(UI.bookPageTask) : fillTemplate(UI.bookTask, { subject }) });
   }
-  if (plan.place) {
-    const key = plan.place === 'out' ? 'sun' : 'home';
-    tasks.push({ icon: classroomIcon(key) ?? iconEl(key), text: plan.place === 'out' ? UI.playOut : UI.playIn });
-  }
   for (const id of ['toilet', ...plan.extras]) {
     const p = s.phrases.find(x => x.id === id);
     if (p) tasks.push({ icon: phraseIcon(p), text: p });
+  }
+  if (plan.place) {
+    const key = plan.place === 'out' ? 'sun' : 'home';
+    tasks.push({ icon: classroomIcon(key) ?? iconEl(key), text: plan.place === 'out' ? UI.playOut : UI.playIn, free: true });
   }
 
   // 끝 화면에 보일 다음 과목. 창체처럼 책이 없는 시간은 시간표에서 찾는다
@@ -47,6 +48,12 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   const planned = upcoming && s.subjects.find(x => x.id === today.subjects[upcoming.index]);
   const nextId = page !== null || subject ? subject?.id : planned?.noBook ? planned.id : null;
   const nextUp: Translatable | null = page !== null ? withPage(UI.endPage) : subject ?? (planned?.noBook ? planned : null);
+
+  // 다음 수업 안내: 시계와 시정표가 맞을 때만 시작 시각을 함께 보인다
+  const comingSubject = subject ?? planned;
+  const nextInfo = h('div', { className: 'break-next' });
+  const startAt = upcoming ? h('div', { className: 'break-next-at' }, upcoming.period.start + ' 시작') : null;
+  if (upcoming && comingSubject) nextInfo.append(renderMulti({ ...comingSubject, ko: upcoming.period.label + ' ' + comingSubject.ko }, langs, 'break-next-name'), startAt!);
 
   const time = h('div', { className: 'break-time' });
   const ns = 'http://www.w3.org/2000/svg';
@@ -70,9 +77,9 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   ready.hidden = true;
   const main = h('div', { className: 'break-main' },
     ready, renderMulti(UI.breakTitle, langs, 'break-title'),
-    h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art()),
+    h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, h('div', { className: 'break-face' }, until, time)), pillLabel, h('div', { className: 'break-foot' }, art(), nextInfo)),
     h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => {
-      const card = h('button', { type: 'button', className: 'task hand thin', title: '다 했으면 눌러요', onclick: () => { card.setAttribute('aria-pressed', String(card.classList.toggle('done'))); } },
+      const card = h('button', { type: 'button', className: t.free ? 'task hand thin free' : 'task hand thin', title: '다 했으면 눌러요', onclick: () => { card.setAttribute('aria-pressed', String(card.classList.toggle('done'))); } },
         h('span', { className: 'task-icon' }, t.icon), renderMulti(t.text, langs), h('span', { className: 'task-done' }, iconEl('check')));
       card.setAttribute('aria-pressed', 'false');
       return card;
@@ -100,6 +107,8 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
     time.classList.toggle('long', time.textContent.length > 5);
     bar.style.strokeDashoffset = String(RING * (1 - Math.min(1, Math.max(0, left) / total)));
     minus.disabled = left <= 60e3;
+    overlay.classList.toggle('near', left <= 180e3 && total > 300e3);
+    if (startAt) startAt.hidden = Math.abs(endAt - upcoming!.start.getTime()) >= 60e3;
     if (left > 0 && soon !== (left <= 60e3)) { // 1분 전: 색과 글자로 알린다
       soon = left <= 60e3;
       ready.hidden = !soon;
