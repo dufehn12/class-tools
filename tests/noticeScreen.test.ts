@@ -1,4 +1,4 @@
-import { test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { test, expect, beforeEach, afterEach, describe, vi } from 'vitest';
 import { mountNotice } from '../src/features/notice';
 import { loadNotices, writeNotices, noticeText } from '../src/features/notice/store';
 import { makeCtx } from './helpers';
@@ -320,4 +320,42 @@ test('이상한 저장값에도 화면이 열린다', () => {
   ctx.store.update(s => { s.tools.notice = { phrases: [1, null, '괜찮아'], fit: 'x' }; });
   mount();
   expect(el.querySelectorAll('[data-phrase]')).toHaveLength(1);
+});
+
+// ── 한 화면에 다 보이기: jsdom은 크기를 재지 못해 실제 화면처럼 흉내 낸다
+// (스크롤 막대가 한번 생기면 칸이 좁아져 같은 크기에서도 줄이 더 넘어간다)
+describe('알림장은 몇 줄이든 한 화면에 다 보인다', () => {
+  const HAVE = 553;
+  let bar = false;
+  const need = (l: HTMLElement) => {
+    const k = Number(/\* ([\d.]+)\)/.exec(l.style.fontSize)?.[1]), auto = l.style.overflow !== 'hidden';
+    const h = (narrow: boolean) => l.children.length * k * (k > (narrow ? 4.4 : 4.55) ? 2.1 : 1.45) * 15;
+    bar = auto && h(bar) > HAVE;
+    return Math.max(HAVE, h(bar));
+  };
+  beforeEach(() => {
+    bar = false;
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(HAVE);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return this.matches('.notice-lines') ? need(this as HTMLElement) : 0; });
+  });
+  const size = () => Number(/\* ([\d.]+)\)/.exec($('.notice-lines').style.fontSize)![1]);
+  const write = (n: number) => writeNotices({ '2026-12-08': { lines: Array.from({ length: n }, (_, i) => `할 일 ${i}`), updatedAt: '1', copies: [] } });
+
+  test.each([1, 3, 4, 5, 6, 10, 20, 30])('%i줄', n => {
+    write(n); mount();
+    expect(need($('.notice-lines'))).toBeLessThanOrEqual(HAVE);
+    expect($('.notice-lines').style.overflow).toBe('hidden');
+  });
+  test('줄이 늘면 글씨와 자간이 줄어든다', () => {
+    write(1); mount(); const one = size();
+    stop(); el.replaceChildren(); write(8); mount();
+    expect(size()).toBeLessThan(one);
+    expect(parseFloat($('.notice-lines').style.letterSpacing)).toBeLessThan(0);
+  });
+  test('글씨를 직접 키워도 넘치지 않고, 더 못 키우면 알려 준다', () => {
+    write(8); mount();
+    for (let i = 0; i < 5; i++) $('[data-action="bigger"]').click();
+    expect(need($('.notice-lines'))).toBeLessThanOrEqual(HAVE);
+    expect($('.notice-status').textContent).toContain('가장 큰 크기');
+  });
 });

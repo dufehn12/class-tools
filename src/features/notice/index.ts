@@ -210,20 +210,34 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
       onend: () => { if (my === speaking && from + i === lines.length - 1) light(-1); } }));
   };
 
-  // ── 글씨 크기: '화면에 맞추기'면 모든 줄이 들어오는 가장 큰 크기(2.4~6u)를 찾는다
+  // ── 글씨 크기: 아이들이 한 번에 보고 쓰도록 모든 줄이 들어오는 가장 큰 크기를 찾는다.
+  // '화면에 맞추기'가 꺼져 있으면 고른 크기가 가장 큰 크기이고, 그래도 넘치면 줄인다
   let list = h('ol');
+  let shrunk = false; // 고른 크기로는 다 안 들어와서 줄였다
+  const manual = () => 2.4 + ctx.store.get().notice.size * 0.72;
   const fit = () => {
-    if (!tool().fit || !list.clientHeight) return;
-    let lo = 2.4, hi = list.querySelector('textarea') ? 4.8 : 6; // 쓸 때는 옆 칸이 있어 조금 작게
-    const ok = (k: number) => { list.style.fontSize = `calc(var(--u) * ${k})`; return list.scrollHeight <= list.clientHeight; };
-    if (ok(hi)) return;
-    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
-    ok(lo);
+    if (!list.clientHeight) return;
+    let lo = 0.7, hi = !tool().fit ? manual() : list.querySelector('textarea') ? 4.8 : 6; // 쓸 때는 옆 칸이 있어 조금 작게
+    const ok = (k: number) => {
+      const tight = Math.min(1, Math.max(0, (4.5 - k) / 2.5)); // 작아질수록 자간과 줄 사이도 좁힌다
+      list.style.fontSize = `calc(var(--u) * ${k})`;
+      list.style.letterSpacing = `${-0.05 * tight}em`;
+      list.style.lineHeight = String(1.3 - 0.15 * tight);
+      return list.scrollHeight <= list.clientHeight;
+    };
+    list.style.overflow = 'hidden'; // 스크롤 막대가 생기면 칸이 좁아져 같은 크기도 다르게 재어진다
+    shrunk = !ok(hi);
+    if (!shrunk) return;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+    if (!ok(lo)) list.style.overflow = ''; // 가장 작게 해도 넘칠 때만 스크롤
   };
+  const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit()); // 아래 안내가 두 줄이 되는 등 칸 크기가 바뀔 때
   const setSize = (n: number) => {
     setTool({ fit: false });
     ctx.store.update(st => { st.notice.size = Math.min(5, Math.max(1, st.notice.size + n)); });
+    status = '';
     render();
+    if (n > 0 && shrunk) { status = '한 화면에 다 보이는 가장 큰 크기예요.'; drawStatus(); }
   };
 
   // ── 줄
@@ -300,7 +314,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
     const show = filled(cur);
     if (lit >= show.length) lit = -1;
     list = h('ol', { className: 'notice-lines' }, ...(read ? show.map(lineReader) : cur.map((_, i) => lineEditor(i))));
-    list.style.fontSize = `calc(var(--u) * ${2.4 + ctx.store.get().notice.size * 0.72})`;
+    list.style.fontSize = `calc(var(--u) * ${manual()})`;
     const paper = h('section', { className: 'notice-paper hand' }, renderMulti(HEAD, ctx.langs(), 'notice-head'), list,
       read && !show.length ? h('p', { className: 'notice-blank' }, '적은 내용이 없어요.') : '');
 
@@ -340,6 +354,8 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
     drawStatus();
     light(lit);
     fit();
+    sized?.disconnect();
+    sized?.observe(list);
     if (focus !== undefined) root.querySelector<HTMLTextAreaElement>(`[data-line="${focus}"]`)?.focus();
   }
 
@@ -370,6 +386,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
   on(window, BACKUP_EVENT, sync);
   on(window, 'storage', (e: StorageEvent) => { if (e.key === NOTICES_KEY) sync(); });
   on(window, 'resize', fit);
+  if (document.fonts) on(document.fonts, 'loadingdone', fit); // 처음 쓰는 글자의 글꼴은 늦게 온다
   if (synth?.addEventListener) on(synth, 'voiceschanged', () => { if (reading && !speaking) render(); });
   on(window, 'pagehide', () => { save(); });
   on(window, 'beforeunload', (e: Event) => { if (!save() && dirty) e.preventDefault(); }); // 못 남긴 글이 있으면 닫기 전에 묻는다
@@ -390,6 +407,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
     stopReading();
     clearInterval(tick);
     stopping.abort();
+    sized?.disconnect();
     if (!save() && dirty) rescue = { day, cur, edited, base };
     clearTimeout(timer);
     closeDialog();
