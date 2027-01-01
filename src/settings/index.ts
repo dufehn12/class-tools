@@ -184,9 +184,9 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
         preview.append(item);
       }
     }
-    return [hint('한 친구를 고정하거나, 새 친구 6종을 하루씩 돌아가며 볼 수 있어요. 동물 친구 5종은 도구마다 달라요.'), h('div', { className: 'mascot-grid' },
+    return [hint(`한 친구를 고정하거나, ${PORTRAITS.length}종 친구를 하루씩 돌아가며 볼 수 있어요. 동물 친구 5종은 도구마다 달라요.`), h('div', { className: 'mascot-grid' },
       card('friends', '동물 친구 5종', '<span class="mascot-daily">' + MASCOTS.slice(0, 3).map(m => mascotSvg(m.id)).join('') + '</span>'),
-      card('portraits', '새 친구 6종', '<span class="mascot-daily">' + PORTRAITS.slice(0, 3).map(m => mascotSvg(m.id)).join('') + '</span>'),
+      card('portraits', `새 친구 ${PORTRAITS.length}종`, '<span class="mascot-daily">' + PORTRAITS.slice(0, 3).map(m => mascotSvg(m.id)).join('') + '</span>'),
       card('daily', '날마다 바꾸기', '<span class="mascot-daily">' + MASCOTS.slice(-3).map(m => mascotSvg(m.id, {})).join('') + '</span>'),
       ...MASCOTS.map(m => card(m.id, m.name, mascotSvg(m.id, {})))), preview];
   };

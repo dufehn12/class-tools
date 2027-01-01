@@ -16,7 +16,7 @@
           const inLesson = settings.bellSchedule?.some(p => p.start <= time && time < p.end);
           if (!date.getDay() || date.getDay() === 6 || !(inLesson ?? (time >= '09:00' && time < '14:30'))) return;
           const ids = ['panda','bunny','otter','chick','bear'];
-          const guests = ['chiikawa','hachiware','rilakkuma','momonga','chunsik','ganadi'];
+          const guests = ['chiikawa','hachiware','rilakkuma','momonga','chunsik','ganadi','mangom','gwakcheol'];
           const day = Math.floor(new Date(date.getFullYear(),date.getMonth(),date.getDate()).getTime()/86400000);
           const id = !settings.mascot || settings.mascot === 'friends' ? ids[day % ids.length] :
             settings.mascot === 'portraits' ? guests[day % guests.length] : settings.mascot;

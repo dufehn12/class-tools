@@ -1,4 +1,4 @@
-// 친구 11종은 필요한 동작의 WebP만 읽고 기존 10종은 PNG로 표시한다.
+// 친구 13종은 필요한 동작의 WebP만 읽고 기존 9종은 PNG로 표시한다.
 
 export type Expr = 'happy' | 'sleep' | 'peek' | 'surprised' | 'cry';
 
@@ -17,6 +17,8 @@ export const PORTRAITS = [
   { id: 'momonga', name: '모몬가' },
   { id: 'chunsik', name: '춘식이' },
   { id: 'ganadi', name: '가나디' },
+  { id: 'mangom', name: '망곰이' },
+  { id: 'gwakcheol', name: '곽철이' },
 ];
 
 export const MASCOTS = [
@@ -30,7 +32,6 @@ export const MASCOTS = [
   { id: 'usamaru', name: '우사마루' },
   { id: 'piske', name: '피스케 & 우사기' },
   { id: 'cogimyun', name: '코기뮨' },
-  { id: 'mangom', name: '망그러진 곰' },
   ...PORTRAITS,
 ];
 

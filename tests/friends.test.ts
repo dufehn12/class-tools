@@ -23,10 +23,10 @@ test('도구마다 친구가 바뀌어도 직접 고른 친구는 그대로다',
   for (const id of tools) expect(lessonFriend('bear', day, id)).toBe('bear');
 });
 
-test('새 친구 여섯의 고정 선택과 순환, 상황별 그림 24장', async () => {
+test('새 친구 여덟의 고정 선택과 순환, 상황별 그림 32장', async () => {
   const { MASCOTS, PORTRAITS } = await import('../src/ui/mascots');
   const files = Object.keys(import.meta.glob('../public/mascots/*.webp'));
-  expect(PORTRAITS.map(f => f.name)).toEqual(['치이카와','하치와레','리라쿠마','모몬가','춘식이','가나디']);
+  expect(PORTRAITS.map(f => f.name)).toEqual(['치이카와','하치와레','리라쿠마','모몬가','춘식이','가나디','망곰이','곽철이']);
   expect(new Set(MASCOTS.map(f => f.id)).size).toBe(MASCOTS.length);
   const days = PORTRAITS.map((_,i) => mascotFor('portraits',new Date(2026,8,7+i)));
   expect(new Set(days)).toEqual(new Set(PORTRAITS.map(f => f.id)));
