@@ -21,3 +21,12 @@ body:has(.dash) .break-btn, body:has(.tools-page) .break-btn { display: none; }
 
 .reload-prompt { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; gap: 8px; }
 .reload-prompt .btn { font-size: 22px; }
+
+/* 정지 일러스트를 선택하면 시계의 진행 위치는 점으로 나타낸다. */
+.timer-road .road-walker:has([data-portrait]) { transform:none; transition:none; }
+.timer-road .road-walker:has([data-portrait]) > div { animation:none; }
+.timer-road:has([data-portrait]) .road-line i::after {
+  content:""; position:absolute; left:0; top:50%; transform:translate(-50%,-50%);
+  width:calc(2.8 * var(--u)); aspect-ratio:1; border-radius:50%; background:#235749; border:3px solid white;
+}
+.score-party .score-mascot[data-portrait], .break-overlay .break-end:has([data-portrait]), .tool-timer .timer-done:has([data-portrait]) { animation:none; }

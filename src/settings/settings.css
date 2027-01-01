@@ -73,6 +73,9 @@
 .settings .fav-list b { flex: 1; }
 .settings .fav-list .btn { padding: 0.35em 0.8em; }
 
+.settings .mascot-poses:not(:empty) { display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 0; background: var(--paper); border-radius: var(--r-in); }
+.settings .mascot-poses div { display: grid; justify-items: center; gap: 6px; font-weight: 700; font-size: clamp(13px, 2vw, 17px); }
+.settings .mascot-poses svg { width: min(100%, 136px); height: auto; }
 .settings .mascot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
 .settings .mascot-option { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px; border-radius: var(--r-in);
   background: var(--ground); color: var(--ink); border: 3px solid transparent; font-weight: 800; }

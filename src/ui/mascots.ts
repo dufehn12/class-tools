@@ -1,4 +1,4 @@
-// 동물 친구 5종은 필요한 동작의 WebP만 읽고 기존 10종은 PNG로 표시한다.
+// 친구 11종은 필요한 동작의 WebP만 읽고 기존 10종은 PNG로 표시한다.
 
 export type Expr = 'happy' | 'sleep' | 'peek' | 'surprised' | 'cry';
 
@@ -8,6 +8,15 @@ export const FRIENDS = [
   { id: 'otter', name: '몽글이' },
   { id: 'chick', name: '콩이' },
   { id: 'bear', name: '꿀이' },
+];
+
+export const PORTRAITS = [
+  { id: 'chiikawa', name: '치이카와' },
+  { id: 'hachiware', name: '하치와레' },
+  { id: 'rilakkuma', name: '리라쿠마' },
+  { id: 'momonga', name: '모몬가' },
+  { id: 'chunsik', name: '춘식이' },
+  { id: 'ganadi', name: '가나디' },
 ];
 
 export const MASCOTS = [
@@ -22,6 +31,7 @@ export const MASCOTS = [
   { id: 'piske', name: '피스케 & 우사기' },
   { id: 'cogimyun', name: '코기뮨' },
   { id: 'mangom', name: '망그러진 곰' },
+  ...PORTRAITS,
 ];
 
 export interface MascotOpts {
@@ -33,9 +43,10 @@ export interface MascotOpts {
 
 export function mascotSvg(id: string, o: MascotOpts = {}): string {
   const m = MASCOTS.find(x => x.id === id) ?? MASCOTS[0];
-  if (FRIENDS.some(f => f.id === m.id)) {
+  const portrait = PORTRAITS.some(f => f.id === m.id);
+  if (portrait || FRIENDS.some(f => f.id === m.id)) {
     const pose = o.pose ?? 'read';
-    return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}">
+    return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}"${portrait ? ' data-portrait' : ''}>
       <image x="5" width="150" height="150" href="${import.meta.env.BASE_URL}mascots/${m.id}-${pose}.webp"/>
     </svg>`;
   }
@@ -49,6 +60,7 @@ const dayNumber = (d: Date) => Math.floor(new Date(d.getFullYear(), d.getMonth()
 
 // 'daily'면 날마다 다른 친구, 아니면 고른 친구
 export function mascotFor(setting: string, date: Date): string {
+  if (setting === 'portraits') return PORTRAITS[((dayNumber(date) % PORTRAITS.length) + PORTRAITS.length) % PORTRAITS.length].id;
   if (setting === 'friends') return FRIENDS[((dayNumber(date) % FRIENDS.length) + FRIENDS.length) % FRIENDS.length].id;
   if (setting !== 'daily' && MASCOTS.some(m => m.id === setting)) return setting;
   return MASCOTS[((dayNumber(date) % MASCOTS.length) + MASCOTS.length) % MASCOTS.length].id;

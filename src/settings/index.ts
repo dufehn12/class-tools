@@ -11,7 +11,7 @@ import { LOOKS, lookOf } from '../data/looks';
 import { searchSchools, cityFromAddress, locate, type SchoolHit } from '../dashboard/data';
 import { parseDays, type ParsedDay } from '../dashboard/parseDays';
 import { ymd } from '../dashboard/day';
-import { MASCOTS, mascotSvg } from '../ui/mascots';
+import { FRIENDS, MASCOTS, PORTRAITS, mascotSvg } from '../ui/mascots';
 import { iconEl } from '../ui/icons';
 import { DEFAULT_MESSAGES } from '../data/messages';
 import { backupJson, backupState, connectBackupFile, createBackupFile, resumeBackup, BACKUP_EVENT } from '../core/backup';
@@ -174,10 +174,21 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
       b.append(h('span', {}, label));
       return b;
     };
-    return [hint('동물 친구 5종을 고르면 도구마다 다른 친구가 나타나고 날마다 바뀌어요.'), h('div', { className: 'mascot-grid' },
+    const preview = h('div', { className: 'mascot-poses' });
+    if ([...FRIENDS, ...PORTRAITS].some(m => m.id === s.mascot)) {
+      const labels = { read: '책 읽기', play: '신나요', sit: '바른 자세', quiet: '쉿' };
+      for (const pose of ['read', 'play', 'sit', 'quiet'] as const) {
+        const item = h('div', {});
+        item.innerHTML = mascotSvg(s.mascot, { pose });
+        item.append(h('span', {}, labels[pose]));
+        preview.append(item);
+      }
+    }
+    return [hint('한 친구를 고정하거나, 새 친구 6종을 하루씩 돌아가며 볼 수 있어요. 동물 친구 5종은 도구마다 달라요.'), h('div', { className: 'mascot-grid' },
       card('friends', '동물 친구 5종', '<span class="mascot-daily">' + MASCOTS.slice(0, 3).map(m => mascotSvg(m.id)).join('') + '</span>'),
+      card('portraits', '새 친구 6종', '<span class="mascot-daily">' + PORTRAITS.slice(0, 3).map(m => mascotSvg(m.id)).join('') + '</span>'),
       card('daily', '날마다 바꾸기', '<span class="mascot-daily">' + MASCOTS.slice(-3).map(m => mascotSvg(m.id, {})).join('') + '</span>'),
-      ...MASCOTS.map(m => card(m.id, m.name, mascotSvg(m.id, {}))))];
+      ...MASCOTS.map(m => card(m.id, m.name, mascotSvg(m.id, {})))), preview];
   };
 
   // 선생님 한마디 기본 문구: 한 줄에 하나
