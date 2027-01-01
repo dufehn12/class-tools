@@ -122,7 +122,8 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   const goalBar = h('span', { className: 'noise-goal-bar' }, goalFill);
   const week = h('div', { className: 'noise-week' });
   week.setAttribute('role', 'img');
-  const goal = h('div', { className: 'noise-goal' }, goalLabel, goalTime, goalBar, week);
+  const weekly = h('details', { className: 'noise-weekly' }, h('summary', {}, '이번 주'), week);
+  const goal = h('div', { className: 'noise-goal' }, goalLabel, goalTime, goalBar, weekly);
   const renderGoalLabel = () => { goalLabel.textContent = QUIET_LABEL[themeById(cfg().theme).id] ?? '조용히 한 시간'; };
   renderGoalLabel();
   let shownSec = -1;
@@ -204,8 +205,22 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   const micBtn = button('마이크 켜기', () => void start(), { icon: 'mic', action: 'mic' });
   const focusBtn = button('집중', () => (focus ? endFocus(false) : pickFocus()), { icon: 'timer', action: 'focus' });
   const breathBtn = button('숨 고르기', () => startBreath(), { action: 'breath', title: '숨 고르기: 다 같이 다섯 번 천천히 숨 쉬어요 (40초)' });
+  const settings = h('details', { className: 'noise-options' },
+    h('summary', {}, '장면·소리 설정'),
+    h('div', { className: 'noise-options-panel' }, themePick, sens, calibBtn));
+  const dismiss = (e: Event) => {
+    if (!settings.contains(e.target as Node)) settings.open = false;
+  };
+  document.addEventListener('pointerdown', dismiss);
+  settings.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && settings.open) {
+      e.stopPropagation(); settings.open = false; settings.querySelector('summary')!.focus();
+    }
+  });
+  themePick.addEventListener('click', () => { settings.open = false; });
+  calibBtn.addEventListener('click', () => { settings.open = false; });
   const bar = h('div', { className: 'noise-bar', role: 'toolbar', ariaLabel: '선생님 도구' },
-    shushBtn, focusBtn, breathBtn, h('span', { className: 'noise-bar-group' }, '목소리', levelPick), themePick, calibBtn, sens, micBtn);
+    shushBtn, focusBtn, breathBtn, h('span', { className: 'noise-bar-group' }, '목소리', levelPick), settings, micBtn);
   // 마우스로 누른 단추에 초점이 남아 막대가 계속 떠 있거나 Space로 다시 눌리지 않게 한다
   bar.addEventListener('click', e => { if (e.detail > 0) (document.activeElement as HTMLElement | null)?.blur(); });
 
@@ -289,7 +304,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
 
   const alertEdge = h('div', { className: 'noise-alert', ariaHidden: 'true' });
   const msg = h('div', { className: 'noise-msg', hidden: true });
-  root.append(scene, alertEdge, bar, levelBtn, focusBox, h('div', { className: 'noise-side' }, goal, meter, find.el), msg);
+  root.append(scene, alertEdge, bar, h('div', { className: 'noise-left' }, levelBtn, focusBox), h('div', { className: 'noise-side' }, goal, meter, find.el), msg);
   host.append(root);
 
   // 화면을 덮는 안내 한 장. tone = 면 색
@@ -459,6 +474,7 @@ export function mountNoise(host: HTMLElement, ctx: AppContext, deps = { startMic
   void start();
 
   return () => {
+    document.removeEventListener('pointerdown', dismiss);
     disposed = true;
     cancelAnimationFrame(raf);
     cancelCalib();

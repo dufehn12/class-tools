@@ -4,6 +4,8 @@ import { subjectPic, voicePic, weatherPic, dustPic } from '../src/ui/pics';
 import { mountDashboard } from '../src/dashboard';
 import { openWeather } from '../src/dashboard/big';
 import { showBreakScreen } from '../src/features/break/breakScreen';
+import { WORDS } from '../src/features/words/data';
+import { wordIcon } from '../src/features/words/pics';
 import { makeCtx } from './helpers';
 
 const SUBJECTS = import.meta.glob<string>('../src/assets/subjects/*.svg', { eager: true, query: '?inline', import: 'default' });
@@ -66,5 +68,32 @@ test('날씨 크게 보기: 날씨와 미세먼지가 함께 새 그림이고 �
   expect(now.querySelector('.wx-pic')?.getAttribute('src')).toContain('wx-snow');
   expect(now.querySelector('.dash-dust .dust-pic')?.getAttribute('src')).toContain('dust-2');
   expect(now.textContent).toContain('미세먼지 나쁨');
+  close();
+});
+
+test('2학년 통합교과 여덟 권은 서로 다른 표지로 구분한다', () => {
+  const ids = ['me', 'nature', 'village', 'world', 'season', 'figure', 'things', 'memory'];
+  expect(new Set(ids.map(id => subjectPic(id)!.src)).size).toBe(8);
+});
+
+test('기본 할 일은 모두 다른 그림이고 물컵은 말 카드와 같다', () => {
+  const ctx = makeCtx();
+  const extras = ctx.store.get().phrases.filter(p => p.id !== 'toilet').map(p => p.id);
+  const close = showBreakScreen(ctx, { endAt: at('10:40'), subjectId: null, extras }, () => at('10:30'));
+  const icons = [...document.querySelectorAll('.task-icon svg')].map(svg => svg.innerHTML);
+  expect(new Set(icons).size).toBe(11);
+  const water = WORDS.find(w => w.group === 'help' && w.id === 'water')!;
+  expect(icons[extras.indexOf('water') + 1]).toBe(wordIcon(water.icon).innerHTML);
+  close();
+});
+
+test('변경하거나 직접 추가한 할 일 기호는 그대로 보인다', () => {
+  const ctx = makeCtx();
+  ctx.store.update(s => {
+    s.phrases.find(p => p.id === 'water')!.icon = '🥛';
+    s.phrases.push({ id: 'custom-1', custom: true, icon: '🐳', ko: '고래', tr: { ru: '', vi: '' } });
+  });
+  const close = showBreakScreen(ctx, { endAt: at('10:40'), subjectId: null, extras: ['water', 'custom-1'] }, () => at('10:30'));
+  expect([...document.querySelectorAll('.task-icon')].slice(1).map(e => e.textContent)).toEqual(['🥛', '🐳']);
   close();
 });

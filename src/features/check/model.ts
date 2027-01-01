@@ -5,7 +5,7 @@ import { isAway, labelOf } from '../../core/roster';
 import type { Student } from '../../core/types';
 
 export const LISTS_MAX = 8, NAME_LEN = 14;
-export interface CheckList { id: string; name: string; date: string; done: string[] }
+export interface CheckList { id: string; name: string; date: string; done: string[]; countOnly?: boolean }
 export interface CheckState { lists: CheckList[]; current: string; numbers: boolean }
 
 export function parseCheck(raw: unknown): CheckState {
@@ -14,11 +14,11 @@ export function parseCheck(raw: unknown): CheckState {
   const lists = (Array.isArray(r.lists) ? r.lists : []).filter(isObj)
     .map(x => ({
       id: typeof x.id === 'string' ? x.id : '', name: cleanText(x.name, NAME_LEN) || '낼 것',
-      date: typeof x.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : '',
+      countOnly: x.countOnly === true, date: typeof x.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : '',
       done: [...new Set((Array.isArray(x.done) ? x.done : []).filter((d): d is string => typeof d === 'string'))],
     }))
     .filter(x => x.id && !seen.has(x.id) && seen.add(x.id)).slice(0, LISTS_MAX);
-  return { lists, current: lists.some(x => x.id === r.current) ? r.current as string : lists[0]?.id ?? '', numbers: r.numbers === true };
+  return { lists, current: lists.some(x => x.id === r.current) ? r.current as string : lists[0]?.id ?? '', numbers: r.numbers !== false };
 }
 
 export const listOf = (s: CheckState) => s.lists.find(x => x.id === s.current) ?? s.lists[0];

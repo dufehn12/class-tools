@@ -12,6 +12,7 @@ export interface Rules { locks: string[]; front: string[]; apart: [string, strin
 export interface Past { date: string; shape: Shape; seats: Seating }
 export interface SeatState {
   shape: Shape; seats: Seating; hidden: string[]; // hidden: 아직 공개하지 않은 자리
+  windowSide?: 'left' | 'right'; // 학생이 칠판을 바라보는 기준
   view: 'student' | 'teacher'; reveal: 'all' | 'one'; rules: Rules; history: Past[]; // 최근 것이 앞
 }
 export interface Broken { kind: 'apart' | 'near' | 'front' | 'mate' | 'seat'; ids: string[] }
@@ -45,6 +46,7 @@ export function parseSeats(raw: unknown, count = 24): SeatState {
     shape: parseShape(o.shape, count),
     seats: parseSeating(o.seats),
     hidden: strings(o.hidden).filter(k => KEY.test(k)),
+    windowSide: o.windowSide === 'left' || o.windowSide === 'right' ? o.windowSide : undefined,
     view: o.view === 'teacher' ? 'teacher' : 'student',
     reveal: o.reveal === 'one' ? 'one' : 'all',
     rules: {

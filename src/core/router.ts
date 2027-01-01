@@ -18,7 +18,7 @@ export function startRouter(root: HTMLElement, ctx: AppContext, features: Featur
   let unmount: (() => void) | null = null;
   let token = 0;
 
-  // 왼쪽 위 작은 버튼. 도구 제목이 150px 뒤에서 시작하므로 아이콘만 쓴다
+  // 왼쪽 위 이동 버튼. 넓은 창에서는 처음 화면에 글자도 붙인다
   const navButton = (cls: string, icon: string, title: string, onclick: () => void) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = `${cls} btn`; b.title = title; b.setAttribute('aria-label', title);

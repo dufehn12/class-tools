@@ -96,7 +96,14 @@ export function mountLadder(el: HTMLElement, ctx: AppContext, { now = () => new 
     tops.style.fontSize = size(s.top);
     const ends = h('div', { className: 'ladder-ends bottom' }, ...s.bottom.map((text, i) => {
       const who = came.get(i);
-      return h('div', { className: `ladder-end${who === undefined ? '' : ` on p${who}`}` }, h('b', {}, text), h('span', {}, who === undefined ? '' : s.top[who]));
+      const select = () => {
+        if (who === undefined || running >= 0) return;
+        const path = art.querySelector(`.path.p${who}`)!;
+        art.querySelector('.last')?.classList.remove('last');
+        path.classList.add('last');
+        art.append(path);
+      };
+      return h('button', { type: 'button', disabled: who === undefined || running >= 0, onclick: select, className: `ladder-end${who === undefined ? '' : ` on p${who}`}` }, h('b', {}, text), h('span', {}, who === undefined ? '' : s.top[who]));
     }));
     ends.style.fontSize = size([...s.bottom, ...s.top.map(t => t.slice(0, Math.ceil(t.length * 0.8)))]);
     for (const e of [tops, ends]) e.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
@@ -119,7 +126,7 @@ export function mountLadder(el: HTMLElement, ctx: AppContext, { now = () => new 
     const resize = (n: number) => {
       const len = Math.min(MAX, Math.max(MIN, n));
       top = Array.from({ length: len }, (_, i) => top[i] ?? `${i + 1}번`);
-      bottom = Array.from({ length: len }, (_, i) => bottom[i] ?? `${i + 1}`);
+      bottom = Array.from({ length: len }, (_, i) => bottom[i] ?? `${i + 1}번째`);
       form();
     };
     const form = () => {

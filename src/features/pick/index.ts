@@ -1,4 +1,5 @@
 import '../../ui/classroom.css';
+import '../../ui/foot.css';
 // 발표자 뽑기 화면: 친구 뽑기, 모둠 뽑기, 발표 순서(order.ts). 처음에는 오른쪽에 우리 반 이름판(뽑힘·이번만 빼기·결석), 뽑으면 이름판을 접고 이름이 화면을 다 쓴다
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
@@ -10,7 +11,7 @@ import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
 import { lessonFriend, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
-import { button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
+import { privateView, button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from './keys';
 import { parseGroupsState } from '../groups/logic';
 import { candidates, drawNames, fitNames, forDay, nameWidth, packPick, parsePickAll, remaining, replaceOne, toggle, undoDraw, type Mode, type PickState, type View } from './logic';
@@ -171,7 +172,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     const all = s.log.flatMap(d => labels(d.ids));
     const undo = button('되돌리기', () => { if (!timer) { save(undoDraw(load())); render(); } }, { icon: 'undo', action: 'undo' });
     undo.disabled = !s.log.length;
-    const more = button('기록', () => openLog(all, word), { kind: 'quiet', icon: 'book', action: 'all' });
+    const more = button('기록', () => privateView('기록 보기', () => openLog(all, word)), { kind: 'quiet', icon: 'book', action: 'all' });
     strip.replaceChildren(h('strong', {}, `오늘 뽑힌 ${word}`),
       h('div', { className: 'pick-list' }, ...(all.length ? [...all].reverse().map(n => h('span', {}, n)) : ['아직 없어요'])),
       more, undo);

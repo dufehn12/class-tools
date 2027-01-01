@@ -31,6 +31,7 @@ export function mountCheck(el: HTMLElement, ctx: AppContext, now: () => Date = (
   function listDialog(id: string | null) {
     const list = s.lists.find(x => x.id === id);
     const name = h('input', { value: list?.name ?? '', maxLength: NAME_LEN, placeholder: '예: 체험학습 동의서', dataset: { field: 'name' } });
+    const countOnly = h('input', { type: 'checkbox', checked: list?.countOnly ?? false, dataset: { field: 'count-only' } });
     const actions = h('div', { className: 'actions' });
     if (list) actions.append(button('지우기', () => {
       if (!confirm(`'${list.name}' 기록을 지울까요?`)) return;
@@ -40,13 +41,14 @@ export function mountCheck(el: HTMLElement, ctx: AppContext, now: () => Date = (
     const done = () => {
       const text = name.value.replace(/\s+/g, ' ').trim();
       if (!text) { name.focus(); return; }
-      if (list) list.name = text;
-      else { const next = { id: crypto.randomUUID(), name: text, date: ymd(now()), done: [] }; s.lists.push(next); s.current = next.id; }
+      if (list) { list.name = text; list.countOnly = countOnly.checked; }
+      else { const next = { id: crypto.randomUUID(), name: text, date: ymd(now()), done: [], countOnly: countOnly.checked }; s.lists.push(next); s.current = next.id; }
       save(); closeDialog(); build();
     };
     name.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) done(); };
     actions.append(button('취소', () => closeDialog(), { kind: 'quiet' }), button('저장', done, { kind: 'primary', icon: 'check', action: 'save-list' }));
     closeDialog = openDialog(list ? '이름 고치기' : '무엇을 걷을까요?', h('div', { className: 'row' }, name),
+      h('label', { className: 'row' }, countOnly, '인원만 보기'),
       ...(list ? [] : [h('div', { className: 'row' }, ...PRESETS.map(p => button(p, () => { name.value = p; done(); })))]), actions);
   }
 
@@ -91,8 +93,18 @@ export function mountCheck(el: HTMLElement, ctx: AppContext, now: () => Date = (
       renderMulti(c.all && !c.left.length ? T.all : T.ask, ctx.langs(), 'check-say'));
     head.setAttribute('role', 'status');
 
-    const note = h('span', { className: 'foot-note', role: 'status' }, '이름을 누르면 낸 것으로 표시돼요');
-    const copy = button('안 낸 사람 복사', () => {
+    const toggle = button(list.countOnly ? '제출판 열기' : '인원만 보기', () => {
+      list.countOnly = !list.countOnly;
+      save(); build();
+      stage.querySelector<HTMLElement>('[data-action="count-only"]')?.focus();
+    }, { action: 'count-only' });
+    const edit = button('항목 편집', () => listDialog(list.id), { icon: 'pencil', action: 'edit-list' });
+    if (list.countOnly) {
+      stage.replaceChildren(tabs, h('div', { className: 'check-total' }, head), h('div', { className: 'foot' }, edit, toggle));
+      return;
+    }
+    const note = h('span', { className: 'foot-note', role: 'status' }, s.numbers ? '번호를 눌러 체크해요' : '이름을 눌러 체크해요');
+    const copy = button('미제출자 이름 복사', () => {
       const text = leftText(list, c.left);
       const say = (m: string) => { note.textContent = m; clearTimeout(noteTimer); noteTimer = window.setTimeout(() => { note.textContent = ''; }, 4000); };
       if (!navigator.clipboard) return say('이 브라우저에서는 복사할 수 없어요');
@@ -101,7 +113,7 @@ export function mountCheck(el: HTMLElement, ctx: AppContext, now: () => Date = (
     copy.disabled = !c.left.length;
     const numbers = h('input', { type: 'checkbox', checked: s.numbers, dataset: { field: 'numbers' }, onchange: () => { s.numbers = numbers.checked; save(); build(); } });
     stage.replaceChildren(tabs, h('div', { className: 'check-main' }, head, grid),
-      h('div', { className: 'foot' }, button('이름 고치기·지우기', () => listDialog(list.id), { icon: 'pencil', action: 'edit-list' }), copy, h('label', {}, numbers, '번호로 보기'), note));
+      h('div', { className: 'foot' }, edit, copy, h('label', {}, numbers, '번호로 보기'), toggle, note));
   }
 
   build();

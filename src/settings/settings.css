@@ -1,13 +1,13 @@
-/* 설정 화면: 왼쪽 탭, 오른쪽은 묶음마다 다른 파스텔 면. 오른쪽 180px은 '쉬는 시간' 버튼 자리 */
+/* 설정 화면: 왼쪽 탭, 오른쪽은 묶음마다 다른 파스텔 면 */
 .settings { --face: var(--paper); --face-ink: var(--ink-soft); --btn: var(--soft);
-  height: 100%; box-sizing: border-box; display: grid; grid-template-columns: 210px minmax(0, 1040px); gap: 24px; padding: 0 184px 0 calc(min(1vw, 1.7778vh) * 2.4); font-size: 17px; word-break: keep-all; }
+  height: 100%; box-sizing: border-box; display: grid; grid-template-columns: 210px minmax(0, 1040px); gap: 24px; padding: 0 calc(min(1vw, 1.7778vh) * 2.4) 0 calc(min(1vw, 1.7778vh) * 2.4); font-size: 17px; word-break: keep-all; }
 .settings [hidden] { display: none !important; }
 .settings button:not(.btn, .font-option, .mascot-option, .look-option, .school-hit, .chip, .settings-tabs button) {
   border: 2px solid transparent; border-radius: 10px; padding: 6px 14px; background: var(--soft); color: var(--ink); white-space: nowrap; }
 .settings button:not(.btn, .font-option, .mascot-option, .look-option, .school-hit, .chip, .settings-tabs button):hover { border-color: var(--field); }
 
 /* 왼쪽 */
-.settings-side { display: flex; flex-direction: column; gap: 14px; padding: 92px 0 20px; min-height: 0; }
+.settings-side { display: flex; flex-direction: column; gap: 14px; padding: max(92px, calc(var(--nav-size, 44px) * 2)) 0 20px; min-height: 0; }
 .settings h1 { margin: 0; display: flex; align-items: center; gap: 0.35em; font-size: 30px; }
 .settings-search { position: relative; }
 .settings-search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); }

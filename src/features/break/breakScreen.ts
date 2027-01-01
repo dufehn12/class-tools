@@ -1,5 +1,6 @@
 // 쉬는 시간 화면: 남은 시간, 할 일, 끝나기 1분 전 준비, 끝 화면
 import type { AppContext } from '../../core/registry';
+import { classroomIcon, phraseIcon } from '../../ui/classroomIcons';
 import type { Translatable } from '../../core/types';
 import { h } from '../../core/dom';
 import { holdWakeLock } from '../../core/wakeLock';
@@ -23,29 +24,21 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
   let endAt = plan.endAt.getTime();
   let total = Math.max(1, endAt - now().getTime());
 
-  const taskIcon = (key: string) => {
-    const drawing = {
-      home: '<path fill="#ffe3a3" d="M12 29h40v26H12z"/><path fill="#ed946b" d="M5 30 32 7l27 23Z"/><path fill="#9cd7cb" d="M25 55V37h14v18"/><circle cx="32" cy="21" r="3" fill="white"/>',
-      sun: '<path d="M32 3v7m0 44v7M3 32h7m44 0h7M11 11l5 5m32 32 5 5M11 53l5-5m32-32 5-5"/><circle cx="32" cy="32" r="17" fill="#ffd360"/><path d="M26 30v1m12-1v1m-9 6q3 3 6 0"/>',
-      '🚻': '<rect x="4" y="5" width="56" height="54" rx="12" fill="#9bd8e6"/><g fill="#fff9e9" stroke-width="2.4"><circle cx="20" cy="19" r="5"/><circle cx="44" cy="19" r="5"/><path d="M16 49V38h-3V27h14v11h-3v11zM40 49v-8h-5l5-14h8l5 14h-5v8z"/></g>',
-    }[key];
-    if (!drawing) return key === 'book' ? iconEl(key) : key;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox','0 0 64 64');
-    svg.innerHTML = '<g stroke="#654637" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' + drawing + '</g>';
-    return svg;
-  };
-  const tasks: { icon: string; text: Translatable; subjectId?: string }[] = [];
+  const tasks: { icon: Element | string; text: Translatable }[] = [];
   const subject = s.subjects.find(x => x.id === plan.subjectId);
   const page = pageOf(subject);
   const withPage = (tpl: Translatable) => { const n = String(page); return fillTemplate(tpl, { subject: subject!, page: { ko: n, tr: Object.fromEntries(langs.map(l => [l, n])) } }); };
-  if (page !== null) {
-    tasks.push({ icon: 'book', text: withPage(UI.bookPageTask), subjectId: subject!.id });
-  } else if (subject && !subject.noBook) tasks.push({ icon: 'book', text: fillTemplate(UI.bookTask, { subject }), subjectId: subject.id });
-  if (plan.place) tasks.push({ icon: plan.place === 'out' ? 'sun' : 'home', text: plan.place === 'out' ? UI.playOut : UI.playIn });
+  if (subject && !subject.noBook) {
+    const icon = subjectPic(subject.id, () => iconEl('book')) ?? iconEl('book');
+    tasks.push({ icon, text: page !== null ? withPage(UI.bookPageTask) : fillTemplate(UI.bookTask, { subject }) });
+  }
+  if (plan.place) {
+    const key = plan.place === 'out' ? 'sun' : 'home';
+    tasks.push({ icon: classroomIcon(key) ?? iconEl(key), text: plan.place === 'out' ? UI.playOut : UI.playIn });
+  }
   for (const id of ['toilet', ...plan.extras]) {
     const p = s.phrases.find(x => x.id === id);
-    if (p) tasks.push({ icon: p.icon, text: p });
+    if (p) tasks.push({ icon: phraseIcon(p), text: p });
   }
 
   // 끝 화면에 보일 다음 과목. 창체처럼 책이 없는 시간은 시간표에서 찾는다
@@ -80,7 +73,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
     h('div', { className: 'break-hero' }, h('div', { className: 'break-clock' }, ring, time), pillLabel, until, art()),
     h('div', { className: 'tasks', dataset: { size: tasks.length <= 3 ? 'l' : tasks.length <= 5 ? 'm' : tasks.length <= 8 ? 's' : 'xs' } }, ...tasks.map(t => {
       const card = h('button', { type: 'button', className: 'task hand thin', title: '다 했으면 눌러요', onclick: () => { card.setAttribute('aria-pressed', String(card.classList.toggle('done'))); } },
-        h('span', { className: 'task-icon' }, subjectPic(t.subjectId, () => iconEl(t.icon)) ?? taskIcon(t.icon)), renderMulti(t.text, langs), h('span', { className: 'task-done' }, iconEl('check')));
+        h('span', { className: 'task-icon' }, t.icon), renderMulti(t.text, langs), h('span', { className: 'task-done' }, iconEl('check')));
       card.setAttribute('aria-pressed', 'false');
       return card;
     })));
@@ -115,7 +108,7 @@ export function showBreakScreen(ctx: AppContext, plan: BreakPlan, now: () => Dat
         ? { ko: '수업 준비', tr: { ru: 'Готовимся к уроку', vi: 'Chuẩn bị vào học' } }
         : UI.breakTitle, langs, 'break-title'));
       overlay.classList.toggle('soon', soon);
-      until.replaceChildren(renderMulti(soon ? UI.sitReady : UI.untilClass, langs));
+      until.replaceChildren(renderMulti(soon ? UI.untilStart : UI.untilClass, langs));
       pillLabel.textContent = soon ? '앉을 준비' : '쉬는 시간';
     }
     if (left <= 0 && !ended) {

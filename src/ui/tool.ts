@@ -72,15 +72,25 @@ export function soundButton(ctx: AppContext): HTMLButtonElement {
 export function openDialog(title: string, ...kids: (Node | string)[]): () => void {
   const back = h('div', { className: 'dialog-backdrop tool-dialog' });
   const before = document.activeElement as HTMLElement | null;
-  const close = () => { back.remove(); document.removeEventListener('keydown', onKey, true); before?.focus?.(); };
+  const close = () => { window.removeEventListener('hashchange', close); back.remove(); document.removeEventListener('keydown', onKey, true); before?.focus?.(); };
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const box = h('div', { className: 'dialog hand', role: 'dialog', ariaModal: 'true', ariaLabel: title }, h('h2', {}, title), ...kids);
   back.append(box);
   back.onclick = e => { if (e.target === back) close(); };
   document.addEventListener('keydown', onKey, true);
+  window.addEventListener('hashchange', close);
   document.body.append(back);
   box.querySelector<HTMLElement>('input, textarea, button')?.focus();
   return close;
+}
+
+// 화면 복제를 감지할 수 없으므로 확인을 받은 뒤에만 내용을 만든다.
+export function privateView(label: string, show: () => void): void {
+  const close = openDialog('선생님만 보는 내용이에요',
+    h('p', { className: 'hint' }, 'TV에도 이 창이 보여요. 화면 공유를 멈춘 뒤 열어 주세요.'),
+    h('div', { className: 'actions' },
+      button('취소', () => close(), { kind: 'quiet' }),
+      button(label, () => { close(); show(); }, { kind: 'primary', icon: 'lock', action: 'reveal-private' })));
 }
 
 // 명단 넣기 창: 이름 붙여 넣기 또는 번호만 만들기

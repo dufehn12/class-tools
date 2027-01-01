@@ -4,13 +4,11 @@
 .classroom:is(.tool-groups,.tool-pick,.tool-ladder,.tool-seats) { --lesson:#ffedbf; --lesson-ink:#744718; }
 .classroom:is(.tool-question,.tool-chosung,.tool-bingo) { --lesson:#e8e4fa; --lesson-ink:#564080; }
 [data-look="scene"] :is(.classroom,.tools-page) {
-  --ink:#3e342f; --ink-soft:#64574e; --soft:#f0f4f2;
-  --ground:#fff9ee; --sel:#c1ead8; --sel-ink:#124e40; --accent:#8bd6b9;
   --main:var(--lesson,#d8eee6); --main-ink:var(--ink);
-  background:#fff9ef;
+  background:var(--ground);
 }
 [data-look="scene"] .classroom:is(.tool-groups,.tool-pick,.tool-bingo,.tool-qr,.tool-check,.tool-question,.tool-ladder,.tool-chosung) {
-  background: #fff9ed url(/scenes/meadow.webp) center bottom / 100% 100% no-repeat;
+  background: var(--ground) url(/scenes/meadow.webp) center bottom / 100% 100% no-repeat;
 }
 .classroom .tool-title { font-size:calc(2.25 * var(--u)); color:var(--lesson-ink); }
 .classroom :is(.class-friend,.lesson-art) { display:block; width:calc(4.4 * var(--u)); height:calc(4.4 * var(--u)); flex:none; }
@@ -86,7 +84,7 @@
 @media (hover:hover) and (pointer:fine) {
   /* 조작부의 공간은 유지해 표시 중인 과제나 수가 움직이지 않게 한다. */
   body.tv-idle:has(.classroom):not(:has(:focus-visible,.dialog-backdrop,.tool input:focus,.tool textarea:focus)) :is(
-    .view-nav,.break-btn,.classroom:not(.tool-words,.tool-numbers,.tool-notice:not(.reading),.tool-jobs:has(.jb-who:empty)) .tool-actions:not(:has([role="timer"])),
+    .view-nav,.break-btn,.classroom:not(.tool-words,.tool-numbers,.tool-notice:not(.reading),.tool-jobs:has([data-action="assign"])) .tool-actions:not(:has([role="timer"])),
     .classroom .score-btns,.classroom .score-foot,.classroom .qs-controls,.classroom .clock-nudges,
     .classroom .wd-controls
   ) { opacity:0; pointer-events:none; }
@@ -100,7 +98,3 @@
 .classroom .ladder-say { flex-direction:row; gap:calc(2 * var(--u)); }
 .classroom .ladder-say .class-friend { margin:0; width:calc(14 * var(--u)); height:85%; }
 .classroom .ladder-say .multi { max-width:75%; }
-@media (hover:hover) and (pointer:fine) {
-  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop,.tool input:focus,.tool textarea:focus)) .classroom .tool-bar { padding-left:0; }
-  body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .classroom.tool-notice:not(.reading) .tool-bar { padding-left:150px; }
-}

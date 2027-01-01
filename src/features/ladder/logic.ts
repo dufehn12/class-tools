@@ -62,7 +62,7 @@ export function parseLadder(raw: unknown): LadderState {
     .filter(x => !seen.has(`${x.row}-${x.col - 1}`) && !seen.has(`${x.row}-${x.col + 1}`) && !seen.has(`${x.row}-${x.col}`) && !!seen.add(`${x.row}-${x.col}`));
   return {
     top: top.map((x, i) => x || `${i + 1}번`),
-    bottom: Array.from({ length: n }, (_, i) => bottom[i] || `${i + 1}`),
+    bottom: Array.from({ length: n }, (_, i) => bottom[i] || `${i + 1}번째`),
     rungs,
     opened: rungs.length && Array.isArray(r.opened) ? [...new Set(r.opened.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < n))] : [],
   };

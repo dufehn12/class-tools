@@ -13,11 +13,11 @@ const help = w('help'), cls = w('class'), feel = w('feel'), friend = w('friend')
 
 export const WORDS: Word[] = [
   help('dontknow', 'question', '모르겠어요', 'Я не понимаю', 'Em không hiểu ạ'),
-  help('again', 'redo', '다시 말해 주세요', 'Повторите, пожалуйста', 'Xin nói lại giúp em ạ'),
-  help('slow', 'timer', '천천히 말해 주세요', 'Помедленнее, пожалуйста', 'Nói chậm giúp em với ạ'),
+  help('again', 'repeatSpeech', '다시 말해 주세요', 'Повторите, пожалуйста', 'Xin nói lại giúp em ạ'),
+  help('slow', 'turtle', '천천히 말해 주세요', 'Помедленнее, пожалуйста', 'Nói chậm giúp em với ạ'),
   help('help', 'hand', '도와주세요', 'Помогите мне, пожалуйста', 'Giúp em với ạ'),
   help('toilet', 'toilet', '화장실 가고 싶어요', 'Можно в туалет?', 'Em muốn đi vệ sinh ạ'),
-  help('water', 'cup', '물 마시고 싶어요', 'Можно попить воды?', 'Em muốn uống nước ạ'),
+  help('water', 'water', '물 마시고 싶어요', 'Можно попить воды?', 'Em muốn uống nước ạ'),
   help('sick', 'sick', '몸이 아파요', 'Я плохо себя чувствую', 'Em thấy không khỏe ạ'),
   help('done', 'check', '다 했어요', 'У меня всё готово', 'Em làm xong rồi ạ'),
 

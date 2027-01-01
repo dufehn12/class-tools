@@ -141,8 +141,13 @@ export function restartThermo(t: Thermo): void {
   t.past = [];
 }
 
-// 온도계 옆 눈금 숫자 (목표의 1/4씩)
-export const ticks = (goal: number) => [...new Set([1, 2, 3, 4].map(k => Math.round(goal * k / 4)))].filter(n => n > 0);
+// 눈금은 최대 5개. 맨 위는 항상 목표이고 바로 앞 숫자와 너무 가깝지 않게 한다.
+export function ticks(goal: number): number[] {
+  const step = [1, 2, 5, 10, 20, 50, 100].find(v => v * 5 >= goal) ?? 100;
+  const marks: number[] = [];
+  for (let n = step; n <= goal - step / 2; n += step) marks.push(n);
+  return [...marks, goal];
+}
 
 // 모둠 짜기 도구가 저장한 모둠 이름
 export function groupNames(raw: unknown): string[] {

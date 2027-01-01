@@ -17,6 +17,7 @@ test('preselects subject from timetable and last extras', async () => {
   expect($('[data-subject="math"]').classList).toContain('selected');
   expect($('[data-phrase="water"]').classList).toContain('selected');
   expect($('[data-phrase="toilet"]')).toBeNull();
+  expect($('[data-phrase="water"] svg')).toBeTruthy();
   $('[data-action="start"]').click();
   expect(await p).toEqual({ endAt: at('10:40'), subjectId: 'math', extras: ['water'] });
 });
@@ -109,4 +110,15 @@ test('바로 시작에 초점이 가고, 옆에 지금 시작할 내용이 보�
   expect($('.break-plan').textContent).toBe('10:40까지 · 수학 책 · 화장실 · 물 마시기');
   $('[data-minutes="5"]').click();
   expect($('.break-plan').textContent).toContain('5분 동안');
+});
+
+test('세부 설정은 접어서 시작하며 책을 바꿔도 열린 상태를 유지한다', async () => {
+  const plan = openStartDialog(ctx, () => at('10:33'));
+  const details = () => $<HTMLDetailsElement>('.break-options');
+  expect(details().open).toBe(false);
+  details().open = true;
+  $('[data-subject=""]').click();
+  expect(details().open).toBe(true);
+  $('[data-action="cancel"]').click();
+  expect(await plan).toBeNull();
 });

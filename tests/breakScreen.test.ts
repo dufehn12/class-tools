@@ -80,8 +80,8 @@ test('1분 전에는 앉을 준비를 알리고, 시간을 늘리면 돌아온�
   const until = () => document.querySelector('.break-until')!.textContent;
   expect(until()).toContain('다음 수업까지');
   t += 60e3; vi.advanceTimersByTime(250);
-  expect(until()).toContain('자리에 앉을 준비를 해요');
-  expect(until()).toContain('Пора садиться');
+  expect(until()).toContain('수업 시작까지');
+  expect(until()).toContain('До урока');
   act('plus').click();
   expect(until()).toContain('다음 수업까지');
 });

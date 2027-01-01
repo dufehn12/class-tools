@@ -1,7 +1,7 @@
 /* 초성 퀴즈 */
 .tool-chosung .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
 .tool-chosung select { font-weight: 800; }
-.cho-box { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.4); }
+.cho-box { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.15); }
 .cho-tiles { --size: min(calc(var(--u) * 17), calc(var(--u) * 80 / var(--n))); display: flex; justify-content: center; gap: calc(var(--size) * 0.08); }
 .cho-tile { width: var(--size); height: var(--size); display: grid; place-items: center; border-radius: calc(var(--size) * 0.14); background: var(--paper); color: var(--ink); font-size: calc(var(--size) * 0.68); font-weight: 800; line-height: 1; }
 .cho-tile.open { background: var(--butter); color: var(--butter-ink); }
@@ -14,3 +14,6 @@
 .cho-go > :first-child { justify-self: end; }
 .cho-go > :last-child { justify-self: start; }
 .cho-go .primary { font-size: calc(var(--u) * 3); padding: 0.45em 1.6em; min-width: 8.5em; }
+.cho-topic { font-size: calc(var(--u) * 2.7); color: var(--lesson-ink); }
+.cho-under:not(.answer) .tr { font-size: .64em; }
+.cho-go .primary { padding-inline: 1em; }

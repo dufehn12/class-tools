@@ -1,7 +1,7 @@
 /* 도구 모음 화면: 파스텔 면 네 덩어리. --u는 16:9 화면 폭의 1% */
 .tools-page { --u: min(1vw, 1.7778vh); height: 100%; box-sizing: border-box; display: grid; word-break: keep-all;
   grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1.6) calc(var(--u) * 2.4) calc(var(--u) * 2); }
-.tools-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); min-height: 44px; padding-left: 110px; }
+.tools-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); min-height: var(--nav-size, 44px); padding-left: calc(var(--nav-space, 156px) - var(--nav-size, 44px)); }
 .tools-head h1 { margin: 0; display: flex; align-items: center; gap: 0.35em; font-size: calc(var(--u) * 2.6); font-weight: 800; white-space: nowrap; }
 .tools-count { margin: 0; font-size: max(14px, calc(var(--u) * 1.4)); color: var(--ink-soft); padding: 0.3em 0.9em; border-radius: var(--r-in); }
 .tools-count.full { background: var(--butter-deep); color: var(--ink); font-weight: 800; }
@@ -32,8 +32,10 @@
 
 /* 세로로 긴 창에서는 한 줄씩 쌓는다 */
 @media (max-aspect-ratio: 1/1) {
-  .tools-page { --u: 1.6vw; height: 100%; overflow: auto; grid-template-columns: 1fr; grid-template-rows: auto; }
-  .tools-grid { grid-auto-rows: auto; grid-template-columns: 1fr 1fr; }
+  .tools-page { --u: 1.6vw; height: 100%; overflow: auto; grid-template-columns: 1fr; grid-template-rows: max-content; grid-auto-rows: max-content; }
+  .tools-grid { grid-auto-rows: minmax(58px, auto); grid-template-columns: 1fr 1fr; }
+  .tools-page .tools-group { min-height: max-content; }
+  .tools-page .tile-open { padding-right: 36px; }
 }
 .tools-count { margin-left: auto; }
 .tools-head input { font: inherit; font-size: max(15px, calc(var(--u) * 1.4)); width: 11em; padding: 0.4em 0.8em; border: 2px solid var(--field); border-radius: 10px; background: var(--paper); color: var(--ink); }
@@ -42,3 +44,16 @@
 :is(.pick, .class) .tools-grid:has(.tile:nth-child(6)) .tile-text span { display: none; }
 .finding { grid-template-columns: repeat(3, 1fr); }
 .finding .tools-grid, .finding .lesson .tools-grid { grid-template-columns: 1fr; grid-auto-rows: calc(var(--u) * 7.4); align-content: start; }
+@media (min-aspect-ratio: 4/3) {
+  .tools-page:not(.finding) { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.65fr); }
+  .tools-page:not(.finding) .tools-group.class .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tools-page:not(.finding) .class .tile-open { flex-direction: column; justify-content: center; text-align: center; }
+  .tools-page:not(.finding) .class .tile-text b { padding: 0; font-size: calc(1.55 * var(--u)); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .tools-head { display: grid; grid-template-columns: 1fr auto; row-gap: .5em; min-height: max-content; }
+  .tools-head h1 { min-height: var(--nav-size, 44px); }
+  .tools-head input { width: 100%; grid-column: 1 / -1; box-sizing: border-box; }
+  .tools-head .tools-count { white-space: normal; }
+  .tools-page.finding { grid-template-columns: 1fr; }
+}

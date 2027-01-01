@@ -3,7 +3,7 @@
 .tool-jobs .tool-actions .btn { padding: 0.5em 0.75em; }
 .tool-jobs .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
 /* 크게 보기: 위 줄을 없애고 '처음 화면' 버튼 아래부터 역할로 채운다 */
-.tool-jobs.big { padding-top: calc(var(--u) * 1.6 + 54px); }
+.tool-jobs.big { padding-top: calc(var(--u) * 1.6 + var(--nav-size, 44px) + 10px); }
 .tool-jobs.big .tool-bar { display: none; }
 .jb-grid { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: calc(var(--u) * 0.9); padding: 3px; font-size: calc(var(--u) * 2.5 * var(--fit, 1)); }
 .jb-card { background: var(--paper); min-width: 0; padding: 0.4em 0.65em 0.5em; display: flex; flex-direction: column; justify-content: space-between; gap: 0.2em; }
@@ -62,3 +62,5 @@
   .jb-grid { grid-template-columns: repeat(min(3, var(--cols, 3)), minmax(0, 1fr)); }
   .jb-foot { margin-right: 0; flex-wrap: wrap; }
 }
+.tool-jobs.big .jb-who { font-size: 1.23em; padding-inline: .32em; }
+.tool-jobs.big .jb-name { font-size: .95em; }

@@ -230,6 +230,8 @@ test('규칙은 교사 창에만: 고정·앞자리·떨어뜨리기를 넣고, 
   const ctx = open();
   const id = (i: number) => ctx.store.get().roster[i].id;
   act('rules');
+  expect(document.querySelector('.seats-result')).toBeNull();
+  act('reveal-private');
   q(`[data-lock="${id(0)}"]`).click();
   q('.dialog [data-value="front"]').click();
   q(`[data-front="${id(7)}"]`).click();
@@ -255,6 +257,8 @@ test('명단에서 지워진 학생이 규칙·기록에 남아 있어도 열린
   off(); open(8, ctx);
   act('mix');
   act('rules');
+  expect(document.querySelector('.seats-result')).toBeNull();
+  act('reveal-private');
   q('.dialog [data-value="apart"]').click();
   expect(document.querySelector('.dialog .seats-chip')).toBeNull();
   act('rules-close');
@@ -310,4 +314,16 @@ test('차례로 옮기기: 줄은 뒤로, 분단은 옆으로, 고정 자리는 
   const col = moveSeats(seats, shape, ['s2'], 'col');
   expect([col['0-2'], col['0-0'], col['0-1'], col['0-3'], col['2-2']]).toEqual(['s1', 's3', 's2', 's4', 's9']);
   for (const x of [row, col]) expect(Object.values(x).sort()).toEqual(ids(9).sort());
+});
+
+test('창가 방향은 학생 기준으로 저장하고 선생님 눈에서는 뒤집는다', () => {
+  const ctx = open();
+  expect(document.querySelector('.seats-board > span')).toBeNull();
+  act('shape');
+  q('[data-value="left"]').click();
+  act('shape-done');
+  expect(saved(ctx).windowSide).toBe('left');
+  expect(q('.seats-board > span').textContent).toBe('창가');
+  q('[data-value="teacher"]').click();
+  expect(q('.seats-board > span').textContent).toBe('복도');
 });

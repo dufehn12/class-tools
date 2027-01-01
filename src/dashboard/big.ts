@@ -38,11 +38,30 @@ export function openWeather(ctx: AppContext, w: Weather, now: Date): () => void 
   const step = hours.length > 8 ? 2 : 1;
   const wx = (k: typeof kind) => weatherPic(k, () => html(weatherIcon(k)));
   const dust = g === null ? '' : h('span', { className: `dash-dust g${g}` }, dustPic(g, () => html(dustFace(g))), `미세먼지 ${DUST_LABEL[g]}`);
-  const tips = weatherTips(w, now, ymd(now)).slice(0, 3);
+  const tips = weatherTips(w, now, ymd(now));
+  // 지금 눈이 내리면 오후 비 예보보다 빙판 안내를 먼저 보여 준다.
+  if (kind === 'snow') tips.sort((a, b) => Number(b.icon === 'snow') - Number(a.icon === 'snow'));
+  const tipList = h('ul', { className: 'big-tips' }, ...tips.map(t =>
+    h('li', { className: 'hand' }, t.icon === 'snow' ? wx('snow') : iconEl(t.icon), renderMulti(t, langs))));
+  const pages = h('div', { className: 'weather-advice' }, tipList);
+  // 번역을 함께 보면 한 장에 한 안내만 보여 긴 문장도 끝까지 읽을 수 있게 한다.
+  const perPage = langs.length ? 1 : 2;
+  if (tips.length > perPage) {
+    let page = 0;
+    const total = Math.ceil(tips.length / perPage);
+    const more = button('', () => { page = (page + 1) % total; draw(); }, { action: 'next-tip' });
+    const draw = () => {
+      [...tipList.children].forEach((li, i) => { (li as HTMLElement).hidden = Math.floor(i / perPage) !== page; });
+      more.textContent = `다음 안내  ${page + 1} / ${total}`;
+    };
+    tipList.setAttribute('aria-live', 'polite');
+    pages.append(more);
+    draw();
+  }
   return openBig('big-weather', renderMulti(TITLE.weather, langs, 'big-title'), h('div', { className: 'big-body' },
     h('div', { className: 'big-now' }, wx(kind), h('b', {}, `${w.temp}°`),
       h('div', { className: 'big-now-side' }, h('span', {}, WEATHER_LABEL[kind]), h('span', {}, `가장 높을 때 ${w.max}°, 가장 낮을 때 ${w.min}°`), dust)),
-    h('ul', { className: 'big-tips' }, ...tips.map(t => h('li', { className: 'hand' }, iconEl(t.icon), renderMulti(t, langs)))),
+    pages,
     hours.length ? h('ol', { className: 'big-hours' }, ...hours.filter((_, i) => i % step === 0).map(x => h('li', {}, h('span', {}, `${x.h}시`), wx(weatherKind(x.code)), h('b', {}, `${x.temp}°`),
       h('small', {}, x.pop >= 30 ? `비·눈 ${x.pop}%` : '')))) : ''));
 }

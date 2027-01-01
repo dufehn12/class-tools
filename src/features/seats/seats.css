@@ -93,3 +93,7 @@ button.seat.covered:hover { background: var(--butter); }
   .seats-foot { padding-right: 0; flex-wrap: wrap; }
   .seats-status { flex-basis: 100%; }
 }
+.seats-main .seats-board { position: relative; }
+.seats-main .seats-board > span { position: absolute; top: 50%; transform: translateY(-50%); color: var(--ink); font-weight: 800; font-size: .8em; }
+.seats-main .seats-board > span:first-child { right: 104%; }
+.seats-main .seats-board > span:last-child { left: 104%; }

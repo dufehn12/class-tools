@@ -179,6 +179,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
   // 다 쓴 친구: 이름을 누르면 표시된다. 오늘 것만 기억하고, 평가 기록으로 남기지 않는다
   const openDone = () => {
     save();
+    let numbers = true;
     const box = h('div', { className: 'notice-done' }), left = h('p', { className: 'notice-left', role: 'status' });
     const draw = () => {
       const today = ymd(now()), d = tool().done, ids = d.day === today ? d.ids : [];
@@ -187,13 +188,15 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
       left.textContent = n ? `아직 쓰고 있는 친구 ${n}명` : '모두 다 썼어요!';
       box.replaceChildren(...here.map(x => {
         const on = ids.includes(x.id);
-        const b = h('button', { type: 'button', className: on ? 'on' : '', dataset: { done: x.id }, onclick: () => { setTool({ done: { day: today, ids: on ? ids.filter(i => i !== x.id) : [...ids, x.id] } }); draw(); box.querySelector<HTMLElement>(`[data-done="${x.id}"]`)?.focus(); } }, on ? iconEl('check') : '', labelOf(x));
+        const b = h('button', { type: 'button', className: on ? 'on' : '', dataset: { done: x.id }, onclick: () => { setTool({ done: { day: today, ids: on ? ids.filter(i => i !== x.id) : [...ids, x.id] } }); draw(); box.querySelector<HTMLElement>(`[data-done="${x.id}"]`)?.focus(); } }, on ? iconEl('check') : '', numbers ? `${x.no}번` : labelOf(x));
         b.setAttribute('aria-pressed', String(on));
         return b;
       }));
     };
     draw();
-    closeDialog = openDialog('다 쓴 친구', renderMulti(DONE, ctx.langs(), 'notice-done-title'), left, box, h('div', { className: 'actions' }, button('닫기', () => closeDialog(), { action: 'done-close' })));
+    closeDialog = openDialog('다 쓴 친구', renderMulti(DONE, ctx.langs(), 'notice-done-title'), left, box, h('div', { className: 'actions' },
+      h('label', {}, h('input', { type: 'checkbox', checked: numbers, onchange: () => { numbers = !numbers; draw(); } }), '번호로 보기'),
+      button('닫기', () => closeDialog(), { action: 'done-close' })));
     box.closest('.dialog')!.classList.add('notice-done-dialog');
   };
 
@@ -290,7 +293,7 @@ export function mountNotice(el: HTMLElement, ctx: AppContext, now: () => Date = 
         button('▶', () => go(shift(day, 1)), { kind: 'quiet', action: 'next', title: '다음 날' }),
         day !== today ? button('오늘', () => go(today), { action: 'today' }) : ''),
       h('span', { className: 'notice-gap' }),
-      locked ? '' : segmented('화면', [['write', '적기'], ['read', '같이 읽기']] as const, reading ? 'read' : 'write', v => { save(); stopReading(); reading = v === 'read'; lit = -1; render(); }),
+      locked ? '' : segmented('화면', [['write', '적기'], ['read', '크게 보기']] as const, reading ? 'read' : 'write', v => { save(); stopReading(); reading = v === 'read'; lit = -1; render(); }),
       button('찾기', openSearch, { kind: 'quiet', icon: 'search', action: 'search', title: '지난 알림장 찾기' }),
       button('복사', () => void copy(), { kind: 'primary', icon: 'check', action: 'copy' }));
 

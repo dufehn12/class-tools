@@ -193,3 +193,16 @@ test('발표 순서: 결석을 빼고 한 번씩 섞고, 차례를 넘기고, �
   expect(el.querySelector('.order-list .now')).toBeNull();
   expect($('.order-now').textContent).toContain('모두 발표했어요');
 });
+
+test('발표 횟수는 확인 뒤에만 열리고 닫았다가 다시 열면 가려진다', () => {
+  const { $ } = screen();
+  const counts = () => document.querySelector('.pick-counts');
+  $('[data-action=all]').click();
+  expect(counts()).toBeNull();
+  document.querySelector<HTMLButtonElement>('[data-action=reveal-private]')!.click();
+  expect(counts()).not.toBeNull();
+  document.querySelector<HTMLButtonElement>('.dialog .primary')!.click();
+  $('[data-action=all]').click();
+  expect(counts()).toBeNull();
+  document.querySelector<HTMLButtonElement>('.dialog .quiet')!.click();
+});

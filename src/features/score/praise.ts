@@ -5,7 +5,7 @@ import { h } from '../../core/dom';
 import { isAway, labelOf } from '../../core/roster';
 import { renderMulti } from '../../i18n/multi';
 import { mascotFor, mascotSvg } from '../../ui/mascots';
-import { button, openDialog, rosterEmpty } from '../../ui/tool';
+import { privateView, button, openDialog, rosterEmpty } from '../../ui/tool';
 import { nameWidth } from '../pick/logic';
 import { WHYS, whyText, type ScoreState } from './model';
 
@@ -22,7 +22,7 @@ export function buildPraise(stage: HTMLElement, ctx: AppContext, s: ScoreState, 
   const undoBtn = button('되돌리기', on.undo, { icon: 'undo', action: 'undo' });
   const warm = h('input', { type: 'checkbox', checked: s.praise.warm, dataset: { field: 'warm' }, onchange: () => { s.praise.warm = warm.checked; on.save(); } });
   stage.replaceChildren(h('div', { className: 'praise-row' }, now, h('div', { className: 'praise-side hand' }, whys, names)),
-    h('div', { className: 'score-foot' }, undoBtn, button('칭찬 기록', openLog, { icon: 'book', action: 'praise-log' }), h('label', { className: 'praise-warm' }, warm, '온도계도 함께 올리기')));
+    h('div', { className: 'score-foot' }, undoBtn, button('칭찬 기록', () => privateView('칭찬 기록 보기', openLog), { icon: 'book', action: 'praise-log' }), h('label', { className: 'praise-warm' }, warm, '온도계도 함께 올리기')));
 
   function openLog(): void {
     const { roster } = ctx.store.get();
@@ -56,10 +56,11 @@ export function buildPraise(stage: HTMLElement, ctx: AppContext, s: ScoreState, 
 
   const { roster, mascot } = ctx.store.get();
   const cols = roster.length > 30 ? 6 : roster.length > 20 ? 5 : 4;
-  names.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  names.style.setProperty('--cols', String(cols));
+  names.style.gridTemplateColumns = 'repeat(var(--cols), minmax(0, 1fr))';
   names.append(...roster.map(st => {
     const b = h('button', { type: 'button', dataset: { praise: st.id }, title: labelOf(st), onclick: () => on.give(st.id) }, labelOf(st));
-    b.style.fontSize = `calc(var(--u) * ${Math.max(1.4, Math.min(2.6, 46 / cols / nameWidth(labelOf(st)))).toFixed(2)})`;
+    b.style.setProperty('--letters', String(Math.max(3, nameWidth(labelOf(st))) + 0.6));
     b.disabled = isAway(st, on.today());
     return b;
   }));

@@ -2,12 +2,13 @@
 import { h } from '../core/dom';
 import type { WeatherKind } from './icons';
 
-// 과목 id → 그림. 통합교과 책은 한 그림을 함께 쓴다. 교사가 직접 넣은 과목은 그림이 없다
+// 과목 id → 그림. 2학년 통합교과 책은 표지 기호로 구별한다. 교사가 직접 넣은 과목은 그림이 없다
 const SUBJECT_PIC: Record<string, string> = {
   korean: 'korean', 'korean-act': 'korean', math: 'math', 'math-work': 'math',
   social: 'social', 'social-atlas': 'social', science: 'science', 'science-lab': 'science',
   english: 'english', ethics: 'ethics', music: 'music', art: 'art', pe: 'pe', practical: 'practical', activity: 'activity',
-  ...Object.fromEntries(['school', 'people', 'country', 'explore', 'day', 'promise', 'imagine', 'story', 'me', 'nature', 'village', 'world', 'season', 'figure', 'things', 'memory'].map(id => [id, 'theme'])),
+  ...Object.fromEntries(['school', 'people', 'country', 'explore', 'day', 'promise', 'imagine', 'story'].map(id => [id, 'theme'])),
+  me: 'me', nature: 'theme', village: 'village', world: 'world', season: 'season', figure: 'figure', things: 'things', memory: 'memory',
 };
 
 // 못 불러오면 spare(없으면 아무것도 없음)로 바뀌어 깨진 그림이 보이지 않는다

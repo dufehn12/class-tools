@@ -105,6 +105,9 @@ describe('시계 공부', () => {
 describe('받아쓰기', () => {
   it('듣고 쓰기에는 문장이 나오지 않고, 답 맞추기에서 한 줄씩 보인다', () => {
     off = mountDictation(host(), ctx);
+    expect($('.dict-no').textContent).toBe('1번');
+    expect(document.body.textContent).not.toContain('나비가');
+    click('[data-value=study]');
     expect(document.body.textContent).toContain('나비가 날아요.');
     click('[data-value=write]');
     expect(document.body.textContent).not.toContain('나비가');
@@ -118,9 +121,14 @@ describe('받아쓰기', () => {
   it('새로 만들고 지운다', () => {
     off = mountDictation(host(), ctx);
     click('[data-action=new-set]'); fill('[data-field=lines]', '1. 가나다\n2. 라마바'); click('[data-action=save-set]');
+    expect($('.dict-line')).toBeNull();
+    click('[data-value=study]');
     expect(all('.dict-line span').map(x => x.textContent)).toEqual(['가나다', '라마바']);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    click('[data-action=edit-set]'); click('[data-action=delete-set]');
+    click('[data-action=edit-set]');
+    expect($('[data-field=lines]')).toBeNull();
+    click('[data-action=reveal-private]'); click('[data-action=delete-set]');
+    expect($('.dict-line')).toBeNull();
     expect(saved('dictation').sets).toHaveLength(1);
   });
   it('글이 밖으로 나가지 않게 컴퓨터 안의 한국어 목소리만 고른다', () => {
@@ -241,6 +249,13 @@ describe('제출 확인', () => {
     click(`[data-student="${b.id}"]`); off();
     off = mountCheck(host(), ctx, now);
     expect($('.check-count').textContent).toBe('1 / 2명');
+    expect(($('[data-field=numbers]') as HTMLInputElement).checked).toBe(true);
+    click('[data-action=count-only]');
+    expect($('.check-grid')).toBeNull();
+    off(); off = mountCheck(host(), ctx, now);
+    expect($('.check-grid')).toBeNull();
+    click('[data-action=count-only]');
+    expect(all('.check-cell')).toHaveLength(2);
   });
   it('명단이 없으면 명단부터 넣게 한다', () => {
     off = mountCheck(host(), ctx, now);
@@ -267,4 +282,43 @@ describe('QR', () => {
     click('[data-action=edit-qr]'); click('[data-action=delete-qr]');
     expect(saved('qr').items).toEqual([]);
   });
+});
+
+it('묶음을 바꾸면 미리 보기에서 듣고 쓰기로 돌아간다', () => {
+  ctx.store.update(s => { s.tools.dictation = { sets: [{ id: 'a', lines: ['첫 문장'] }, { id: 'b', lines: ['둘째 문장'] }] }; });
+  off = mountDictation(host(), ctx);
+  click('[data-value=study]');
+  expect($('.dict-line').textContent).toContain('첫 문장');
+  const set = $<HTMLSelectElement>('[data-field=set]');
+  set.value = 'b';
+  set.dispatchEvent(new Event('change'));
+  expect($('.dict-no').textContent).toBe('1번');
+  expect(document.body.textContent).not.toContain('둘째 문장');
+});
+
+it('두 답이 가능한 초성은 주제와 각기 다른 번역 단서를 보여 준다', () => {
+  for (const [id, initial, topic] of [['animal', 'ㄱㄹ', '동물'], ['food', 'ㄷㄱ', '음식']]) {
+    ctx.store.update(s => { s.tools.chosung = { deck: id }; });
+    off = mountChosung(host(), ctx);
+    const clues = new Set<string>();
+    for (let i = 0; i < 16; ++i) {
+      expect($('.cho-topic').textContent).toBe(topic);
+      if ($('.cho-tiles').textContent === initial) {
+        clues.add($('.cho-under .ko').textContent!);
+        expect(all('.cho-under .tr')).toHaveLength(2);
+      }
+      click('[data-action=skip]');
+    }
+    expect(clues.size).toBe(2);
+    off();
+  }
+});
+
+it('기존 이름 표시 설정을 보존하고 민감한 항목은 처음부터 인원만 표시한다', () => {
+  ctx.store.update(s => { s.roster = [{ id: 'a', no: 1, name: '가람', away: '' }]; s.tools.check = { numbers: false }; });
+  off = mountCheck(host(), ctx);
+  click('[data-action=new-list]'); fill('[data-field=name]', '동의서'); click('[data-field=count-only]'); click('[data-action=save-list]');
+  expect(document.body.textContent).not.toContain('가람');
+  click('[data-action=count-only]');
+  expect($('.check-cell').textContent).toBe('가람');
 });

@@ -21,17 +21,26 @@ const T = {
   end: { ko: '모두 풀었어요!', tr: { ru: 'Всё отгадали!', vi: 'Giải hết rồi!' } },
 } satisfies Record<string, Translatable>;
 
+// 기본 묶음에서 초성이 겹치는 낱말만 뜻으로 구별한다.
+const clues: Record<string, Translatable> = {
+  기린: { ko: '목이 아주 길어요', tr: { ru: 'У него очень длинная шея', vi: 'Cổ rất dài' } },
+  고래: { ko: '바다에서 살아요', tr: { ru: 'Живёт в море', vi: 'Sống dưới biển' } },
+  달걀: { ko: '닭이 낳아요', tr: { ru: 'Его снесла курица', vi: 'Do gà đẻ ra' } },
+  당근: { ko: '주황색 뿌리채소예요', tr: { ru: 'Оранжевый корнеплод', vi: 'Là một loại củ màu cam' } },
+};
+
 export function mountChosung(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.random): () => void {
   const s = readTool(ctx, 'chosung', parseCho);
   const save = () => writeTool(ctx, 'chosung', s);
   const { root, bar, stage } = toolFrame('chosung', 'hangul', '초성 퀴즈', ctx);
+  let deck = deckOf(s);
   let words: Translatable[] = [];
   let at = 0;
   let open = new Set<number>();
   let shown = false;
   let closeDialog = () => {};
 
-  const start = () => { words = shuffle(deckOf(s).words, rnd); at = 0; open = new Set(); shown = false; build(); };
+  const start = () => { deck = deckOf(s); words = shuffle(deck.words, rnd); at = 0; open = new Set(); shown = false; build(); };
   const next = () => { at++; open = new Set(); shown = false; paint(); };
   const answer = () => { shown = true; playSound(ctx, 'pop'); paint(); };
   const go = () => { if (at >= words.length) start(); else if (shown) next(); else answer(); };
@@ -73,13 +82,13 @@ export function mountChosung(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.r
     const skip = button('건너뛰기', next, { action: 'skip' });
     const count = h('span', {});
     stage.replaceChildren(box, h('div', { className: 'cho-go' }, hint, main, skip),
-      h('div', { className: 'foot' }, count, button('처음부터 섞기', start, { icon: 'undo', action: 'restart' }), h('span', { className: 'foot-note' }, 'Space 키: 정답 보기, 다음 문제')));
+      h('div', { className: 'foot' }, count, button('처음부터 섞기', start, { icon: 'undo', action: 'restart' }), h('span', { className: 'foot-note' }, 'Space 키로 낱말 보기 · 다음 문제')));
 
     paint = () => {
       const word = words[at];
       hint.disabled = !word || shown || nextHint(word.ko, open) < 0;
       skip.disabled = !word || shown;
-      main.textContent = !word ? '다시 하기' : shown ? '다음 문제' : '정답 보기';
+      main.textContent = !word ? '다시 하기' : shown ? '다음 문제' : '준비한 낱말 보기';
       count.textContent = word ? `${at + 1} / ${words.length}` : `${words.length}문제 끝`;
       if (!word) { box.replaceChildren(classFriend(ctx, 'play', 'chosung'), renderMulti(T.end, ctx.langs(), 'cho-end')); return; }
       const letters = [...word.ko];
@@ -87,8 +96,9 @@ export function mountChosung(el: HTMLElement, ctx: AppContext, rnd: Rnd = Math.r
         : h('span', { className: `cho-tile ${shown || open.has(i) ? 'open' : ''}` }, shown || open.has(i) ? c : chosungOf(c)))));
       tiles.style.setProperty('--n', String(Math.max(3, letters.length)));
       // 정답에는 낱말의 번역만 아래에 붙인다 (한국어는 이미 크게 있다)
-      const under = renderMulti(shown ? word : T.ask, ctx.langs(), `cho-under ${shown ? 'answer' : ''}`);
-      box.replaceChildren(tiles, under);
+      const clue = DECKS.includes(deck) ? clues[word.ko] : undefined;
+      const under = renderMulti(shown ? word : clue ?? T.ask, ctx.langs(), `cho-under ${shown ? 'answer' : ''}`);
+      box.replaceChildren(h('strong', { className: 'cho-topic' }, deck.name), tiles, under);
     };
     paint();
   }

@@ -1,5 +1,6 @@
 // 쉬는 시간 시작 창: 맨 위 '바로 시작'은 지난번 할 일 그대로, 아래에서 바꿀 수 있다
 import type { AppContext } from '../../core/registry';
+import { phraseIcon } from '../../ui/classroomIcons';
 import type { Phrase } from '../../core/types';
 import { h } from '../../core/dom';
 import { LANGUAGES } from '../../i18n/languages';
@@ -28,6 +29,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
   const bookPage = (id: string | null) => pageOf(s.subjects.find(x => x.id === id));
   let page = bookPage(subjectId);
   let adding = false;
+
   let place: Place | undefined;
   const advice = playPlace(cachedWeather(s.school));
 
@@ -42,7 +44,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
 
     const render = () => {
       const st = ctx.store.get();
-      const pick = (label: string, selected: boolean, data: Record<string, string>, onclick: () => void) =>
+      const pick = (label: string | Node, selected: boolean, data: Record<string, string>, onclick: () => void) =>
         h('button', { className: selected ? 'chip selected' : 'chip', dataset: data, onclick: () => { onclick(); render(); } }, label);
 
       const header = next
@@ -65,7 +67,7 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
 
       const phrases = h('div', { className: 'chips' },
         ...st.phrases.filter(p => p.id !== 'toilet').map(p =>
-          pick(`${p.icon} ${p.ko}`, extras.includes(p.id), { phrase: p.id }, () => {
+          pick(h('span', { className: 'phrase-choice' }, phraseIcon(p), p.ko), extras.includes(p.id), { phrase: p.id }, () => {
             const i = extras.indexOf(p.id);
             i < 0 ? extras.push(p.id) : extras.splice(i, 1);
           })),
@@ -124,13 +126,16 @@ export function openStartDialog(ctx: AppContext, now: () => Date = () => new Dat
       drawPlan();
       const cancel = h('button', { className: 'btn', dataset: { action: 'cancel' }, onclick: () => finish(null) }, '취소');
 
+      const expanded = backdrop.querySelector('details')?.open ?? false;
       backdrop.replaceChildren(h('div', { className: 'dialog hand', role: 'dialog', ariaModal: 'true', ariaLabel: '쉬는 시간 시작' },
         h('h2', {}, iconEl('cup'), '쉬는 시간 시작'),
         h('p', { className: 'next' }, header),
         h('div', { className: 'break-start hand focal' }, plan, start),
-        h('h3', {}, '다음 시간 책'), subjects,
-        h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), setRow, phrases, custom,
-        h('div', { className: 'break-line' }, h('h3', {}, '노는 곳'), places),
+        h('details', { className: 'break-options', open: expanded },
+          h('summary', {}, '책·할 일·노는 곳 바꾸기'),
+          h('h3', {}, '다음 시간 책'), subjects,
+          h('h3', {}, '할 일 (화장실 다녀오기는 항상 들어가요)'), setRow, phrases, custom,
+          h('div', { className: 'break-line' }, h('h3', {}, '노는 곳'), places)),
         h('div', { className: 'break-line' }, h('h3', {}, '시간'), times),
         h('div', { className: 'actions' }, cancel)));
     };

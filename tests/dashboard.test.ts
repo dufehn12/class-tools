@@ -1,6 +1,7 @@
 import { test, expect, vi } from 'vitest';
 import { dayState, todayRows, todaysMessage, weeklyNotes } from '../src/dashboard/day';
 import { parseMeal, dustGrade, cityFromAddress, weatherKind, parseEvents, weekdayWindows, upcoming } from '../src/dashboard/data';
+import { openWeather } from '../src/dashboard/big';
 import { mountDashboard } from '../src/dashboard';
 import { defaultSettings } from '../src/core/storage';
 import { mascotFor, MASCOTS } from '../src/ui/mascots';
@@ -151,8 +152,8 @@ test('dashboard shows D-day chips and click hides a school event', async () => {
   const stop = mountDashboard(el, ctx, [], { fetch, now: () => at('10:00'), openBreak: vi.fn() });
   for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0));
   const days = el.querySelector('.dash-days')!;
-  expect(days.textContent).toContain('현장체험 D-5');
-  expect(days.textContent).toContain('학예회 D-8');
+  expect(days.textContent).toContain('현장체험 5일 남음');
+  expect(days.textContent).toContain('학예회 8일 남음');
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
   (days.querySelector('button') as HTMLButtonElement).click();
   expect(ctx.store.get().hiddenEvents).toEqual(['학예회']);
@@ -177,4 +178,20 @@ test('dashboard shows weekly notes under the message', () => {
   const stop = mountDashboard(el, ctx, [], { fetch: vi.fn(), now: () => at('10:00'), openBreak: vi.fn() });
   expect(el.querySelector('.dash-weekly')?.textContent).toContain('오늘: 체육복');
   stop(); el.remove();
+});
+
+test('눈·비·미세먼지가 겹친 날에도 그림, 모든 안내와 시간별 예보를 볼 수 있다', () => {
+  const ctx = makeCtx();
+  const close = openWeather(ctx, { temp: 0, max: 3, min: -4, code: 71, pm10: 200, pm25: 90, day: '2026-12-08',
+    hours: [{ h: 15, temp: 3, code: 61, pop: 80 }] }, at('10:00'));
+  try {
+    expect(document.querySelector('.big-tips li:not([hidden]) [data-picture="wx-snow"]')).not.toBeNull();
+    const seen = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      seen.add(document.querySelector('.big-tips li:not([hidden]) .ko')!.textContent!);
+      expect(document.querySelector('.big-hours')!.textContent).toContain('15시');
+      document.querySelector<HTMLButtonElement>('[data-action=next-tip]')!.click();
+    }
+    expect(seen.size).toBe(4);
+  } finally { close(); }
 });

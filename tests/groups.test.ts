@@ -103,6 +103,8 @@ test('떨어뜨릴 짝은 교사 창에만 보이고, 못 지키면 까닭을 �
   const { ctx, el, click } = screen(2, c => writeTool(c, 'groups', { by: 'size', size: 2 }));
   const [a, b] = ctx.store.get().roster;
   click('[data-action="rules"]');
+  expect(document.querySelector('.groups-two')).toBeNull();
+  click('[data-action=reveal-private]');
   const sel = (f: string, v: string) => { document.querySelector<HTMLSelectElement>(`[data-field="${f}"]`)!.value = v; };
   click('[data-action="add-apart"]');
   expect(document.querySelector('.groups-msg')!.textContent).toContain('두 명');

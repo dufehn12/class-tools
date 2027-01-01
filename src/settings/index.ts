@@ -266,6 +266,16 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
   };
 
   const timetable = (s: Settings) => {
+    const options = (value: string | null) => {
+      const option = (sub: Settings['subjects'][number]) => h('option', { value: sub.id, selected: value === sub.id }, sub.ko);
+      if (s.classroom.grade !== 2) return s.subjects.map(option);
+      const common = ['korean', 'korean-act', 'math', 'math-work', 'activity'];
+      const books = ['me', 'nature', 'village', 'world', 'season', 'figure', 'things', 'memory'];
+      const group = (label: string, pick: (id: string) => boolean) =>
+        h('optgroup', { label }, ...s.subjects.filter(sub => pick(sub.id)).map(option));
+      return [group('2학년 과목', id => common.includes(id)), group('2학년 통합', id => books.includes(id)),
+        group('다른 과목과 직접 넣은 과목', id => !common.includes(id) && !books.includes(id))].filter(g => g.childElementCount);
+    };
     const table = h('table', { className: 'timetable' },
       h('tr', {}, h('th'), ...DAYS.map(([, name]) => h('th', {}, name))),
       ...s.bellSchedule.map((p, i) => h('tr', {}, h('th', {}, p.label), ...DAYS.map(([d]) => h('td', {},
@@ -273,7 +283,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
           st.timetable[d][i] = (e.target as HTMLSelectElement).value || null;
         }) },
           h('option', { value: '' }, '(없음)'),
-          ...s.subjects.map(sub => h('option', { value: sub.id, selected: s.timetable[d][i] === sub.id }, sub.ko))))))));
+          ...options(s.timetable[d][i])))))));
     // 엑셀·한글 표를 붙여 넣으면 알아듣고, 확인한 뒤에 한꺼번에 넣는다
     const text = keep('table', h('textarea', { rows: 4, dataset: { field: 'table-text' }, placeholder: '엑셀이나 한글 파일의 시간표에서 월~금 칸을 복사해 여기에 붙여 넣어 주세요' }));
     const read = h('button', { className: 'btn', dataset: { action: 'parse-table' }, onclick: () => {
@@ -383,7 +393,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
         : h('p', { className: 'hint' }, `못 알아들음: ${d.line}`))),
       h('div', { className: 'row' }, add, cancel)] : [];
     return [
-      h('p', { className: 'hint' }, '첫 화면 맨 위에 D-Day로 나와요. 학교를 고르면 나이스 학사일정이 자동으로 나와요. 여기에는 직접 넣을 날을 적어요.'),
+      h('p', { className: 'hint' }, '첫 화면에 남은 날짜가 나와요. 학교에서 불러온 행사는 첫 화면에서 눌러 숨길 수 있어요. 여기에는 직접 넣을 날을 적어요.'),
       ...s.events.map((e, i) => h('div', { className: 'row' }, `${e.date} · ${e.name}`,
         h('button', { className: 'btn quiet', dataset: { action: 'remove-event' }, onclick: () => erase(e.name, st => { st.events.splice(i, 1); }) }, '지우기'))),
       text, h('div', { className: 'row' }, parse), ...preview,
@@ -512,7 +522,7 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
     { id: 'languages', tab: 'class', title: '함께 보여 줄 언어', words: '번역 다문화', deps: s => s.languages, build: languages },
     { id: 'phrasebook', tab: 'class', title: '우리 반 번역', words: '러시아어 베트남어 다문화 문장 사전', deps: s => [s.tools.phrasebook, s.languages, s.message.defaults, s.weekly, (s.tools.routine as { sets?: unknown } | undefined)?.sets, (s.tools.question as { mine?: unknown } | undefined)?.mine], build: phrasebook },
     { id: 'allergy', tab: 'class', title: '급식 알레르기 표시', words: '급식 음식 우유 달걀 땅콩', deps: s => s.tools.allergy, build: allergy },
-    { id: 'timetable', tab: 'day', title: '주간 시간표', words: '과목 요일 붙여넣기 엑셀 표', deps: s => [s.bellSchedule.map(p => p.label), s.timetable, s.subjects.map(x => [x.id, x.ko])], build: timetable },
+    { id: 'timetable', tab: 'day', title: '주간 시간표', words: '과목 요일 붙여넣기 엑셀 표', deps: s => [s.classroom.grade, s.bellSchedule.map(p => p.label), s.timetable, s.subjects.map(x => [x.id, x.ko])], build: timetable },
     { id: 'bell', tab: 'day', title: '시정표', words: '교시 시각 시간', deps: s => s.bellSchedule, build: bell },
     { id: 'days', tab: 'day', title: '다가오는 날', words: '행사 디데이 d-day 학사일정', deps: s => [s.events, s.hiddenEvents], build: days },
     { id: 'weekly', tab: 'day', title: '매주 안내', words: '요일 준비물', deps: s => s.weekly, build: weekly },

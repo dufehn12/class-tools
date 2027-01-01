@@ -10,7 +10,7 @@ import { renderMulti } from '../../i18n/multi';
 import { iconEl } from '../../ui/icons';
 import { lessonFriend, mascotSvg } from '../../ui/mascots';
 import { playSound } from '../../ui/sound';
-import { button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
+import { privateView, button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from '../pick/keys';
 import { nameWidth } from '../pick/logic';
 import { bestLayout, brokenRules, cleanRole, groupCount, groupsFromSeats, LIMIT, makeGroups, matesOf, MAX_ROLES, MAX_SAVED, moveId, parseGroupsState, ROLES, rolesOf, samePair, swapIds, type Broken, type Group, type GroupsState, type Rules } from './logic';
@@ -72,7 +72,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
       h('div', { className: 'groups-step' }, step(-1, 'less'), h('b', {}, `${s[key]}${key === 'count' ? '모둠' : '명'}`), step(1, 'more')),
       button('역할', openRoles, { icon: 'star', action: 'roles' }),
       button('결석', openAway, { icon: 'calendar', action: 'away' }),
-      button(check ? '선생님 창 · 확인' : '선생님 창', openRules, { icon: 'lock', action: 'rules' }), // 아이들 화면에는 까닭을 적지 않는다
+      button(check ? '선생님 창 · 확인' : '선생님 창', () => privateView('규칙 보기', openRules), { icon: 'lock', action: 'rules' }), // 아이들 화면에는 까닭을 적지 않는다
       button('보관함', openSaved, { icon: 'book', action: 'saved' }),
       soundButton(ctx));
   }
@@ -216,7 +216,7 @@ export function mountGroups(el: HTMLElement, ctx: AppContext, { now = () => new 
     };
     draw();
     closeDialog = openDialog('선생님 창: 짝 정하기',
-      h('p', { className: 'hint' }, 'TV에 이 창이 보일 수 있어요. 아이들이 없을 때 정해 주세요. 모둠 화면에는 나오지 않아요.'),
+      h('p', { className: 'hint' }, '짝을 정한 뒤 이대로 섞기를 눌러 주세요.'),
       h('div', { className: 'row' }, a, b),
       h('div', { className: 'row' }, button('떨어뜨리기', () => add('apart'), { icon: 'plus', action: 'add-apart' }), button('같이 두기', () => add('together'), { icon: 'plus', action: 'add-together' })),
       msg, body,

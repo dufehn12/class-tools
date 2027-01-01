@@ -117,8 +117,8 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     const list = upcoming([...s().events, ...schoolEvents.map(e => ({ ...e, school: true }))], s().hiddenEvents, ymd(deps.now()), 2); // 맨 위 줄이 두 줄로 넘치지 않게 2개
     if (!list.length) return '';
     return h('div', { className: 'dash-days' }, ...list.map(e => {
-      // 이름이 길면 이름만 … 으로 줄이고 D-숫자는 늘 보이게
-      const label = () => [iconEl('calendar'), h('span', { className: 'dash-day-name', title: e.name }, e.name), ' ', h('b', {}, e.days === 0 ? 'D-DAY' : `D-${e.days}`)];
+      // 이름이 길면 이름만 … 으로 줄이고 남은 날짜는 늘 보이게
+      const label = () => [iconEl('calendar'), h('span', { className: 'dash-day-name', title: e.name }, e.name), ' ', h('b', {}, e.days === 0 ? '오늘' : `${e.days}일 남음`)];
       if (!e.school) return h('span', { className: 'dash-day' }, ...label());
       return h('button', { className: 'dash-day', title: '눌러서 첫 화면에서 숨기기',
         onclick: () => { if (confirm(`"${e.name}"을(를) 첫 화면에서 숨길까요?`)) ctx.store.update(st => { st.hiddenEvents.push(e.name); }); } },
@@ -358,7 +358,6 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     if (!mealData) { meal.replaceChildren(title, h('p', { className: 'dash-faint' }, `${name}은 급식이 없어요`)); return; }
     const watch = watchedAllergens(s()), data = mealData;
     if (noCodes(data, watch)) title.append(h('span', { className: 'dash-kcal' }, '알레르기 번호 없음'));
-    else if (mealData.kcal) title.append(h('span', { className: 'dash-kcal' }, `${mealData.kcal} kcal`));
     meal.replaceChildren(title, h('ul', { className: 'dash-meal-list' }, ...data.dishes.map((_, i) => dishItem(data, i, watch))),
       h('button', { type: 'button', className: 'dash-meal-open', title: '눌러서 이번 주 급식 크게 보기', ariaLabel: '이번 주 급식 크게 보기', dataset: { action: 'big-meal' },
         onclick: () => { closeBig = openMeal(ctx, target(deps.now()).day ?? deps.now(), deps.fetch); } }));
@@ -368,13 +367,13 @@ export function mountDashboard(el: HTMLElement, ctx: AppContext, features: Featu
     const ul = meal.querySelector<HTMLElement>('.dash-meal-list');
     if (!ul) return;
     ul.style.gridTemplateRows = `repeat(${Math.ceil(ul.children.length / 2)}, auto)`;
-    fit(ul, 2.6, 1.4, () => tall(ul) || ([...ul.children] as HTMLElement[]).some(wide));
+    fit(ul, 2.9, 1.4, () => tall(ul) || ([...ul.children] as HTMLElement[]).some(wide));
   };
 
   // ── 맨 아래: 꺼내 둔 도구와 도구 모음
   const full = fullscreenButton();
   full.classList.add('quiet', 'dash-tool');
-  const languageButton = h('button', { type: 'button', className: 'btn dash-tool lang-open',
+  const languageButton = h('button', { type: 'button', className: 'btn dash-tool quiet lang-open',
     dataset: { action: 'languages' }, title: '번역 언어 고르기', ariaHasPopup: 'dialog' });
   const languageDialog = h('dialog', { className: 'language-picker', role: 'dialog', ariaLabel: '번역 언어 고르기' });
   languageDialog.onclose = () => { if (!languageDialog.open) languageDialog.remove(); };

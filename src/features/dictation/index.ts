@@ -1,13 +1,13 @@
 import '../../ui/classroom.css';
 import { classFriend } from '../../ui/tool';
-// 받아쓰기: 미리 보기(누르면 가려짐) → 듣고 쓰기(번호만 크게) → 답 맞추기(누르면 보임)
+// 받아쓰기: 번호만 보이는 듣고 쓰기로 시작한다. 미리 보기에서만 전체 문장을 연다.
 import type { AppContext, FeatureModule } from '../../core/registry';
 import type { Translatable } from '../../core/types';
 import { h } from '../../core/dom';
 import { splitLines } from '../../core/lines';
 import { readTool, writeTool } from '../../core/tools';
 import { renderMulti } from '../../i18n/multi';
-import { button, openDialog, segmented, toolFrame } from '../../ui/tool';
+import { privateView, button, openDialog, segmented, toolFrame } from '../../ui/tool';
 import { bindKeys } from '../score/keys';
 import { LINE_LEN, LINES_MAX, NAME_LEN, parseDict, setOf, SETS_MAX } from './model';
 import { canSpeak, onVoices, speak, stopSpeaking } from './speak';
@@ -24,7 +24,7 @@ export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
   const s = readTool(ctx, 'dictation', parseDict);
   const save = () => writeTool(ctx, 'dictation', s);
   const { root, bar, stage } = toolFrame('dictation', 'dictate', '받아쓰기', ctx);
-  let phase: Phase = 'study';
+  let phase: Phase = 'write';
   let at = 0; // 듣고 쓰기: 지금 번호. 줄 수와 같으면 다 쓴 것
   let open = new Set<number>(); // 글이 보이는 줄
   let closeDialog = () => {};
@@ -48,7 +48,7 @@ export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
       if (!confirm(`'${set.name}'을(를) 지울까요?`)) return;
       s.sets = s.sets.filter(x => x !== set);
       s.current = s.sets[0].id;
-      save(); closeDialog(); enter('study');
+      save(); closeDialog(); enter('write');
     }, { kind: 'danger', icon: 'trash', action: 'delete-set' }));
     actions.append(button('취소', () => closeDialog(), { kind: 'quiet' }), button('저장', () => {
       const list = splitLines(area.value, LINE_LEN, LINES_MAX);
@@ -56,7 +56,7 @@ export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
       const next = { id: set?.id ?? crypto.randomUUID(), name: name.value.trim() || set?.name || `${s.sets.length + 1}급`, lines: list };
       if (set) s.sets[s.sets.indexOf(set)] = next; else s.sets.push(next);
       s.current = next.id;
-      save(); closeDialog(); enter('study');
+      save(); closeDialog(); enter('write');
     }, { kind: 'primary', icon: 'check', action: 'save-set' }));
     closeDialog = openDialog(set ? '문장 고치기' : '새 받아쓰기', h('div', { className: 'row' }, h('label', {}, '이름 ', name)), note, area, actions);
   }
@@ -93,12 +93,12 @@ export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
   }
 
   function build() {
-    const pickSet = h('select', { ariaLabel: '받아쓰기 고르기', dataset: { field: 'set' }, onchange: () => { s.current = pickSet.value; save(); enter('study'); } },
+    const pickSet = h('select', { ariaLabel: '받아쓰기 고르기', dataset: { field: 'set' }, onchange: () => { s.current = pickSet.value; save(); enter('write'); } },
       ...s.sets.map(x => h('option', { value: x.id, selected: x.id === s.current }, x.name)));
     const add = button('새로 만들기', () => editDialog(null), { icon: 'plus', action: 'new-set' });
     add.disabled = s.sets.length >= SETS_MAX;
     bar.replaceChildren(segmented('순서', [['study', '미리 보기'], ['write', '듣고 쓰기'], ['answer', '답 맞추기']] as const, phase, enter),
-      pickSet, button('고치기', () => editDialog(s.current), { icon: 'pencil', action: 'edit-set' }), add);
+      pickSet, button('고치기', () => privateView('문장 고치기', () => editDialog(s.current)), { icon: 'pencil', action: 'edit-set' }), add);
 
     const foot = h('div', { className: 'foot' });
     space = () => {};
@@ -118,7 +118,7 @@ export function mountDictation(el: HTMLElement, ctx: AppContext): () => void {
     stage.replaceChildren(phase === 'write' ? writeStage() : listStage(), foot);
   }
 
-  enter('study');
+  enter('write');
   el.replaceChildren(root);
   const unbind = bindKeys(root, () => ({ space: () => space() }));
   const offVoices = onVoices(() => { if (phase === 'write') build(); });

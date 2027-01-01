@@ -103,14 +103,14 @@ export function mountJobs(el: HTMLElement, ctx: AppContext, o: { now?: () => Dat
     const icon = (label: string, run: () => void, i: string, action: string) => button(label, run, { icon: i, action });
     // 새로 나누거나 돌리면 오늘 확인도 처음부터
     const deal = (fn: () => void) => () => change(() => { fn(); d.since = day; d.today = { day, done: [], cover: {} }; });
-    const big1 = button('', () => setBig(true), { icon: 'full', action: 'big', title: '크게 보기' });
+    const big1 = button('', () => setBig(true), { icon: 'search', action: 'big', title: '크게 보기' });
+    const assign = button('역할 나누기', deal(() => assignAll(d, o.rnd)), { icon: 'group', kind: 'primary', action: 'assign' });
     const due = isDue(d, day);
     const since = h('span', { className: `jb-since${due ? ' due' : ''}` }, `${Number(d.since.slice(5, 7))}월 ${Number(d.since.slice(8))}일부터`);
     if (due) { since.title = since.textContent!; since.textContent = '바꿀 때가 됐어요'; }
     if (big) bar.replaceChildren();
     else if (checking) bar.replaceChildren(undoBtn, big1, checkBtn);
-    else if (!on) bar.replaceChildren(undoBtn, icon('역할 정하기', openEdit, 'pencil', 'edit'), big1,
-      button('역할 나누기', deal(() => assignAll(d, o.rnd)), { icon: 'group', kind: 'primary', action: 'assign' }));
+    else if (!on) bar.replaceChildren(undoBtn, icon('역할 정하기', openEdit, 'pencil', 'edit'), big1, assign);
     else bar.replaceChildren(...(d.since ? [since] : []), undoBtn,
       button('', () => { stopPrint(); stopPrint = printJobs(); }, { icon: 'print', kind: 'quiet', action: 'print', title: '역할표 인쇄' }),
       button('새로 섞기', deal(() => assignAll(d, o.rnd)), { action: 'shuffle' }),
@@ -139,12 +139,13 @@ export function mountJobs(el: HTMLElement, ctx: AppContext, o: { now?: () => Dat
       foot.append(renderMulti(REST, ctx.langs()), h('div', { className: 'jb-people' }, ...d.rest.map((_, i) => chip({ job: null, i }))));
     } else if (!on) foot.append(h('span', {}, "'역할 나누기'를 누르면 한 사람씩 맡아요."));
     if (on && !st && uncovered(d, away).length) foot.append(button('결석 자리 대신 정하기', () => change(() => coverAway(d, awayIds(), o.rnd)), { icon: 'group', action: 'cover' }));
+    if (big && !on) foot.append(assign);
     if (big) foot.prepend(button('작게 보기', () => setBig(false), { icon: 'close', action: 'big' }));
     stage.replaceChildren(grid, foot);
     fit();
     if (back) root.querySelector<HTMLElement>(back)?.focus();
   }
-  function fit(): void { const g = stage.querySelector<HTMLElement>('.jb-grid'); if (g) fitBox(g, 1.6); }
+  function fit(): void { const g = stage.querySelector<HTMLElement>('.jb-grid'); if (g) fitBox(g, root.classList.contains('big') ? 2.1 : 1.6); }
 
   // 역할표만 A4 가로로. 반환값 = 바로 떼기
   function printJobs(): () => void {

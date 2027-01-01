@@ -28,7 +28,7 @@ describe('셈', () => {
     expect(t.count).toBe(5);
   });
   it('눈금과 모둠 이름 읽기', () => {
-    expect(ticks(50)).toEqual([13, 25, 38, 50]);
+    expect(ticks(50)).toEqual([10, 20, 30, 40, 50]);
     expect(ticks(1)).toEqual([1]);
     expect(groupNames({ groups: [{ name: '해' }, null] })).toEqual(['해', '2모둠']);
     expect(groupNames('x')).toEqual([]);
@@ -126,10 +126,16 @@ describe('친구 칭찬과 결과', () => {
     click('[data-action=result]');
     key('Digit1');
     expect(nums()[0]).toBe('1');
+    expect(document.querySelector('.score-row .icon')).toBeNull();
     click('[data-action=result-close]');
     click('[data-value=praise]');
     click('[data-praise=a]');
     expect(document.querySelector('.praise-now')!.textContent).toContain('가람');
+    click('[data-action=praise-log]');
+    expect(document.querySelector('.praise-list')).toBeNull();
+    click('[data-action=reveal-private]');
+    expect(document.querySelector('.praise-list')!.textContent).toContain('가람');
+    click('.dialog .primary');
     expect(document.querySelector('.praise-now')!.textContent).toContain('친구를 도와줬어요');
     off();
   });

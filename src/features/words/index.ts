@@ -37,7 +37,8 @@ export function mountWords(el: HTMLElement, ctx: AppContext, o: { synth?: Speech
   const quizBtn = button('가리고 맞히기', () => { quiz = !quiz; answer = false; draw(); }, { icon: 'question', action: 'quiz' });
   const pager = h('div', { className: 'wd-pages' });
   bar.append(tabs, find);
-  root.append(h('footer', { className: 'wd-foot' }, quizBtn, pager));
+  const foot = h('footer', { className: 'wd-foot' }, quizBtn, pager);
+  root.append(foot);
   el.append(root);
 
   const store = () => writeTool(ctx, 'words', { group, ...(mine.length ? { mine } : {}) });
@@ -90,7 +91,9 @@ export function mountWords(el: HTMLElement, ctx: AppContext, o: { synth?: Speech
     }));
     root.classList.toggle('wd-quiz', quiz);
     pager.replaceChildren();
+    foot.hidden = !!open;
     if (open) return drawBig(open);
+    foot.prepend(quizBtn);
     stage.className = 'tool-stage wd-grid';
     const adding = !q && group === 'mine' && mine.length < MAX_MINE; // 만들기 카드도 한 칸
     const pages = Math.max(1, Math.ceil((shown.length + (adding ? 1 : 0)) / PER_SCREEN));
@@ -122,7 +125,7 @@ export function mountWords(el: HTMLElement, ctx: AppContext, o: { synth?: Speech
       h('div', { className: `wd-big hand wd-${w.group}`, title: hidden ? '누르면 답 보기' : '누르면 모두 보기', onclick: () => (hidden ? reveal() : show(null)) }, wordIcon(w.icon),
         hidden ? h('div', { className: 'multi wd-hidden' }, h('div', { className: 'ko' }, '무엇일까요?')) : renderMulti(w, ctx.langs())),
       h('div', { className: 'wd-controls' },
-        button('모두 보기', () => show(null), { icon: 'grid', action: 'close' }),
+        quizBtn, button('모두 보기', () => show(null), { icon: 'grid', action: 'close' }),
         button('이전', () => step(-1), { action: 'prev' }), button('다음', () => step(1), { action: 'next' }),
         ...(hidden ? [button('답 보기', reveal, { kind: 'primary', icon: 'check', action: 'answer' })] : voices),
         mineWord && !hidden ? button('고치기', () => edit(mineWord), { icon: 'pencil', action: 'edit-word' }) : ''));

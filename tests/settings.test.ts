@@ -309,3 +309,15 @@ test('import asks before replacing a roster, reset says what is lost', async () 
   expect(ctx.store.get().roster).toHaveLength(1);
   ask.mockRestore();
 });
+
+test('2학년 선택 시 통합교과를 먼저 보여 주고 기존 선택과 직접 넣은 과목도 유지한다', async () => {
+  ctx.store.update(s => {
+    s.classroom.grade = 2;
+    s.subjects.push({ id: 'my', ko: '내 과목', tr: {} });
+    s.timetable[1][0] = 'my';
+  });
+  const monday = () => $<HTMLSelectElement>('select[data-day="1"][data-period="0"]');
+  await vi.waitFor(() => expect(monday().querySelectorAll('optgroup[label="2학년 통합"] option')).toHaveLength(8));
+  expect(monday().value).toBe('my');
+  expect(monday().options).toHaveLength(ctx.store.get().subjects.length + 1);
+});

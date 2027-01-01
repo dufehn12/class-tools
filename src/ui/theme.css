@@ -22,8 +22,11 @@
   --accent: var(--pink-deep); --sel: var(--pink); --sel-ink: var(--ink); --bar: var(--pink-deep); --bar-track: #fff7f9; }
 [data-look="board"] { --main: #234a3f; --main-ink: #f8f5e9; --main-tone: #ffe08a; --line: transparent;
   --accent: var(--butter-deep); --sel: #234a3f; --sel-ink: #f8f5e9; --bar: #ffe08a; --bar-track: #ffffff2e; }
-[data-look="scene"] { --main: #e2efd3; --main-ink: var(--ink); --main-tone: #3c5a1e; --line: transparent;
-  --accent: #9ccb7c; --sel: #d3e8bf; --sel-ink: var(--ink); --bar: #7fb35c; --bar-track: #ffffffcc; }
+[data-look="scene"] {
+  --ground: #fff9ef; --ink: #3e342f; --ink-soft: #64574e; --soft: #f0f4f2;
+  --main: #d8eee6; --main-ink: var(--ink); --main-tone: #185f50; --line: transparent;
+  --accent: #8bd6b9; --sel: #c1ead8; --sel-ink: #124e40; --bar: #26856d; --bar-track: #dceee7;
+}
 
 html { color: var(--ink); background: var(--ground); }
 ::selection { background: var(--pink); color: var(--ink); }

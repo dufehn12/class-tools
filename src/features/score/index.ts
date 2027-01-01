@@ -56,10 +56,9 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
     partyTimer = window.setTimeout(endParty, PARTY_MS);
   }
 
-  // 마무리: 점수가 많은 모둠부터. 순위 대신 가장 많이 모은 모둠에 별을, 모두의 합을 크게 보여 준다
+  // 마무리: 모둠 순서를 유지하고 우리 반의 합을 강조한다
   function results() {
     const sum = s.teams.reduce((a, t) => a + t.score, 0), top = Math.max(...s.teams.map(t => t.score));
-    const rows = s.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score || a.i - b.i);
     const close = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.dialog-backdrop')) { e.stopPropagation(); close(); } };
     const pour = button('온도계에 모으기', () => {
@@ -74,11 +73,11 @@ export function mountScore(el: HTMLElement, ctx: AppContext, deps: { now: () => 
     }, { icon: 'star', action: 'pour', title: '모둠 점수를 모두 더해 칭찬 온도계에 넣어요' });
     pour.disabled = !sum || s.thermo.count >= s.thermo.goal;
     const box = h('div', { className: 'score-result hand' }, renderMulti(TOTAL(sum), ctx.langs()),
-      h('div', { className: 'score-rows' }, ...rows.map(t => {
-        const bar = h('div', { className: `score-bar c${t.i % 6}` });
+      h('div', { className: 'score-rows' }, ...s.teams.map((t, i) => {
+        const bar = h('div', { className: `score-bar c${i % 6}` });
         bar.style.width = `${top ? Math.max(2, t.score / top * 100) : 2}%`;
         return h('div', { className: 'score-row' }, h('b', {}, t.name), h('div', { className: 'score-track' }, bar),
-          h('span', {}, String(t.score), ...(t.score && t.score === top ? [iconEl('star')] : [])));
+          h('span', {}, String(t.score)));
       })),
       h('div', { className: 'score-result-btns' }, button('점수판으로', () => close(), { kind: 'primary', action: 'result-close' }), pour));
     closeResult(); closeResult = close;

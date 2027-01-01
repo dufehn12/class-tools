@@ -23,8 +23,8 @@ export function weatherTips(w: Weather, now: Date, today: string): Tip[] {
     ? tip('umbrella', `${rain.h > 12 ? `오후 ${rain.h - 12}` : rain.h}시쯤 비가 와요. 우산을 챙겨요`, `Около ${rain.h}:00 будет дождь. Возьми зонт`, `Khoảng ${rain.h} giờ trời mưa. Nhớ mang ô nhé`)
     : tip('umbrella', '비가 와요. 우산을 챙겨요', 'Идёт дождь. Возьми зонт', 'Trời mưa. Nhớ mang ô nhé'));
   if (snow) out.push(later(snow.h)
-    ? tip('cloud', '오늘 눈이 와요. 미끄러우니 천천히 걸어요', 'Сегодня будет снег. Скользко, иди осторожно', 'Hôm nay có tuyết. Đường trơn, hãy đi chậm nhé')
-    : tip('cloud', '눈이 와요. 미끄러우니 천천히 걸어요', 'Идёт снег. Скользко, иди осторожно', 'Trời có tuyết. Đường trơn, hãy đi chậm nhé'));
+    ? tip('snow', '오늘 눈이 와요. 미끄러우니 천천히 걸어요', 'Сегодня будет снег. Скользко, иди осторожно', 'Hôm nay có tuyết. Đường trơn, hãy đi chậm nhé')
+    : tip('snow', '눈이 와요. 미끄러우니 천천히 걸어요', 'Идёт снег. Скользко, иди осторожно', 'Trời có tuyết. Đường trơn, hãy đi chậm nhé'));
   if (g !== null && g >= 2) out.push(tip('home', '공기가 나빠요. 교실에서 놀고 마스크를 써요', 'Воздух грязный. Играй в классе, надень маску', 'Không khí không tốt. Hãy chơi trong lớp và đeo khẩu trang'));
   if (w.max >= 31 || w.temp >= 30) out.push(tip('cup', '더워요. 물을 자주 마셔요', 'Жарко. Чаще пей воду', 'Trời nóng. Hãy uống nước thường xuyên'));
   if (w.temp <= 0) out.push(tip('home', '추워요. 겉옷을 꼭 입어요', 'Холодно. Надень куртку', 'Trời lạnh. Nhớ mặc áo khoác'));
@@ -37,6 +37,7 @@ export function weatherTips(w: Weather, now: Date, today: string): Tip[] {
 export function playPlace(w: Weather | null): { place: 'in' | 'out'; why: string } | null {
   if (!w) return null;
   const g = dustGrade(w.pm10, w.pm25);
+  if (snowy(w.code)) return { place: 'in', why: '지금 눈이 와요' };
   if (wet(w.code)) return { place: 'in', why: '지금 비가 와요' };
   if (g !== null && g >= 2) return { place: 'in', why: '미세먼지가 나빠요' };
   if (w.temp <= -5) return { place: 'in', why: '밖이 많이 추워요' };

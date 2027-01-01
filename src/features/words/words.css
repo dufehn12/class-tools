@@ -1,7 +1,7 @@
 /* 교실 말 카드: 4×2 그림말, 누르면 화면 가득 */
 .wd-tabs .segmented { font-size: max(16px, calc(var(--u) * 1.6)); }
 .tool-words .tool-bar input { width: 11em; }
-.tool-words .tool-stage { margin-bottom: max(0px, calc(84px - var(--u) * 2)); } /* 오른쪽 아래 '쉬는 시간' 버튼 자리 */
+.tool-words .tool-stage.wd-grid { margin-bottom: max(0px, calc(max(84px, var(--u) * 5.4) - var(--u) * 2)); } /* 오른쪽 아래 '쉬는 시간' 버튼 자리 */
 .wd-grid { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); }
 .wd-help { --face: var(--pink); --face-ink: var(--pink-ink); } .wd-class { --face: var(--sky); --face-ink: var(--sky-ink); } .wd-feel { --face: var(--butter); --face-ink: var(--butter-ink); } .wd-friend { --face: var(--mint); --face-ink: var(--mint-ink); }
 .wd-card { border: 0; background: var(--paper); color: var(--ink); padding: calc(var(--u) * 1); overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
@@ -19,7 +19,7 @@
 .wd-big .tr { font-size: 0.55em; opacity: 1; justify-content: flex-start; margin-top: 0.35em; }
 .wd-controls { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.8); font-size: max(16px, calc(var(--u) * 1.6)); }
 @media (max-aspect-ratio: 1/1) {
-  .tool-words .tool-stage { margin-bottom: 0; }
+  .tool-words .tool-stage.wd-grid { margin-bottom: 0; }
   .wd-grid { grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
   .wd-none { grid-area: 1 / 1 / -1 / -1; }
   .wd-big { flex-direction: column; }
@@ -32,7 +32,10 @@
 .wd-quiz .wd-card > .icon { width: calc(var(--u) * 11); max-height: calc(var(--u) * 12); }
 .wd-hidden { opacity: 0.6; }
 .wd-foot { position: absolute; left: calc(var(--u) * 2.4); bottom: 20px; display: flex; align-items: center; gap: 20px; font-size: max(16px, calc(var(--u) * 1.5)); }
-.wd-foot .btn.on { background: var(--sel); color: var(--sel-ink); }
+.wd-foot[hidden] { display: none; }
+.wd-controls { padding-right: 170px; }
+@media (max-aspect-ratio: 1/1) { .wd-controls { padding-right: 0; } }
+.tool-words .btn.on { background: var(--sel); color: var(--sel-ink); }
 .wd-pages { display: flex; align-items: center; gap: 12px; font-size: max(16px, calc(var(--u) * 1.5)); font-weight: 800; }
 .wd-pics { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; font-size: 24px; }
 .wd-pics button { border: 0; border-radius: 10px; background: var(--soft); padding: 8px 0; display: grid; place-items: center; }

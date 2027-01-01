@@ -96,6 +96,8 @@ test('날씨 도움말: 앞으로 올 비만, 오늘 것만', () => {
   expect(weatherTips(wx({ hours, day: '2026-12-07' }), at('10:00'), '2026-12-08').some(t => t.ko.includes('비'))).toBe(false);
   expect(weatherTips(wx({ pm10: 200 }), at('10:00'), '2026-12-08')[0].ko).toContain('공기가 나빠요');
   expect(playPlace(wx({ code: 61 }))?.place).toBe('in');
+  expect(playPlace(wx({ code: 71 }))?.place).toBe('in');
+  expect(weatherTips(wx({ code: 71 }), at('10:00'), '2026-12-08')[0].icon).toBe('snow');
   expect(playPlace(wx())?.place).toBe('out');
   expect(playPlace(null)).toBeNull();
 });

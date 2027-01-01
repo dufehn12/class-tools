@@ -12,7 +12,7 @@
   .dash .dash-msg { padding-inline: calc(1.65 * var(--u)); }
   .dash:has(.dash-msg-input) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
 }
-[data-look="scene"] .dash { background: #fffaf0; color: #39342e; }
+[data-look="scene"] .dash { background: var(--ground); color: var(--ink); }
 [data-look="scene"] .dash .dash-msg { --msg: #ffedc4; }
 [data-look="scene"] .dash .dash-now[data-state="class"] {
   background-color: #d9f3e7;
@@ -29,8 +29,9 @@
 .break-main .tasks[hidden], .break-ready[hidden], .minimized .break-ready { display: none; }
 .break-overlay.soon:not(.minimized) { background: #ffedbe; color: #533c28; }
 .soon .break-ring .bar { stroke: #bd5e18; }
-.soon:not(.minimized) .break-hero :is(.break-mascot,.break-until) { display: none; }
-.soon:not(.minimized) .break-hero::after { content: '수업 시작까지'; font-size: calc(3.1 * var(--u)); font-weight: 800; }
+.soon:not(.minimized) .break-hero .break-mascot { display: none; }
+.soon:not(.minimized) .break-hero .break-until { padding-left: 0; text-align: center; font-weight: 800; }
+.soon .break-until .tr { justify-content: center; font-size: .68em; }
 .break-ready { grid-area: tasks; display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 0; background: #fffdf6; border-radius: calc(2 * var(--u)); gap: calc(.8 * var(--u)); padding: calc(1.2 * var(--u));
   font-size: calc(5.5 * var(--u)); line-height: 1.2; }
@@ -48,11 +49,10 @@
     .tool-timer:has(.timer-run) .tool-bar, .tool-signal .tool-bar,
     .feature-view:has(.timer-run,.tool-signal,.noise) .view-nav,
     .sg-panel .segmented, .sg-time .btn, .sg-time[data-state="none"],
-    .noise.idle .noise-bar
+    .noise.idle .noise-bar:not(:has(details[open]))
   ), body.tv-idle:has(.timer-run,.tool-signal,.noise):not(:has(:focus-visible)) .break-btn {
     opacity: 0; pointer-events: none;
   }
-  body.tv-idle .noise.idle .noise-week { display: none; }
   body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .sg-todo:has(.sg-friend) > :not(.sg-friend) { display: none; }
   body.tv-idle:not(:has(:focus-visible,.dialog-backdrop)) .sg-friend { display: grid; flex: 1; min-height: 0; place-items: center; }
   .sg-friend > svg { width: 95%; height: 100%; min-height: 0; }

@@ -1,7 +1,7 @@
 /* 점수·칭찬 온도계 */
 .tool-score .tool-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
 /* 맨 아래 한 줄: 오른쪽 '쉬는 시간' 버튼과 왼쪽 시간 알약 자리를 비워 두고 가운데에 */
-.score-foot { height: 44px; flex: none; margin-bottom: calc(20px - var(--u) * 2); padding: 0 180px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: max(14px, calc(var(--u) * 1.2)); color: var(--ink-soft); white-space: nowrap; }
+.score-foot { min-height: max(44px, calc(var(--u) * 2.8)); flex: none; padding: 0 180px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: max(14px, calc(var(--u) * 1.2)); color: var(--ink-soft); white-space: nowrap; }
 
 .score-grid { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); }
 .score-grid.n3, .score-grid.n5, .score-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -51,8 +51,11 @@
 .praise-whys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 0.5); }
 .praise-whys button { border: 0; border-radius: var(--r-in); padding: 0.5em 0.3em; background: var(--soft); color: var(--ink); font-size: max(14px, calc(var(--u) * 1.4)); font-weight: 800; line-height: 1.2; }
 .praise-whys button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); }
-.praise-names { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, calc(var(--u) * 5.4)); gap: calc(var(--u) * 0.5); }
-.praise-names button { min-width: 0; border: 0; border-radius: var(--r-in); padding: 0 0.2em; background: var(--butter); color: var(--ink); font-weight: 800; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; }
+.praise-names { container-type: inline-size; flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, calc(var(--u) * 5.4)); gap: calc(var(--u) * 0.5); }
+.praise-names button {
+  --cell: calc((100cqw - (var(--cols) - 1) * var(--u) * .5) / var(--cols));
+  font-size: clamp(calc(var(--u) * 1.36), calc(var(--cell) / var(--letters)), calc(var(--u) * 2.6));
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; border: 0; border-radius: var(--r-in); padding: 0 0.2em; background: var(--butter); color: var(--ink); font-weight: 800; line-height: 1.1; overflow: hidden; }
 .praise-names button:hover { background: var(--butter-deep); }
 .praise-names button:disabled { background: transparent; box-shadow: inset 0 0 0 2px var(--field); color: var(--ink-soft); text-decoration: line-through; }
 .praise-warm { display: flex; align-items: center; gap: 0.4em; cursor: pointer; }

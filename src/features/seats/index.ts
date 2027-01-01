@@ -9,7 +9,7 @@ import { readTool, writeTool } from '../../core/tools';
 import { ymd } from '../../dashboard/day';
 import { iconEl } from '../../ui/icons';
 import { playSound } from '../../ui/sound';
-import { button, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
+import { privateView, button, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { openMove, openPast, openRules, printSeats } from './dialogs';
 import { drawRoom, nameSize } from './room';
 import { MAX, addHistory, brokenRules, dayText, fitSeats, moveSeats, nextHidden, openSeats, parseSeats, sameSeats, shuffleSeats, swapSeats, type SeatState } from './rules';
@@ -173,7 +173,7 @@ export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new D
 
   function drawBar(): void {
     const covered = st.hidden.length > 0;
-    const rules = button('선생님 규칙', () => openRules(ctx, st, broken(), r => { st.rules = r; save(); return broken(); }), { icon: 'lock', action: 'rules' });
+    const rules = button('선생님 규칙', () => privateView('규칙 보기', () => openRules(ctx, st, broken(), r => { st.rules = r; save(); return broken(); })), { icon: 'lock', action: 'rules' });
     if (!covered && broken().length) { rules.append(h('span', { className: 'seats-mark' }, '!')); rules.title = '확인할 것이 있어요'; }
     const shift = button('옮기기', () => openMove(move), { icon: 'redo', action: 'move', title: '섞지 않고 줄이나 분단을 차례로 옮겨요' });
     const shape = button('교실 모양', () => { editing = !editing; picked = null; draw(); }, { icon: 'grid', action: 'shape' });
@@ -188,7 +188,9 @@ export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new D
     old.disabled = covered || !st.history.length;
     bar.replaceChildren(
       segmented('보는 쪽', [['student', '학생 눈'], ['teacher', '선생님 눈']] as const, st.view, v => { st.view = v; save(); }),
-      shift, shape, rules, old, print, soundButton(ctx));
+      ...(editing ? [segmented('학생이 칠판을 바라볼 때 창가', [['off', '표시 안 함'], ['left', '학생 왼쪽 창가'], ['right', '학생 오른쪽 창가']] as const,
+        st.windowSide ?? 'off', v => { st.windowSide = v === 'off' ? undefined : v; save(); })] : [shift]),
+      shape, ...(editing ? [] : [rules, old, print, soundButton(ctx)]));
   }
 
   function footer(): HTMLElement {
@@ -227,6 +229,12 @@ export function mountSeats(el: HTMLElement, ctx: AppContext, { now = () => new D
     const byId = students();
     drawBar();
     const room = drawRoom(st.shape, st.view, ctx.langs(), (key, size) => seatEl(key, size, byId));
+    if (st.windowSide) {
+      const left = (st.windowSide === 'left') !== (st.view === 'teacher');
+      const board = room.querySelector('.seats-board')!;
+      board.prepend(h('span', {}, left ? '창가' : '복도'));
+      board.append(h('span', {}, left ? '복도' : '창가'));
+    }
     room.classList.toggle('editing', editing);
     stage.replaceChildren(h('div', { className: 'seats-main' }, room), footer());
     pop = null;

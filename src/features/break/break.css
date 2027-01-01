@@ -42,7 +42,8 @@
 .tasks[data-size="l"] { font-size: calc(var(--u) * 3.6); gap: calc(var(--u) * 1.8); }
 .tasks[data-size="m"] { font-size: calc(var(--u) * 2.5); }
 .tasks[data-size="s"], .tasks[data-size="xs"] { grid-template-columns: 1fr 1fr; font-size: calc(var(--u) * 2.4); }
-.tasks[data-size="xs"] { font-size: calc(var(--u) * 2); gap: calc(var(--u) * 0.6); }
+.tasks[data-size="xs"] { font-size: calc(var(--u) * 2); gap: calc(var(--u) * 0.45); align-content: safe center; overflow-y: auto; }
+.tasks[data-size="xs"] .task { padding-block: .16em; }
 .tasks:is([data-size="s"], [data-size="xs"]) .task:first-child { grid-column: 1 / -1; }
 .task { display: flex; align-items: center; gap: 0.6em; background: var(--paper); padding: 0.3em 0.9em; line-height: 1.3; text-align: left; min-width: 0; }
 .task-icon { font-size: 1.5em; line-height: 1; display: inline-flex; flex: none; }
@@ -50,7 +51,7 @@
 .task .tr { justify-content: flex-start; }
 .break-controls { position: absolute; top: calc(var(--u) * 2); right: calc(var(--u) * 2.4); display: flex; gap: 8px; font-size: max(16px, calc(var(--u) * 1.3)); }
 /* 그림책 장면: 운동장 그림이 바탕이 된다. 칠판: 짙은 초록 */
-[data-look="scene"] .break-overlay:not(.minimized, .soon) { background: #fcf4e2 url(/scenes/break.webp) 100% 0 / 112% auto; }
+[data-look="scene"] .break-overlay:not(.minimized, .soon) { background: #fcf4e2 url(/scenes/break.webp) 100% 0 / max(112%, 177.78vh) auto no-repeat; }
 [data-look="scene"] .break-overlay:not(.minimized, .soon) :is(.break-title, .break-title *) { color: #0f3f66; }
 [data-look="board"] .break-overlay:not(.minimized, .soon) { background: var(--main); color: var(--main-ink); }
 [data-look="board"] .break-overlay:not(.minimized, .soon) .break-title { color: var(--main-tone); }
@@ -83,7 +84,10 @@
 /* 첫 화면: 도구 줄 왼쪽 빈자리에 시간만 (시간표를 가리지 않게) */
 body:has(.dash) .break-overlay.minimized { bottom: calc(var(--u) * 1.2); width: 106px; height: 42px; }
 body:has(.dash) .minimized .break-pill-label { display: none; }
-@media (max-aspect-ratio: 1/1) { .break-overlay:not(.minimized) .break-main { display: flex; flex-direction: column; justify-content: center; } }
+@media (max-aspect-ratio: 1/1) {
+  .break-overlay:not(.minimized) .break-main { display: flex; flex-direction: column; justify-content: center; }
+  [data-look="scene"] .break-overlay:not(.minimized, .soon) { background-position: left bottom; }
+}
 @media (prefers-reduced-motion: reduce) { .break-end { animation: none; } .break-ring .bar { transition: none; } }
 
 /* 낮은 화면(1280×720)에서도 시작 창이 스크롤 없이 들어가게 */
@@ -111,3 +115,8 @@ button.task { border: 0; font: inherit; font-size: inherit; color: inherit; curs
 .task-icon .subj-pic { width: 100%; height: 100%; object-fit: contain; }
 .break-end-next { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
 .break-end-next .subj-pic { flex: none; width: 1.45em; height: 1.45em; object-fit: contain; }
+.break-options { margin-top: 1em; }
+.break-options summary { cursor: pointer; font-size: 1.1em; font-weight: 800; color: var(--ink); padding: .45em 0; }
+
+.phrase-choice { display: inline-flex; align-items: center; gap: .35em; vertical-align: middle; }
+.phrase-choice .icon { width: 1.45em; height: 1.45em; flex: none; }

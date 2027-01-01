@@ -36,8 +36,8 @@ function faceSvg(minutes: boolean): SVGSVGElement {
   const t = document.createElement('template');
   t.innerHTML = `<svg class="clock-face" viewBox="-220 -220 440 440" role="img">
     <circle r="180" class="dial"/>${ticks}${nums}
-    <g class="hand-hour" data-hand="hour"><path d="M0 12V-70" class="grab"/><path d="M0 12V-70" class="line"/></g>
-    <g class="hand-minute" data-hand="minute"><path d="M0 16V-113" class="grab"/><path d="M0 16V-113" class="line"/></g>
+    <g class="hand-hour" data-hand="hour"><path d="M0 12V-70" class="grab"/><path d="M0 12V-66" class="line"/><path d="M-9 -65H9L0 -84Z" fill="var(--hour)"/></g>
+    <g class="hand-minute" data-hand="minute"><path d="M0 16V-113" class="grab"/><path d="M0 16V-112" class="line"/><path d="M-6 -111H6L0 -125Z" fill="var(--minute)"/></g>
     <circle r="11" class="pin"/></svg>`;
   return t.content.firstElementChild as SVGSVGElement;
 }

@@ -2,11 +2,11 @@
 .noise { --u: min(1vw, 1.7778vh); position: absolute; inset: 0; overflow: hidden; word-break: keep-all; }
 .noise-scene { position: absolute; inset: 0; }
 
-/* 맨 위 한 줄: 교사용 막대 (왼쪽 170px는 '처음 화면' 단추 자리) */
-.noise-bar { position: absolute; top: calc(var(--u) * 1.6 - 2px); left: calc(var(--u) * 2.4 + 148px); right: calc(var(--u) * 2.4); width: fit-content; margin: 0 auto; box-sizing: border-box; z-index: 5;
+/* 맨 위 한 줄: 교사용 막대 (왼쪽은 '처음 화면' 단추 자리) */
+.noise-bar { position: absolute; top: calc(var(--u) * 1.6); left: calc(var(--u) * 2.4 + var(--nav-space, 156px)); right: calc(var(--u) * 2.4); width: fit-content; margin: 0 auto; box-sizing: border-box; z-index: 8;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px calc(var(--u) * 1);
   padding: 5px 12px; border-radius: 18px; --btn: var(--soft); background: var(--paper); font-size: max(14px, calc(var(--u) * 1.05)); font-weight: 800; transition: opacity 0.4s; }
-.noise.idle .noise-bar:not(:has(:focus-visible)) { opacity: 0.25; }
+.noise.idle .noise-bar:not(:has(:focus-visible, details[open])) { opacity: 0.25; }
 .noise-bar .btn { padding: 0.4em 0.9em; white-space: nowrap; }
 .noise-bar-group, .noise-sens { display: inline-flex; align-items: center; gap: 0.5em; white-space: nowrap; }
 .noise-bar .segmented { gap: 2px; padding: 2px; }
@@ -22,7 +22,13 @@
 .no-mic .noise-bar [data-action="calibrate"], .no-mic .noise-sens, .no-mic .noise-meter { display: none; }
 
 /* 왼쪽 위: 아이들이 보는 목소리 단계 */
-.noise-level { position: absolute; left: calc(var(--u) * 2.4); top: calc(var(--u) * 1.6 + 56px); z-index: 5; display: flex; align-items: center; gap: calc(var(--u) * 1); text-align: left;
+.noise-options summary, .noise-weekly summary { cursor: pointer; padding: .35em .65em; }
+.noise-options-panel { position: absolute; right: 0; top: calc(100% + .4em); display: grid; justify-items: center;
+  gap: 1em; padding: 1em; border-radius: var(--r-in); background: var(--paper); box-shadow: 0 4px 20px #35281626; }
+.noise-weekly summary { font-size: max(14px, calc(1.35 * var(--u))); }
+.noise-left { position: absolute; left: calc(var(--u) * 2.4); top: calc(var(--u) * 1.6 + max(56px, var(--u) * 4)); z-index: 5;
+  display: grid; justify-items: start; gap: var(--u); }
+.noise-level { display: flex; align-items: center; gap: calc(var(--u) * 1); text-align: left;
   padding: calc(var(--u) * 0.8) calc(var(--u) * 1.8) calc(var(--u) * 0.8) calc(var(--u) * 1); border: 0; border-radius: var(--r); background: var(--sky); color: var(--ink); }
 .noise-level[data-level="1"] { background: var(--mint); }
 .noise-level[data-level="2"] { background: var(--butter); }
@@ -32,7 +38,7 @@
 .noise-level .tr { font-size: calc(var(--u) * 2.4); justify-content: flex-start; opacity: 1; }
 
 /* 집중 시간: 목소리 단계 바로 아래 */
-.noise-focus { position: absolute; left: calc(var(--u) * 2.4); top: calc(var(--u) * 15.2 + 56px); z-index: 5; min-width: calc(var(--u) * 22); box-sizing: border-box; display: grid; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1) calc(var(--u) * 1.8) calc(var(--u) * 1.3); border-radius: var(--r); background: var(--paper); color: var(--ink); }
+.noise-focus { min-width: calc(var(--u) * 22); box-sizing: border-box; display: grid; gap: calc(var(--u) * 0.6); padding: calc(var(--u) * 1) calc(var(--u) * 1.8) calc(var(--u) * 1.3); border-radius: var(--r); background: var(--paper); color: var(--ink); }
 .noise-focus[hidden] { display: none; }
 .noise-focus .ko { font-size: calc(var(--u) * 2.6); line-height: 1.2; }
 .noise-focus .tr { font-size: calc(var(--u) * 2.1); justify-content: flex-start; opacity: 1; }
@@ -65,10 +71,10 @@
 .noise-breath.in { transform: scale(1); }
 
 /* 오른쪽 위: 오늘과 이번 주 조용했던 시간, 소리 막대 */
-.noise-side { position: absolute; right: calc(var(--u) * 2.4); top: calc(var(--u) * 1.6 + 56px); z-index: 5; width: calc(var(--u) * 24); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
+.noise-side { position: absolute; right: calc(var(--u) * 2.4); top: calc(var(--u) * 1.6 + max(56px, var(--u) * 4)); z-index: 5; width: calc(var(--u) * 22); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
 .noise-goal { display: grid; gap: calc(var(--u) * 0.4); padding: calc(var(--u) * 0.9) calc(var(--u) * 1.4); border-radius: var(--r); background: var(--mint); color: var(--ink); }
 .noise-goal.done { background: var(--butter); }
-.noise-goal-label { font-size: calc(var(--u) * 2.4); line-height: 1.2; white-space: nowrap; }
+.noise-goal-label { font-size: calc(var(--u) * 2.08); line-height: 1.2; }
 .noise-goal-time { font-size: calc(var(--u) * 3); font-weight: 800; line-height: 1.2; white-space: nowrap; }
 .noise-goal-bar { display: block; height: calc(var(--u) * 1.1); border-radius: 999px; background: var(--paper); overflow: hidden; }
 .noise-goal-bar[hidden], .noise-meter[hidden] { display: none; }
@@ -110,4 +116,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .noise-alert, .noise-bar, .noise-goal-bar i, .noise-meter-fill, .noise-breath { transition: none; }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 900px) {
+  .noise-bar { left: 2.4vw; right: 2.4vw; top: 60px; max-width: 95vw; }
+  .noise-left, .noise-side { top: 174px; }
+  .noise-side { min-width: 144px; }
+  .noise-themes { flex-wrap: wrap; }
 }

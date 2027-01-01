@@ -23,3 +23,5 @@
 .check-cell.on { background: var(--mint); color: var(--mint-ink); }
 .check-cell.away { background: transparent; color: var(--ink-soft); }
 @media (max-aspect-ratio: 1/1) { .check-tabs { flex-wrap: wrap; } .check-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } }
+.check-total { flex: 1; display: grid; place-items: center; min-height: 0; }
+.check-total .check-head { width: min(88%, calc(62 * var(--u))); padding-block: calc(4 * var(--u)); }

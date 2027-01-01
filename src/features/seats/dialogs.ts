@@ -106,7 +106,7 @@ export function openRules(ctx: AppContext, st: SeatState, broken: Broken[], save
     for (const [k, v] of Object.entries(had ?? {})) body.querySelector<HTMLElement>(`[data-${k}="${v}"]`)?.focus();
   }
   draw();
-  const close = openDialog('선생님 규칙', h('p', { className: 'hint' }, '아이들 화면에는 나오지 않아요. TV를 잠깐 끄고 여는 것이 좋아요. 다음에 섞을 때부터 지켜요.'),
+  const close = openDialog('선생님 규칙', h('p', { className: 'hint' }, '다음에 자리를 섞을 때부터 적용해요.'),
     body, h('div', { className: 'actions' }, button('닫기', () => close(), { kind: 'primary', action: 'rules-close' })));
   wide(body);
 }
