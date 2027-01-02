@@ -1,3 +1,4 @@
+import { publicImage } from '../core/assets';
 // 친구 13종은 필요한 동작의 WebP만 읽고 기존 9종은 PNG로 표시한다.
 
 export type Expr = 'happy' | 'sleep' | 'peek' | 'surprised' | 'cry';
@@ -48,12 +49,12 @@ export function mascotSvg(id: string, o: MascotOpts = {}): string {
   if (portrait || FRIENDS.some(f => f.id === m.id)) {
     const pose = o.pose ?? 'read';
     return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}"${portrait ? ' data-portrait' : ''}>
-      <image x="5" width="150" height="150" href="${import.meta.env.BASE_URL}mascots/${m.id}-${pose}.webp"/>
+      <image x="5" width="150" height="150" href="${publicImage('mascots/' + m.id + '-' + pose + '.webp')}"/>
     </svg>`;
   }
   return `<svg ${o.attrs ?? ''} class="${o.cls ?? 'mascot'}" viewBox="0 0 160 150" role="img" aria-label="${m.name}" data-mascot="${m.id}">
   <ellipse class="mascot-shade" cx="80" cy="145" rx="42" ry="5"/>
-  <image href="${import.meta.env.BASE_URL}mascots/${m.id}.png" x="0" y="0" width="160" height="150" preserveAspectRatio="xMidYMax meet"/>
+  <image href="${publicImage('mascots/' + m.id + '.png')}" x="0" y="0" width="160" height="150" preserveAspectRatio="xMidYMax meet"/>
 </svg>`;
 }
 

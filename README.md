@@ -45,7 +45,13 @@
 1. `src/features/<기능 이름>/index.ts`를 만들고 `export default { mount(el, ctx) { ...; return () => { /* 정리 */ }; } }` 형태로 작성
 2. `src/features/index.ts`의 `FEATURES`에 한 줄 추가 → 홈 화면에 타일이 생깁니다. 기능 코드는 그 타일을 눌렀을 때만 불러옵니다.
 
+## 오프라인 파일
+
+웹에서 **설정 → 우리 반 → 오프라인 버전 다운로드**를 누릅니다. 받은 `수업도구.html` 하나를 Chrome이나 Edge로 열면 됩니다. 명단과 기록은 **설정 → 백업**에서 따로 옮깁니다. 최신 날씨와 급식 등 외부 정보는 인터넷에 연결해야 합니다.
+
 ## 개발
+
+먼저 [웹·로컬 공통 작업 지침](AGENTS.md)을 읽고 새 복제본에서 한 번 `npm run setup:local`로 자동 저장을 설정합니다. `npm run build`는 웹과 단일 HTML을 함께 만듭니다.
 
 ```
 npm install

@@ -9,7 +9,9 @@
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && npm run build:offline",
+    "build:offline": "node scripts/offline.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
     "preview": "vite preview",
     "set-password": "node scripts/set-password.mjs"
   },

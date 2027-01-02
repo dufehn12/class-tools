@@ -1,10 +1,11 @@
+import { publicImage } from '../../core/assets';
 import { h } from '../../core/dom';
 import { paint } from './track';
 import { titles, type Style } from './logic';
 import { RankHighlights, type Show } from './show';
 
 const pictures = new Map<string, HTMLImageElement>();
-const url = (key: string) => import.meta.env.BASE_URL + 'pick/' + key + '.webp';
+const url = (key: string) => publicImage('pick/' + key + '.webp');
 function picture(key: string) {
   let image = pictures.get(key);
   if (!image) {

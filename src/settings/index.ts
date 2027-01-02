@@ -515,8 +515,19 @@ function mount(el: HTMLElement, ctx: AppContext, fetchFn: Fetch = u => fetch(u))
       h('div', { className: 'row reset' }, reset)];
   };
 
+  const offline = () => {
+    const local = import.meta.env.MODE === 'offline';
+    return [h('div', { className: 'offline-copy' },
+      local ? '' : h('a', { className: 'btn primary', download: '수업도구.html',
+        href: import.meta.env.BASE_URL + 'offline.html' }, iconEl('download'), '오프라인 버전 다운로드'),
+      h('div', {},
+        h('strong', {}, local ? '지금 이 컴퓨터에 저장된 HTML을 쓰고 있어요.' : '저장한 HTML 파일을 더블클릭해 열어요.'),
+        hint('명단과 기록은 설정의 백업 메뉴에서 따로 옮겨요. 최신 날씨와 급식은 인터넷이 필요해요.')))];
+  };
+
   const defs: SectionDef[] = [
     { id: 'setup', tab: 'class', title: '처음 준비', words: '시작 새 컴퓨터 이사', deps: s => [s.school.code, s.timetable, s.roster.length], build: setup },
+    { id: 'offline', tab: 'class', title: '오프라인 버전', words: '다운로드 로컬 HTML 인터넷 USB', deps: () => 0, build: offline },
     { id: 'class', tab: 'class', title: '반과 학교', words: '우리 반 이름 학년 급식 날씨', deps: s => [s.classroom, s.school], build: classroom },
     { id: 'roster', tab: 'class', title: '우리 반 명단', words: '학생 이름 번호 결석 인원', deps: s => [s.roster, ymd(new Date())], build: roster },
     { id: 'languages', tab: 'class', title: '함께 보여 줄 언어', words: '번역 다문화', deps: s => s.languages, build: languages },

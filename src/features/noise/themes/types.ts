@@ -1,3 +1,4 @@
+import { publicImage } from '../../../core/assets';
 import type { Stage, Translatable } from '../../../core/types';
 import type { Keeper } from './collect';
 
@@ -14,7 +15,7 @@ export interface LiveScene {
 export const STAGE_HOLD_MS = 1500;
 
 // 정적 일러스트 경로(배포 base 경로 대응)
-export const noiseAsset = (file: string) => `${import.meta.env.BASE_URL}noise/${file}`;
+export const noiseAsset = (file: string) => publicImage('noise/' + file);
 
 // 화면 한 장 + 프레임 루프 + 최소 단계 유지(1.5초) + 공통 어둡기 오버레이
 export function liveTheme(id: string, title: Translatable, mount: (wrap: HTMLElement, keep?: Keeper) => LiveScene): NoiseTheme {

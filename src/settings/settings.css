@@ -118,3 +118,8 @@
 .settings .setup-step small { font-weight: 400; font-size: 14px; }
 .settings .phrase-ko { flex: 1.2; min-width: 0; font-weight: 800; }
 .settings .timetable.paste td { text-align: center; background: var(--ground); border-radius: 8px; }
+
+.settings .offline-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
+.settings .offline-copy .btn { text-decoration: none; }
+.settings .offline-copy > div { flex: 1 1 300px; }
+.settings .offline-copy .hint { margin: 4px 0 0; }

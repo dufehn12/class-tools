@@ -1,5 +1,6 @@
 // 같은 굵기의 선으로 직접 그린 아이콘. 색은 currentColor를 따른다.
 const LINE: Record<string, string> = {
+  download: '<path d="M16 4v15M9 13l7 7 7-7M5 20v5a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-5"/>',
   noise: '<path d="M6 13v6h5l7 6V7l-7 6z"/><path d="M23 12c2 2 2 6 0 8M26 9c4 4 4 10 0 14"/>',
   cup: '<path d="M6 13h17v7a6 6 0 0 1-6 6h-5a6 6 0 0 1-6-6z"/><path d="M23 15h2a3 3 0 0 1 0 6h-2M11 5c-1 2 1 3 0 5M16 5c-1 2 1 3 0 5"/>',
   gear: '<circle cx="16" cy="16" r="4"/><path d="M16 4v4M16 24v4M4 16h4M24 16h4M7.5 7.5l2.8 2.8M21.7 21.7l2.8 2.8M7.5 24.5l2.8-2.8M21.7 10.3l2.8-2.8"/>',

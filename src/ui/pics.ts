@@ -1,3 +1,4 @@
+import { publicImage } from '../core/assets';
 // 과목은 묶어서, 날씨와 목소리는 public/pics에서 불러온다. 글자를 대신하지 않고 늘 글자와 함께 쓴다.
 import { h } from '../core/dom';
 import type { WeatherKind } from './icons';
@@ -14,7 +15,7 @@ const SUBJECT_PIC: Record<string, string> = {
 // 못 불러오면 spare(없으면 아무것도 없음)로 바뀌어 깨진 그림이 보이지 않는다
 const subjects = import.meta.glob<string>('../assets/subjects/*.svg', { eager: true, query: '?inline', import: 'default' });
 function pic(file: string, cls: string, spare?: () => Element): HTMLImageElement {
-  const src = subjects['../assets/subjects/' + file + '.svg'] ?? import.meta.env.BASE_URL + 'pics/' + file + '.svg';
+  const src = subjects['../assets/subjects/' + file + '.svg'] ?? publicImage('pics/' + file + '.svg');
   const img = h('img', { className: `pic ${cls}`, src, dataset: { picture: file }, alt: '', draggable: false });
   img.addEventListener('error', () => { if (spare) img.replaceWith(spare()); else img.remove(); }, { once: true });
   return img;

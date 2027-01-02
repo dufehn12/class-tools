@@ -31,6 +31,11 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Verify both editions before publishing
+        run: |
+          test -s dist/index.html
+          test -s dist/offline.html
+          grep -q '__CLASS_IMAGES__' dist/offline.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

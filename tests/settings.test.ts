@@ -191,7 +191,7 @@ test('tabs show only their sections and are remembered', () => {
   settings.mount(again, ctx)();
   expect(again.querySelector('[data-tab="day"]')!.getAttribute('aria-current')).toBe('page');
   $('[data-tab="class"]').click();
-  expect(shown()).toEqual(['setup', 'class', 'roster', 'languages', 'phrasebook', 'allergy']);
+  expect(shown()).toEqual(['setup', 'offline', 'class', 'roster', 'languages', 'phrasebook', 'allergy']);
 });
 
 test('search finds sections in other tabs, Escape returns to the tab', () => {
@@ -206,7 +206,7 @@ test('search finds sections in other tabs, Escape returns to the tab', () => {
   expect(shown()).toEqual([]);
   expect($('.settings-none').hidden).toBe(false);
   q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-  expect(shown()).toEqual(['setup', 'class', 'roster', 'languages', 'phrasebook', 'allergy']);
+  expect(shown()).toEqual(['setup', 'offline', 'class', 'roster', 'languages', 'phrasebook', 'allergy']);
 });
 
 test('changing a field does not replace the button being clicked next', async () => {
@@ -320,4 +320,13 @@ test('2학년 선택 시 통합교과를 먼저 보여 주고 기존 선택과 �
   await vi.waitFor(() => expect(monday().querySelectorAll('optgroup[label="2학년 통합"] option')).toHaveLength(8));
   expect(monday().value).toBe('my');
   expect(monday().options).toHaveLength(ctx.store.get().subjects.length + 1);
+});
+
+test('우리 반 설정에서 명단 백업과 별도로 단일 HTML을 내려받는다', () => {
+  $('[data-tab="class"]').click();
+  const link = $<HTMLAnchorElement>('[data-section="offline"] a[download]');
+  expect(link.download).toBe('수업도구.html');
+  expect(link.getAttribute('href')).toBe(import.meta.env.BASE_URL + 'offline.html');
+  expect(link.closest('section')?.hidden).toBe(false);
+  expect(link.textContent).toContain('오프라인 버전 다운로드');
 });
