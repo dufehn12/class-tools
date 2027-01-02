@@ -48,8 +48,8 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     const single = view === 'student' && s.count === 1;
     const pool = contestants(s, present());
     const badges = ctx.store.get().roster.filter(x => pool.includes(x.id)).map(x => x.no);
-    const tooMany = pool.length > 15 || new Set(badges).size !== badges.length;
-    styles.hidden = !single || !!reduced() || tooMany;
+    const duplicateNumbers = new Set(badges).size !== badges.length;
+    styles.hidden = !single || !!reduced() || duplicateNumbers;
     if (styles.hidden) { styles.replaceChildren(); return; }
     const { style } = all();
     warmUp(style);

@@ -14,7 +14,7 @@ export interface Player {
   name: string;
   animal: number;
   row: number;
-  // 6개 구간의 경계에서 카메라에 보이는 상대 위치 (0은 후미, 1은 결승)
+  // 구간 경계에서 각 주자의 진행 거리
   path: number[];
 }
 export interface Show {
@@ -35,16 +35,17 @@ export const ease = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
 export function planShow(style: Style, previous: Game | undefined, pool: string[], id: string,
   roster: Student[], random: Rnd = Math.random): Show | null {
   const n = pool.length;
-  if (style === 'quick' || n < 2 || n > 15 || !pool.includes(id)) return null;
+  if (style === 'quick' || n < 2 || !pool.includes(id)) return null;
   const students = roster.filter(s => pool.includes(s.id)).sort((a,b) => a.no - b.no);
   if (students.length !== n || new Set(students.map(s => s.no)).size !== n) return null;
   const choices = games.filter(g => g !== previous);
   const game = style === 'mix' ? choices[Math.floor(random() * choices.length)] : style;
   const winner = students.findIndex(s => s.id === id);
   const animals = shuffle(Array.from({ length: 15 }, (_, i) => i), random);
-  const rows = chase(game) ? n : Math.min(5,n);
+  // 핀볼은 한 열에 최대 세 공이 교차한다.
+  const rows = chase(game) ? n : Math.min(n,Math.max(5,Math.ceil(n/3)));
   const players: Player[] = students.map((s,i) => ({
-    badge: String(s.no), animal: animals[i], row: i % rows, path: [],
+    badge: String(s.no), animal: animals[i % animals.length], row: i % rows, path: [],
     name: students.some(other => other !== s && labelOf(other) === labelOf(s))
       ? s.no + ' ' + labelOf(s) : labelOf(s),
   }));
@@ -102,18 +103,19 @@ export function chase(game: Game) {
   return game === 'run' || game === 'duck' || game === 'car';
 }
 
-// 초반 다섯 구간의 순서는 추첨 결과와 독립적이다. 아직 안 보인 주자를
-// 네 구간에 나눠 투입하고 이미 중계된 주자도 후미에서 다시 들어오게 한다.
+// 마지막 구간 전에는 당첨자와 무관하게 전원이 화면에 등장한다.
+// 이전 선두는 유지하고 한 구간에 최대 네 자리를 시차를 두고 교체한다.
 function chaseOrders(n:number, winner:number, random:Rnd) {
   const all=Array.from({length:n},(_,i)=>i);
   const orders=[shuffle(all,random)];
   const unseen=new Set(orders[0].slice(5));
-  const counts=shuffle([0,1,2,3].map(k=>Math.floor((unseen.size+k)/4)),random);
+  const stages=Math.max(4,Math.ceil(unseen.size/4));
+  const counts=shuffle(Array.from({length:stages},(_,k)=>Math.floor((unseen.size+k)/stages)),random);
   const leaders=new Set([orders[0][0]]);
-  for(let k=1;k<=5;k++){
+  for(let k=1;k<=stages+1;k++){
     const prev=orders[k-1];
     const top=prev.slice(0,5), back=prev.slice(5);
-    const last=k===5;
+    const last=k===stages+1;
     const fresh=shuffle(back.filter(i=>unseen.has(i)),random);
     if(k===1 && n>=9){
       const deep=prev[n-2];
@@ -168,7 +170,7 @@ function prepareChase(players:Player[],winner:number,random:Rnd) {
     // 한 번에 한 자리씩 교체한다. 연속으로 남아 있는 학생의 세로 위치는 고정한다.
     const passes=incoming.map((i,j)=>({
       incoming:i, outgoing:outgoing[j], from:prior.indexOf(i)+1,
-      phase:incoming.length===1 ? .38 : .50+(j-(incoming.length-1)/2)*.195,
+      phase:incoming.length===1 ? .38 : .50+(j-(incoming.length-1)/2)*(incoming.length===4 ? .16 : .195),
     }));
     exchanges.push(passes);
     slots.push(k===0 ? top.slice().sort((a,b)=>a-b) : slots[k-1].map(i=>
@@ -176,18 +178,20 @@ function prepareChase(players:Player[],winner:number,random:Rnd) {
     order.forEach((i,rank)=>{
       const gap=rank<5 ? [0,.029,.044,.057,.071][rank]
         : .091+.041*(rank-5)/Math.max(1,order.length-6);
-      players[i].path.push((k+1)/6-gap*.5);
+      players[i].path.push((k+1-gap*3)/orders.length);
     });
   });
-  return {rival:orders[3][0],slots,exchanges};
+  return {rival:orders[Math.round(orders.length*2/3)-1][0],slots,exchanges};
 }
 
 function chaseFrame(show:Show, progress:number) {
-  const t=clamp(progress), u=t*6;
-  const k=Math.min(5,Math.floor(u)), f=u-k;
+  const legs=show.slots.length;
+  const t=clamp(progress), u=t*legs;
+  const k=Math.min(legs-1,Math.floor(u)), f=u-k;
   const passes=show.exchanges[k];
   const points=show.players.map((p,i)=>{
-    const from=k/6-p.path[k], to=(k+1)/6-p.path[k+1];
+    // 구간 수와 관계없이 같은 속도 곡선을 사용한다.
+    const from=(k/legs-p.path[k])*legs/6, to=((k+1)/legs-p.path[k+1])*legs/6;
     const change=passes.find(a=>a.incoming===i || a.outgoing===i);
     let gap=from+(to-from)*ease(f);
     if(change){
@@ -206,7 +210,7 @@ function chaseFrame(show:Show, progress:number) {
           : neck+(to-neck)*ease((f-meet)/(1-meet));
       }
     }
-    return {i,row:i,x:t-gap,dodge:0};
+    return {i,row:i,x:t-gap*6/legs,dodge:0};
   });
   const order=points.slice().sort((a,b)=>b.x-a.x || a.i-b.i).map(p=>p.i);
   const focus=order.slice(0,5);

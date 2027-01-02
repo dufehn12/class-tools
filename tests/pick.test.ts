@@ -217,14 +217,15 @@ test('개인 연출에는 이번에 뽑힐 수 있는 번호만 등장하고 새
 });
 
 test('5종 모두 9초 이내에 저장된 한 명만 결승에 도달한다', () => {
-  for (const n of [2, 3, 5, 6, 9, 10, 13, 15]) {
+  for (const n of [2, 3, 5, 6, 9, 10, 13, 15, 16, 21, 24, 30, 40]) {
     const list = numberRoster(n);
     for (const key of games) {
       const plan = planShow(key, undefined, list.map(s => s.id), list[n-1].id, list, () => .52)!;
       expect(plan.duration).toBeLessThanOrEqual(9000);
       expect(plan.visits.at(-1)).toBe(plan.winner);
       expect(plan.players[plan.winner].badge).toBe(String(n));
-      expect(new Set(plan.players.map(p => p.animal)).size).toBe(n);
+      expect(new Set(plan.players.map(p => p.animal)).size).toBe(Math.min(n,15));
+      expect(plan.players.every(p=>p.animal>=0 && p.animal<15)).toBe(true);
       expect(raceFrame(plan, 1).points.filter(p => p.x === 1).map(p => p.i)).toEqual([n-1]);
       expect(raceFrame(plan, 1).lead).toBe(plan.winner);
       const next = planShow('mix', key, list.map(s => s.id), list[0].id, list, () => .52)!;
@@ -233,8 +234,8 @@ test('5종 모두 9초 이내에 저장된 한 명만 결승에 도달한다', (
   }
 });
 
-test('한 명, 중복 번호, 16명 이상, 바로 모드는 경주하지 않는다', () => {
-  for (const n of [1, 2, 16]) {
+test('한 명, 중복 번호, 바로 모드는 경주하지 않는다', () => {
+  for (const n of [1, 2]) {
     const list = numberRoster(n);
     if (n === 2) list[1].no = list[0].no;
     expect(planShow('mix', undefined, list.map(s => s.id), list[0].id, list)).toBeNull();
@@ -305,7 +306,7 @@ test('핀볼은 5열을 유지하고 달리기, 자동차, 오리는 한 줄에�
 });
 
 test('거리 순으로 5명만 중계하고 미니맵의 모든 학생은 앞으로만 이동한다', () => {
-  for (let n=2; n<=15; n++) {
+  for (let n=2; n<=40; n++) {
     const roster = numberRoster(n);
     const ids = roster.map(s => s.id);
     for (const game of ['run','car','duck'] as const) {
@@ -358,25 +359,26 @@ test('선두 교체 알림은 실제 1위 학생과 일치하고 느린 화면�
   }
 });
 
-test('2~15명 전원이 결승 직선 전에 상위 5명 중계에 등장하고 화면 교체는 한 명씩 일어난다', () => {
-  for(let n=2;n<=15;n++) {
+test('2~40명 전원이 결승 직선 전에 상위 5명 중계에 등장하고 화면 교체는 한 명씩 일어난다', () => {
+  for(let n=2;n<=40;n++) {
     const roster=numberRoster(n), ids=roster.map(s=>s.id);
     for(const value of [.01,.39,.68,.99]){
       const show=planShow('run',undefined,ids,ids[0],roster,()=>value)!;
-      const field=Array.from({length:5},(_,k)=>raceFrame(show,(k+1)/6));
+      const legs=show.slots.length;
+      const field=Array.from({length:legs-1},(_,k)=>raceFrame(show,(k+1)/legs));
       expect(new Set(field.flatMap(f=>f.order.slice(0,5))).size).toBe(n);
       expect(new Set(field.map(f=>f.lead)).size).toBeGreaterThanOrEqual(Math.min(4,n));
       for(const passes of show.exchanges){
         for(const pass of passes.slice(1)){
-          expect(pass.phase-passes[passes.indexOf(pass)-1].phase).toBeGreaterThan(.18);
+          expect(pass.phase-passes[passes.indexOf(pass)-1].phase).toBeGreaterThan(.15);
         }
       }
       const frame=field[1];
       if(n>=13){
         expect(frame.order.slice(0,5)).toContain(field[0].order[n-2]);
         expect(frame.order.indexOf(field[0].order[4])).toBeGreaterThanOrEqual(5);
-        const ranks=Array.from({length:81},(_,j)=>raceFrame(show,(1+j/80)/6));
-        const gaps=ranks.map(f=>cameraGap(f.points[f.lead].x-f.points[f.order[1]].x));
+        const ranks=Array.from({length:81},(_,j)=>raceFrame(show,(1+j/80)/legs));
+        const gaps=ranks.map(f=>cameraGap((f.points[f.lead].x-f.points[f.order[1]].x)*legs/6));
         expect(Math.min(...gaps)).toBeLessThan(.02);
         expect(Math.max(...gaps)).toBeGreaterThan(.33);
       }
@@ -385,7 +387,7 @@ test('2~15명 전원이 결승 직선 전에 상위 5명 중계에 등장하고 
 });
 
 test('결승 전까지 동선은 당첨자와 독립적이며 모든 앞자리와 뒷자리에서 역전 가능하다', () => {
-  for (const n of [13,14,15]){
+  for (const n of [13,14,15,21,24,40]){
     const roster=numberRoster(n), ids=roster.map(p=>p.id);
     for(const game of ['run','car','duck'] as const){
       const early:number[][]=[];
@@ -393,11 +395,11 @@ test('결승 전까지 동선은 당첨자와 독립적이며 모든 앞자리�
       for(const id of ids) {
         let seed=31;
         const show=planShow(game,undefined,ids,id,roster,()=> (seed=seed*16807%2147483647)/2147483647)!;
-        for(let k=1;k<=5;k++){
-          const frame=raceFrame(show,k/6);
+        for(let k=1;k<show.slots.length;k++){
+          const frame=raceFrame(show,k/show.slots.length);
           if(!early[k])early[k]=frame.order;
           expect(frame.order).toEqual(early[k]);
-          if(k===5)ranks.add(frame.order.indexOf(show.winner)+1);
+          if(k===show.slots.length-1)ranks.add(frame.order.indexOf(show.winner)+1);
         }
         expect(raceFrame(show,1).lead).toBe(show.winner);
       }
@@ -414,4 +416,29 @@ test('추월 직전에 한 자리 밀려도 상단 화살표와 하단 자막은
   const moves=signals.update([5,0,1,2,3,6,4],260,pass);
   expect(moves[5].delta).toBe(5);
   expect(moves[4].delta).toBe(-2);
+});
+
+test('기본 24명에서 세 명을 뽑고 21명이 남아도 다섯 연출이 보이고 기존 기록을 지킨다', () => {
+  const context=vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(null);
+  try {
+    const { $,state }=screen(24);
+    for(let i=0;i<3;i++){
+      expect($('.pick-styles').hidden).toBe(false);
+      space();
+      expect(document.querySelector('.pick-show')).toBeTruthy();
+      space();
+    }
+    expect($('.pick-left').textContent).toContain('21명');
+    const used=state().used.slice();
+    for(const game of games){
+      expect($('.pick-styles').hidden).toBe(false);
+      $('[data-style="'+game+'"]').click();
+      space();
+      expect(document.querySelector('.pick-show')?.getAttribute('data-game')).toBe(game);
+      expect(used).not.toContain(state().log.at(-1)!.ids[0]);
+      space();
+      $('[data-action="undo"]').click();
+      expect(state().used).toEqual(used);
+    }
+  }finally{ context.mockRestore(); }
 });

@@ -98,7 +98,7 @@ export function paint(c: Ctx, sheets: Map<string, HTMLImageElement>, show: Show,
       if (i%8===0 && y>h*.13) toy(8,x,y,u*.026,i+.09*sin(clock));
     }
     for (let j=0;j<4;j++) oval(w*j*.33,h*1.05,w*.32,h*(.21+.11*sin(j*4)),'#433f88');
-    const cols=min(n,w<h ? 4:5), levels=Math.ceil(n/cols);
+    const cols=min(n,max(w<h ? 4 : 5,Math.ceil(Math.sqrt(n*w/h)))), levels=Math.ceil(n/cols);
     const gap=min(.95*w/cols,h*.34);
     const rowH=h*.685/levels;
     const d=min(gap*.98,rowH*.956,h*.30);
@@ -292,7 +292,7 @@ export function paint(c: Ctx, sheets: Map<string, HTMLImageElement>, show: Show,
   const mini=()=>{
     const left=narrow?0:W, top=narrow?H:0, wide=w-left, high=h-top;
     const header=narrow?high*.158:high*.115;
-    const cols=narrow ? Math.ceil(n/5):1, across=wide/cols;
+    const cols=narrow ? min(3,Math.ceil(n/5)) : Math.ceil(n/24), across=wide/cols;
     const numRows=Math.ceil(n/cols);
     const rh=min((high-header-high*.033)/numRows,high*(narrow?.235:.115));
     const mark=min(.68*rh,.102*across);
@@ -313,18 +313,18 @@ export function paint(c: Ctx, sheets: Map<string, HTMLImageElement>, show: Show,
       const lit=i===lead, chosen=rank<5;
       const tint=lit?sun:chosen?ice:'#9cb7d1';
       const bx=x+across*.083;
-      const compact=narrow && across<rh*5;
+      const compact=cols>1 && across<rh*6;
       const mid=x+across*(compact?.558:.457), end=x+across*.802;
       if(lit)rect(x+across*.022,y-rh*.48,across*.956,rh*.96,'#ffe05c25');
       if(chosen)rect(x+across*.021,y-rh*.38,across*.01,rh*.76,tint);
       title(badge,bx,y,min(mark*.662,across*.067),tint);
       const nameWidth=mid-x-across*.17;
-      const em=min(rh*.57,across*(compact ? .102 : .069));
+      const em=min(rh*.66,across*(compact ? .102 : .069));
       font(em);
       const halves=Array.from(name), at=Math.ceil(halves.length/2);
       const split=compact && c.measureText(name).width>nameWidth;
       const names=split?[halves.slice(0,at).join(''),halves.slice(at).join('')]:[name];
-      const fs=min(em,split?rh*.41:rh*.57,nameWidth/max(...names.map(q=>Array.from(q).length)) * 1.06);
+      const fs=min(em,split?rh*.41:rh*.66,nameWidth/max(...names.map(q=>Array.from(q).length)) * 1.06);
       font(fs); c.textAlign='left';c.fillStyle=lit?sun:'#fff';
       names.forEach((q,j)=>c.fillText(q,x+across*.143,y+fs*(j-(names.length-1)*.5+.043),nameWidth));
       const change=moves[i];
@@ -417,11 +417,13 @@ export function paint(c: Ctx, sheets: Map<string, HTMLImageElement>, show: Show,
     const {i,entrance}=actor;
     const p=players[i], dist=points[i].x;
     const rank=order.indexOf(i)+1, lit=i===lead;
-    const slip=i===rival ? ease((progress-.662)/.048)*(1-ease((progress-.773)/.062)):0;
+    const leg=show.slots.length;
+    const afterLead=progress*leg-Math.round(leg*2/3);
+    const slip=i===rival ? ease((afterLead+.028)/.288)*(1-ease((afterLead-.638)/.372)):0;
     const push=progress>.677 && progress<1 && i!==rival;
     const rocket=(push && (lit || rank===2 || (rank<5 && progress>.81))) || (moves[i].delta>=4 && moves[i].age<320 && !slip && progress<1);
     const size=min(rh*(1.035+j*.027+(lit?.139:0)),W*(lit?.174:.158));
-    const x=W*(side-cameraGap(first-dist));
+    const x=W*(side-cameraGap((first-dist)*show.slots.length/6));
     const y=dy(j);
     const step=clock*(2.46+i*.018)+i*.731;
     const stride=sin(step*tau);
