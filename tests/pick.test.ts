@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { contestants, planShow, raceFrame, cameraGap, RankHighlights } from '../src/features/pick/show';
+import { games } from '../src/features/pick/logic';
 import { mountPick } from '../src/features/pick';
 import { drawNames, fitNames, forDay, packPick, parsePick, parsePickAll, replaceOne, undoDraw, type PickState } from '../src/features/pick/logic';
 import { numberRoster } from '../src/core/roster';
@@ -79,8 +81,9 @@ function screen(n = 4, still = false) {
 }
 const space = (t: EventTarget = document) => t.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
 
-test('Space로 뽑고 1.2초 안에 공개하며, 도는 동안 또 눌러도 한 번이다', () => {
+test('바로 모드에서 Space로 뽑고 1.2초 안에 공개하며, 도는 동안 또 눌러도 한 번이다', () => {
   const { ctx, el, $, state } = screen();
+  $('[data-style="quick"]').click();
   space(); space();
   expect(state().log).toHaveLength(1); // 공개 전에 이미 저장
   expect($('.pick-names').className).toContain('spin');
@@ -205,4 +208,210 @@ test('발표 횟수는 확인 뒤에만 열리고 닫았다가 다시 열면 가
   $('[data-action=all]').click();
   expect(counts()).toBeNull();
   document.querySelector<HTMLButtonElement>('.dialog .quiet')!.click();
+});
+
+test('개인 연출에는 이번에 뽑힐 수 있는 번호만 등장하고 새 바퀴에서는 다시 참여한다', () => {
+  expect(contestants(start({ used: ['a','b'], skip: ['c'] }), IDS)).toEqual(['d','e']);
+  expect(contestants(start({ used: IDS, skip: ['c'] }), IDS)).toEqual(['a','b','d','e']);
+  expect(contestants(start({ mode: 'free', used: IDS, skip: ['c'] }), IDS)).toEqual(['a','b','d','e']);
+});
+
+test('5종 모두 9초 이내에 저장된 한 명만 결승에 도달한다', () => {
+  for (const n of [2, 3, 5, 6, 9, 10, 13, 15]) {
+    const list = numberRoster(n);
+    for (const key of games) {
+      const plan = planShow(key, undefined, list.map(s => s.id), list[n-1].id, list, () => .52)!;
+      expect(plan.duration).toBeLessThanOrEqual(9000);
+      expect(plan.visits.at(-1)).toBe(plan.winner);
+      expect(plan.players[plan.winner].badge).toBe(String(n));
+      expect(new Set(plan.players.map(p => p.animal)).size).toBe(n);
+      expect(raceFrame(plan, 1).points.filter(p => p.x === 1).map(p => p.i)).toEqual([n-1]);
+      expect(raceFrame(plan, 1).lead).toBe(plan.winner);
+      const next = planShow('mix', key, list.map(s => s.id), list[0].id, list, () => .52)!;
+      expect(next.game).not.toBe(key);
+    }
+  }
+});
+
+test('한 명, 중복 번호, 16명 이상, 바로 모드는 경주하지 않는다', () => {
+  for (const n of [1, 2, 16]) {
+    const list = numberRoster(n);
+    if (n === 2) list[1].no = list[0].no;
+    expect(planShow('mix', undefined, list.map(s => s.id), list[0].id, list)).toBeNull();
+  }
+  expect(parsePickAll({ style: 'unknown', previous: 'quick' })).toMatchObject({ style: 'mix', previous: undefined });
+});
+
+test('연출을 넘기거나 종료해도 같은 친구가 한 번만 기록되고 연출 선택이 남는다', () => {
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  try {
+    const { ctx, $, el, state } = screen(15);
+    for (const style of games) {
+      $('[data-style="' + style + '"]').click();
+      space();
+      expect(document.querySelector('.pick-show')?.getAttribute('data-game')).toBe(style);
+      const id = state().log.at(-1)!.ids[0];
+      if (style === 'ufo') vi.advanceTimersByTime(8100);
+      else if (style === 'car') document.querySelector<HTMLButtonElement>('.pick-skip')!.click();
+      else space();
+      expect(document.querySelector('.pick-show')).toBeNull();
+      expect($('.pick-names').textContent).toBe(ctx.store.get().roster.find(s => s.id === id)!.no + '번');
+      expect(state().total[id]).toBe(1);
+    }
+    expect(state().log).toHaveLength(5);
+    space();
+    off();
+    expect(document.querySelector('.pick-show')).toBeNull();
+    off = mountPick(el, ctx, { now });
+    expect($('[data-style="ufo"]').getAttribute('aria-pressed')).toBe('true');
+    expect(state().log).toHaveLength(6);
+  } finally { context.mockRestore(); }
+});
+
+test('마지막 한 명은 즉시 공개하고 여러 명 뽑기는 기존 방식을 쓴다', () => {
+  const { $, state } = screen(2);
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  try {
+    space(); space(); space();
+    expect(document.querySelector('.pick-show')).toBeNull();
+    expect(state().log).toHaveLength(2);
+    expect($('.pick-names').textContent).toMatch(/번$/);
+    $('[data-value="2"]').click();
+    expect($('.pick-styles').hidden).toBe(true);
+    space();
+    vi.advanceTimersByTime(1200);
+    expect(state().log.at(-1)?.ids).toHaveLength(2);
+  } finally { context.mockRestore(); }
+});
+
+test('핀볼은 5열을 유지하고 달리기, 자동차, 오리는 한 줄에서 동시에 출발한다', () => {
+  const roster = numberRoster(15);
+  roster[2].name = '김가나다라마';
+  roster[7].name = roster[8].name = '이하늘';
+  const ids = roster.map(s => s.id);
+  for (const id of ids) {
+    const show = planShow('run', undefined, ids, id, [...roster].reverse(), () => .3)!;
+    expect(show.players.map(p => Number(p.badge))).toEqual(roster.map(s => s.no));
+    expect(show.players[2].name).toBe('김가나다라마');
+    expect(show.players[7].name).toBe('8 이하늘');
+    expect(show.players[8].name).toBe('9 이하늘');
+    expect(show.rows).toBe(15);
+    expect(raceFrame(show,0).points.every(p => p.x === 0)).toBe(true);
+    expect(raceFrame(show,2/3).lead).toBe(show.rival);
+    expect(raceFrame(show,1).lead).toBe(show.winner);
+    expect(new Set([1,2,3,4,5,6].map(k => raceFrame(show,k/6).lead)).size).toBeGreaterThanOrEqual(4);
+  }
+  expect(planShow('pin',undefined,ids,ids[0],roster)!.rows).toBe(5);
+});
+
+test('거리 순으로 5명만 중계하고 미니맵의 모든 학생은 앞으로만 이동한다', () => {
+  for (let n=2; n<=15; n++) {
+    const roster = numberRoster(n);
+    const ids = roster.map(s => s.id);
+    for (const game of ['run','car','duck'] as const) {
+      const show = planShow(game,undefined,ids,ids[n-1],roster,()=>game==='car' ? .76 : .3)!;
+      let previous = raceFrame(show,0);
+      for (let j=1;j<=150;j++) {
+        const frame = raceFrame(show,j/150);
+        const top = frame.lanes.map(l => l.i).sort();
+        expect(top).toEqual(frame.order.slice(0,5).sort());
+        expect(frame.points.every((p,i) => p.x>=previous.points[i].x && p.row===i)).toBe(true);
+        expect(frame.lanes.every((l,i) => !previous.lanes.some(q=>q.i===l.i) || previous.lanes[i].i===l.i)).toBe(true);
+        previous = frame;
+      }
+      expect(previous.lead).toBe(show.winner);
+    }
+  }
+});
+
+test('출발은 변동 없이, 연속 추월은 합산하고 순위가 떨어지면 방향을 바로 바꾼다', () => {
+  const signals = new RankHighlights();
+  expect(signals.update([0,1,2], 0).map(s=>s.delta)).toEqual([0,0,0]);
+  expect(signals.update([0,2,1], 80).map(s=>s.delta)).toEqual([0,-1,1]);
+  expect(signals.update([2,0,1], 220).map(s=>s.delta)).toEqual([-1,-1,2]);
+  expect(signals.update([2,0,1], 850).map(s=>s.delta)).toEqual([0,0,2]);
+  expect(signals.update([0,2,1], 865).map(s=>s.delta)).toEqual([1,0,-1]);
+  expect(signals.update([0,2,1], 1650).every(s=>s.opacity===0)).toBe(true);
+});
+
+test('선두 교체 알림은 실제 1위 학생과 일치하고 느린 화면에서도 최종 역전을 놓치지 않는다', () => {
+  const roster=numberRoster(15), ids=roster.map(s=>s.id);
+  for (const game of ['run','car','duck'] as const) {
+    const show=planShow(game,undefined,ids,ids[14],roster,()=>.42)!;
+    const signals=new RankHighlights();
+    let last=-1, count=0;
+    for(let ms=0;ms<show.duration;ms+=85) {
+      const t=(ms/show.duration-.137)/.795;
+      if(t<=0) continue;
+      const {order,lead}=raceFrame(show,t);
+      const changes=signals.update(order,ms);
+      if(last!==-1 && last!==lead) {
+        expect(changes[lead].age).toBe(0);
+        expect(changes[lead].delta).toBeGreaterThan(0);
+        expect(changes[last].delta).toBeLessThan(0);
+        count++;
+      }
+      last=lead;
+    }
+    expect(count).toBeGreaterThanOrEqual(4);
+    expect(last).toBe(show.winner);
+  }
+});
+
+test('2~15명 전원이 결승 직선 전에 상위 5명 중계에 등장하고 화면 교체는 한 명씩 일어난다', () => {
+  for(let n=2;n<=15;n++) {
+    const roster=numberRoster(n), ids=roster.map(s=>s.id);
+    for(const value of [.01,.39,.68,.99]){
+      const show=planShow('run',undefined,ids,ids[0],roster,()=>value)!;
+      const field=Array.from({length:5},(_,k)=>raceFrame(show,(k+1)/6));
+      expect(new Set(field.flatMap(f=>f.order.slice(0,5))).size).toBe(n);
+      expect(new Set(field.map(f=>f.lead)).size).toBeGreaterThanOrEqual(Math.min(4,n));
+      for(const passes of show.exchanges){
+        for(const pass of passes.slice(1)){
+          expect(pass.phase-passes[passes.indexOf(pass)-1].phase).toBeGreaterThan(.18);
+        }
+      }
+      const frame=field[1];
+      if(n>=13){
+        expect(frame.order.slice(0,5)).toContain(field[0].order[n-2]);
+        expect(frame.order.indexOf(field[0].order[4])).toBeGreaterThanOrEqual(5);
+        const ranks=Array.from({length:81},(_,j)=>raceFrame(show,(1+j/80)/6));
+        const gaps=ranks.map(f=>cameraGap(f.points[f.lead].x-f.points[f.order[1]].x));
+        expect(Math.min(...gaps)).toBeLessThan(.02);
+        expect(Math.max(...gaps)).toBeGreaterThan(.33);
+      }
+    }
+  }
+});
+
+test('결승 전까지 동선은 당첨자와 독립적이며 모든 앞자리와 뒷자리에서 역전 가능하다', () => {
+  for (const n of [13,14,15]){
+    const roster=numberRoster(n), ids=roster.map(p=>p.id);
+    for(const game of ['run','car','duck'] as const){
+      const early:number[][]=[];
+      const ranks=new Set<number>();
+      for(const id of ids) {
+        let seed=31;
+        const show=planShow(game,undefined,ids,id,roster,()=> (seed=seed*16807%2147483647)/2147483647)!;
+        for(let k=1;k<=5;k++){
+          const frame=raceFrame(show,k/6);
+          if(!early[k])early[k]=frame.order;
+          expect(frame.order).toEqual(early[k]);
+          if(k===5)ranks.add(frame.order.indexOf(show.winner)+1);
+        }
+        expect(raceFrame(show,1).lead).toBe(show.winner);
+      }
+      expect(ranks.size).toBe(n);
+    }
+  }
+});
+
+test('추월 직전에 한 자리 밀려도 상단 화살표와 하단 자막은 같은 등수를 기준으로 삼는다', () => {
+  const signals=new RankHighlights();
+  signals.update([0,1,2,3,4,5,6],0);
+  signals.update([0,1,2,3,4,6,5],100);
+  const pass={incoming:5,outgoing:4,from:6,phase:.3};
+  const moves=signals.update([5,0,1,2,3,6,4],260,pass);
+  expect(moves[5].delta).toBe(5);
+  expect(moves[4].delta).toBe(-2);
 });

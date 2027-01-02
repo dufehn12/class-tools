@@ -91,9 +91,18 @@ export function replaceOne(s: PickState, present: string[], id: string, rnd: Rnd
 }
 
 // ── 화면 전체 저장값: 맨 바깥은 친구 뽑기(전부터 쓰던 모양 그대로), 그 안에 모둠 뽑기와 발표 순서
+export const games = ['run', 'duck', 'car', 'pin', 'ufo'] as const;
+export type Game = typeof games[number];
+export type Style = Game | 'mix' | 'quick';
+export const titles: Record<Style, string> = {
+  quick: '바로', mix: '매번 다르게', run: '운동회', duck: '오리 경주', car: '자동차', pin: '핀볼', ufo: '우주선',
+};
+export const gameOf = (v: unknown) => games.find(g => g === v);
+export const styleOf = (v: unknown): Style => v === 'quick' ? 'quick' : gameOf(v) ?? 'mix';
+
 export type View = 'student' | 'group' | 'order';
 export interface Order { of: 'student' | 'group'; ids: string[]; at: number } // at: 지금 발표하는 차례
-export interface PickAll { view: View; student: PickState; group: PickState; order: Order }
+export interface PickAll { style: Style; previous?: Game; view: View; student: PickState; group: PickState; order: Order }
 
 export function parsePickAll(raw: unknown): PickAll {
   const r = isObj(raw) ? raw : {};
@@ -101,13 +110,14 @@ export function parsePickAll(raw: unknown): PickAll {
   const list = ids(o.ids);
   const at = Math.floor(Number(o.at));
   return {
+    style: styleOf(r.style), previous: gameOf(r.previous),
     view: r.view === 'group' || r.view === 'order' ? r.view : 'student',
     student: parsePick(raw),
     group: parsePick(r.group),
     order: { of: o.of === 'group' ? 'group' : 'student', ids: list, at: at >= 0 && at <= list.length ? at : 0 },
   };
 }
-export const packPick = (a: PickAll) => ({ ...a.student, view: a.view, group: a.group, order: a.order });
+export const packPick = (a: PickAll) => ({ ...a.student, style: a.style, previous: a.previous, view: a.view, group: a.group, order: a.order });
 
 // 순서표의 칸 수: 이름이 가장 크게 보이는 쪽
 export function orderCols(n: number, chars: number, w = 92, tall = 33): { cols: number; size: number } {

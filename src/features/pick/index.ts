@@ -14,8 +14,10 @@ import { playSound } from '../../ui/sound';
 import { privateView, button, openDialog, openRosterDialog, rosterEmpty, segmented, soundButton, toolFrame } from '../../ui/tool';
 import { onActionKey } from './keys';
 import { parseGroupsState } from '../groups/logic';
-import { candidates, drawNames, fitNames, forDay, nameWidth, packPick, parsePickAll, remaining, replaceOne, toggle, undoDraw, type Mode, type PickState, type View } from './logic';
+import { games, titles, type Style, candidates, drawNames, fitNames, forDay, nameWidth, packPick, parsePickAll, remaining, replaceOne, toggle, undoDraw, type Mode, type PickState, type View } from './logic';
 import { mountOrder, noGroups } from './order';
+import { contestants, planShow } from './show';
+import { playShow, portrait, warmUp } from './theater';
 import './pick.css';
 
 const WHO: Translatable = { ko: '누가 발표할까요?', tr: { ru: 'Кто будет отвечать?', vi: 'Ai sẽ phát biểu?' } };
@@ -37,7 +39,32 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   const { root, bar, stage } = toolFrame('pick', 'star', '발표자 뽑기', ctx);
   let tap: 'skip' | 'away' = 'skip';
   let board = true; // 이름판을 펼쳐 두었나
-  let timer = 0; // 0이 아니면 이름이 도는 중
+  let timer = 0; // 이름을 순환할 때 쓰는 타이머
+  let stopShow: (() => void) | undefined;
+  const styles = h('div', { className: 'pick-styles', role: 'group', ariaLabel: '한 명 뽑기 연출' });
+  const thumbs: Record<Style, number> = { mix: 8, run: 0, car: 2, duck: 0, ufo: 0, pin: 12, quick: 0 };
+  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function updateStyles(s: PickState) {
+    const single = view === 'student' && s.count === 1;
+    const pool = contestants(s, present());
+    const badges = ctx.store.get().roster.filter(x => pool.includes(x.id)).map(x => x.no);
+    const tooMany = pool.length > 15 || new Set(badges).size !== badges.length;
+    styles.hidden = !single || !!reduced() || tooMany;
+    if (styles.hidden) { styles.replaceChildren(); return; }
+    const { style } = all();
+    warmUp(style);
+    const choices: Style[] = ['mix', ...games, 'quick'];
+    styles.replaceChildren(...choices.map(key => {
+      const b = h('button', { type: 'button', dataset: { style: key }, onclick: () => {
+        if (timer || stopShow) return;
+        writeTool(ctx, 'pick', packPick({ ...all(), style: key }));
+        render();
+        styles.querySelector<HTMLElement>('[data-style="' + key + '"]')?.focus({ preventScroll: true });
+      } }, key === 'quick' ? iconEl('star') : portrait(key, thumbs[key]), titles[key]);
+      b.setAttribute('aria-pressed', String(key === style));
+      return b;
+    }));
+  }
 
   const result = h('div', { className: 'pick-result' });
   result.setAttribute('aria-live', 'polite');
@@ -46,7 +73,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   const swap = button('다른 친구로', () => { const last = load().log.at(-1); if (last?.ids.length === 1) other(last.ids[0]); }, { icon: 'redo', action: 'swap', title: '준비가 안 된 친구 대신 다른 친구를 뽑아요' });
   const strip = h('div', { className: 'pick-today hand thin' });
   const side = h('aside', { className: 'pick-side hand' });
-  const main = h('div', { className: 'pick-main hand focal' }, result, h('div', { className: 'pick-acts' }, go, swap));
+  const main = h('div', { className: 'pick-main hand focal' }, result, h('div', { className: 'pick-acts' }, go, swap), styles);
   const showBoard = button('이름판', () => { if (!timer) { board = true; render(); side.querySelector<HTMLElement>('button')?.focus(); } }, { kind: 'quiet', icon: 'group', action: 'board' });
   const boardLabel = showBoard.lastChild!;
   const layout = h('div', { className: 'pick-layout' }, main, strip, side,
@@ -62,7 +89,7 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   // ids를 주면 이름을 눌러 그 친구만 다른 친구로 바꿀 수 있다
   const names = (list: string[], tight = false, sizeBy = list, ids?: string[]) => {
     const wide = layout.classList.contains('wide');
-    const { cols, size } = fitNames(sizeBy, list.length, wide ? 86 : 52, wide ? (tight ? 21.5 : 27) : 20, wide ? 22 : 16);
+    const { cols, size } = fitNames(sizeBy, list.length, wide ? 86 : 52, wide ? (tight ? 21.5 : 27) : 20, wide ? (!styles.hidden && ctx.langs().length ? 18 : 22) : 16);
     const one = (name: string, i: number) => ids && ids.length > 1
       ? h('button', { type: 'button', className: 'pick-name', title: '누르면 다른 친구로 바꿔요', onclick: () => other(ids[i]) }, name) : h('b', {}, name);
     const box = h('div', { className: 'pick-names' });
@@ -87,15 +114,34 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
   }
 
   function draw(): void {
-    if (timer || view === 'order' || !ctx.store.get().roster.length) return;
+    if (stopShow || timer || view === 'order' || !ctx.store.get().roster.length) return;
     const before = load();
-    const pool = labels(candidates(before, present()));
-    const { state, ids } = drawNames(before, present(), rnd);
+    const here = present();
+    const single = view === 'student' && before.count === 1;
+    const eligible = single ? contestants(before, here) : candidates(before, here);
+    const pool = labels(eligible);
+    const { state, ids } = drawNames(before, here, rnd);
     if (!ids.length) return;
     board = false;
     fold(before, true);
+    const options = all();
+    const show = single && !reduced() ? planShow(options.style, options.previous, eligible, ids[0], ctx.store.get().roster) : null;
+    if (show) {
+      writeTool(ctx, 'pick', packPick({ ...options, student: state, previous: show.game }));
+      result.setAttribute('aria-busy', 'true');
+      root.inert = true;
+      stopShow = playShow(show, () => {
+        root.inert = false;
+        stopShow = undefined;
+        render();
+        result.firstElementChild?.classList.add('pop');
+        go.focus({ preventScroll: true });
+        playSound(ctx, 'pop');
+      });
+      return;
+    }
     save(state); // 이름이 도는 동안 새로고침해도 기록은 남는다
-    if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) { render(); playSound(ctx, 'pop'); return; }
+    if (reduced() || eligible.length === 1) { render(); playSound(ctx, 'pop'); return; }
     go.disabled = true;
     swap.hidden = true;
     result.setAttribute('aria-busy', 'true');
@@ -158,6 +204,14 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     if (!picked.length) {
       const pet = h('div', { className: 'pick-pet' });
       pet.innerHTML = mascotSvg(lessonFriend(ctx.store.get().mascot, now(), 'pick'), { pose: 'play' }); // 고정 그림
+      if (!styles.hidden && all().style !== 'quick') {
+        pet.className = 'pick-lineup';
+        const style = all().style;
+        const scene = style === 'mix' ? [portrait('car', 2), portrait('run', 0), portrait('duck', 0)]
+          : style === 'ufo' ? [portrait('run', 3), portrait('ufo', 0), portrait('run', 8)]
+          : (style === 'pin' ? [10, 12, 11] : [4, 0, 8]).map(i => portrait(style, i));
+        pet.replaceChildren(...scene);
+      }
       result.replaceChildren(pet, renderMulti(view === 'group' ? WHICH : WHO, ctx.langs(), 'pick-say'));
     } else {
       const done = s.mode === 'once' && !remaining(s, present()).length;
@@ -241,13 +295,13 @@ export function mountPick(el: HTMLElement, ctx: AppContext, { now = () => new Da
     const s = load();
     if (layout.parentElement !== stage) stage.replaceChildren(layout);
     fold(s, !!s.log.length);
-    renderBar(); renderResult(s); renderToday(s); renderSide(s);
+    renderBar(); updateStyles(s); renderResult(s); renderToday(s); renderSide(s);
   }
 
   el.replaceChildren(root);
   render();
   const offKey = onActionKey(draw);
-  return () => { offKey(); offOrder(); clearTimeout(timer); el.replaceChildren(); };
+  return () => { offKey(); offOrder(); stopShow?.(); clearTimeout(timer); el.replaceChildren(); };
 }
 
 export default { mount: (el, ctx) => mountPick(el, ctx) } satisfies FeatureModule;

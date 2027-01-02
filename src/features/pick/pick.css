@@ -94,3 +94,73 @@
 }
 @media (max-aspect-ratio: 1/1) { .order-foot { padding-right: 0; flex-wrap: wrap; } }
 @media (max-width: 520px) { .pick-today strong { display: none; } }
+
+/* 한 명 뽑기. 연출 선택은 결과를 본 뒤에도 같은 자리에서 바꾼다. */
+.pick-figure { display: inline-block; background: center / 500% 300% no-repeat; aspect-ratio: 1; flex: none; }
+.pick-lineup { display: flex; align-items: flex-end; justify-content: center; height: calc(13 * var(--u)); }
+.pick-lineup .pick-figure { height: 78%; margin: 0 calc(-.6 * var(--u)); }
+.pick-lineup .pick-figure:nth-child(2) { height: 109%; position: relative; }
+.pick-styles { display: grid; grid-template-columns: 1.45fr repeat(6,1fr); width: 100%; max-width: calc(var(--u) * 59);
+  gap: .2em; padding: .25em; border-radius: 1em; background: #ffffffde; font-size: max(13px,calc(var(--u)*1.2)); }
+.pick-styles[hidden] { display: none; }
+.pick-styles button { border: 0; border-radius: .85em; padding: .25em .05em .48em; cursor: pointer; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; background: transparent; color: #42342c; font: inherit; font-weight: 800; white-space: nowrap; }
+.pick-styles button[aria-pressed=true] { background: #194e46; color: white; }
+.pick-styles button:hover:not([aria-pressed=true]) { background: #d5efe6; }
+.pick-styles .pick-figure { width: 2.65em; }
+.pick-styles .icon { width: 1.65em; height: 1.65em; margin: .5em; }
+.pick-main:has(.pick-styles:not([hidden])) .pick-go { font-size: calc(2.9 * var(--u)); padding-block: .27em; }
+.wide .pick-styles { max-width: calc(73 * var(--u)); }
+.wide .pick-styles button { flex-direction: row; gap: .24em; padding-block: .1em; }
+.wide .pick-styles .pick-figure { width: 2.25em; }
+.wide .pick-styles .icon { width: 1.35em; height: 1.35em; margin: .45em .1em; }
+@media (max-aspect-ratio: 1/1) {
+  .pick-styles, .wide .pick-styles { max-width: 100%; font-size: clamp(10px,2.05vw,16px); }
+  .wide .pick-styles button { flex-direction: column; gap: 0; padding-bottom: .25em; }
+  .pick-styles .pick-figure { width: 2.25em; }
+  .pick-lineup { height: calc(11 * var(--u)); }
+}
+.pick-show { position: fixed; inset: 0; z-index: 500; background: #d8ecf7; touch-action: manipulation; cursor: pointer; }
+.pick-show canvas { display: block; width: 100%; height: 100%; }
+.pick-hud { position: absolute; inset: 0 2.5vw auto; height: 11.5vh; display:flex; align-items:center; gap: 2vw;
+  font-size: clamp(16px,min(2.05vw,4vh),56px); color: #173354; }
+.pick-hud strong { font-weight: 900; }
+.pick-show:is([data-game=pin],[data-game=ufo]) .pick-hud { color: white; }
+.pick-skip { background: #fffef8; color: #173354; font-size: .88em; border: none; font-weight: 800; padding: .46em 1.12em;
+  min-height: 42px; border-radius: 2em; cursor: pointer; }
+.pick-track { overflow: hidden; }
+.pick-progress { height:100%; transform-origin:left; }
+
+.pick-lineup .pick-figure { filter: drop-shadow(0 .2em .12em #80583826); }
+.pick-lineup .pick-figure:first-child { transform: rotate(-6deg); }
+.pick-lineup .pick-figure:last-child { transform: rotate(6deg); }
+.pick-hud strong { text-shadow: 0 1px 3px #ffffff66; }
+.pick-show:is([data-game=pin],[data-game=ufo]) .pick-hud strong { text-shadow:none; }
+.pick-hud { justify-content: space-between; }
+.pick-track { position: absolute; top: 0; left:-2.5vw; right:-2.5vw; height: max(3px,.5vh); border-radius:0; background:#17335433; }
+.pick-progress { background:#ffcb46; }
+.pick-chip .two { min-width: 0; text-wrap: balance; word-break: break-all; overflow-wrap:anywhere; text-overflow:clip; }
+@media(max-aspect-ratio:1/1) {
+  .pick-grid:not(.wide) .pick-chip .two { font-size: min(2.38vw, 1.6vh) !important; }
+  .pick-grid:not(.wide) { grid-auto-rows: max(37px, calc(var(--u)*4)); }
+}
+@media (max-aspect-ratio:1/1) {
+  .tool-pick .tool-actions .pick-label { display:none; }
+  .tool-pick .tool-actions .segmented button { padding-inline:.55em; }
+  .tool-pick .tool-actions { justify-content: center; }
+}
+
+.pick-show:is([data-game=run],[data-game=duck],[data-game=car]) .pick-hud {
+  height: 13.5vh; inset-inline: 1.8vw; font-size: min(2.22vw,4.1vh);
+}
+.pick-show:is([data-game=run],[data-game=duck],[data-game=car]) .pick-skip {
+  font-size: min(1.6vw,3.05vh); padding: .46em 1em; min-height: 34px;
+}
+@media (max-aspect-ratio: 23/20) {
+  .pick-show:is([data-game=run],[data-game=duck],[data-game=car]) .pick-hud {
+    height: 8.6vh; font-size: min(3.5vw,3vh);
+  }
+  .pick-show:is([data-game=run],[data-game=duck],[data-game=car]) .pick-skip {
+    font-size: min(3.1vw,2.8vh);
+  }
+}
