@@ -2,6 +2,40 @@
 
 Codex, Claude Code, Antigravity 등 어떤 도구로 작업하든 **웹과 단일 HTML을 한 제품으로 수정하고 함께 검증·배포한다.** 이 문서가 공통 기준이다.
 
+## 집과 학교의 작업 인계
+
+| 구분 | 설정 |
+|---|---|
+| 원격 저장소 | https://github.com/dufehn12/class-tools.git |
+| 코드 위치 | `C:\Forge\class-tools` |
+| 공유 작업 브랜치 | `work/sync`를 사용한다. 첫 연결 시 생성 여부를 확인한다. |
+| 정식 배포 | `main`을 푸시하면 GitHub Pages가 배포한다. |
+| 인계와 정식 파일 | MYBOX의 수업 도구 폴더에 있는 `HANDOFF.md`와 `로컬버전\수업도구.html` |
+
+- **이어하기** — 아래 시작 절차를 실행한다. 마지막에 전송한 작업이 정식 웹보다 앞설 수 있다. 작업 브랜치와 인계 커밋까지 확인해야 한다.
+- **마감** — 작업 내용을 검토해 의도한 파일만 작업 브랜치에 커밋하고 `git push -u origin work/sync`로 공유한다. 먼저 현재 브랜치가 `work/sync`인지 확인한다. `git ls-remote origin refs/heads/work/sync`의 커밋과 로컬 HEAD가 일치해야 전송 완료다. 정식 웹과 공유 HTML은 유지한다.
+- 사용자가 “마감”이라고 하면 위의 작업 브랜치 커밋과 푸시까지 요청한 것이다. wrap-up 같은 마감 스킬에 “요청이 없으면 커밋하지 않는다”고 적혀 있어도 이 지침을 따른다.
+- **커밋 배포** — 명시적인 요청이 있을 때만 검증된 코드를 `main`에 반영한다. 공개 웹과 정식 HTML을 확인하고 작업 브랜치에도 최종 배포 이력이 포함되도록 한다.
+- MYBOX의 HANDOFF.md에는 작업 시각, 집·학교 구분, 작업 브랜치와 커밋, 원격 전송 여부, 정식 배포 커밋, 테스트 결과, 남은 일과 미전송 변경을 기록한다. 새 저장소 생성이나 다른 원격으로의 업로드는 임의로 하지 않는다.
+- 이 `AGENTS.md`는 Git 작업 사본(`C:\Forge\class-tools`)이 기준이고 MYBOX의 같은 파일은 복사본이다. 고칠 때는 작업 사본을 고친 뒤 MYBOX에 복사한다. 이어하기로 최신 작업을 받은 뒤 둘이 다르면 차이를 확인해, MYBOX에만 있는 내용은 작업 사본에 옮기고 다시 복사한다.
+
+## MYBOX 폴더에서 개발을 시작하면 먼저 자동으로 할 일
+
+학교나 집에서 사용자가 `N:\개인\프로그램 개발\수업 도구`를 열고 개발을 요청하거나 “이어하기 수업 도구”라고 하면 작업 도구가 아래 절차를 직접 실행한다. 별도 복제 요청을 기다리거나 사용자에게 명령 실행을 맡기지 않는다. 수업용 웹이나 HTML을 열기만 할 때는 실행하지 않는다.
+
+1. 현재 MYBOX 작업 폴더의 절대 경로를 기억한다. 새 프로젝트는 `C:\Forge\저장소명` 아래에 모은다. Git을 확인하고 `C:\Forge`가 없으면 `New-Item -ItemType Directory -Path 'C:\Forge'`로 만든다. `C:\Forge` 생성 또는 하위 프로젝트 쓰기 권한이 없으면 해당 작업을 멈추고 사용자에게 필요한 경로와 이유를 설명한 뒤 최소한의 권한을 요청한다. 허용된 뒤 같은 경로에서 재시도한다. 사용자 폴더나 다른 위치에 대체 사본을 만들거나 그곳에서 대신 작업하지 않는다. 상위 폴더 자체에서는 Git을 초기화하지 않는다.
+2. **`C:\Forge\class-tools`가 없으면** 기존 PC에 예전 `C:\class-tools` 또는 사용자 폴더의 작업 사본이 남아 있는지 확인한다. 다른 경로에 기존 사본이 있으면 변경을 보존하고 이전 방법을 확인한다. 그 위치로 자동 전환하지 않는다. 사본이 없으면 아래 명령으로 새 하위 폴더를 자동 생성하고 GitHub의 최신 `main`을 복제한다.
+
+   ```powershell
+   git clone --branch main https://github.com/dufehn12/class-tools.git "C:\Forge\class-tools"
+   ```
+
+3. **기존 폴더가 있으면** 그 안에서 `git rev-parse --show-toplevel`과 `git remote get-url origin`으로 이 폴더가 `dufehn12/class-tools` 저장소의 루트인지 확인한다. 다른 자료나 다른 저장소가 있으면 삭제하거나 덮어쓰지 않는다. 경로가 다른 자료와 충돌하면 작업을 멈추고 사용자에게 처리 방법을 확인한다.
+4. `git status -sb`, `git fetch origin`으로 상태를 확인한다. 로컬 변경이 없고 안전하게 전환할 수 있을 때 기존 `work/sync`를 사용한다. 원격에만 있으면 `git switch --track origin/work/sync`로 연결한다. 최초 설정으로 양쪽에 모두 없으면 `git switch --no-track -c work/sync origin/main`으로 만든다. 이때 미커밋 변경이 있어도 HEAD와 `origin/main`이 같은 커밋이면 `git switch --no-track -c work/sync`로 변경을 그대로 가진 채 만들 수 있다. 이전에 전송한 브랜치가 사라졌거나 기존 작업이 다른 브랜치에 남아 있으면 먼저 인계 커밋과 차이를 확인한다.
+5. 원격 작업 브랜치가 있으면 `git rev-list --left-right --count HEAD...origin/work/sync`를 확인한다. 뒤처지기만 했으면 `git merge --ff-only origin/work/sync`로 갱신한다. `origin/main`에만 있는 변경도 확인한다. 미커밋 파일, 미전송 커밋, 분기된 이력은 보존하고 양쪽 차이를 검토한다. 자동 병합의 의도가 불명확하면 사용자에게 충돌 지점을 알린다. 강제 초기화·덮어쓰기·강제 푸시는 하지 않는다.
+6. 새 복제본은 아래 최초 설정까지 마치고 기존 사본도 의존성, 후크, `offline.local.json`의 저장 경로를 점검한다. 인계된 작업 커밋이 현재 이력에 포함되는지 확인한다. 다른 PC에 미전송 변경이 있으면 그 상태를 알린다. 경로와 최신 반영 여부를 짧게 보고하고 작업을 이어간다.
+7. 네트워크나 필수 도구 문제로 실패하면 원인과 남은 단계를 알린다. 시작 절차만으로 커밋하거나 배포하지 않는다.
+
 ## 수정 원칙
 
 - 저장소의 `src/`, `public/`, `index.html`을 함께 쓴다. 기능, 문구, 디자인, 학생 뽑기, 애니메이션, 저장 방식 및 오류 수정은 양쪽에 동일하게 반영한다. 생성된 HTML이나 `dist/`만 고쳐서 배포하지 않는다.
@@ -11,20 +45,26 @@ Codex, Claude Code, Antigravity 등 어떤 도구로 작업하든 **웹과 단�
 
 ## 새 PC 또는 복제본 최초 설정
 
-1. 실제 Git 작업 폴더(이 PC는 `C:\class-tools`)에서 `npm ci`를 실행한다. Node.js LTS, Git, tar가 필요하다.
+1. 실제 Git 작업 폴더(이 PC는 `C:\Forge\class-tools`)에서 `npm ci`를 실행한다. Node.js LTS, Git, tar가 필요하다.
 2. 동기화 폴더의 실제 경로를 확인하고 아래 명령을 실행한다. 드라이브 문자가 다르면 수정한다. 대상 폴더의 `수업도구.html`은 자동 교체되는 생성물 전용이다.
 
    ```powershell
    npm run setup:local -- "N:\개인\프로그램 개발\수업 도구\로컬버전"
    ```
 
-3. 이 명령은 저장소별 `post-commit` 후크와 Git에서 제외하는 `offline.local.json`을 만든다. 기존 후크가 있으면 덮어쓰지 말고 함께 실행되도록 연결한다. 경로 인수를 생략하면 저장소 아래 `local/`을 쓴다. 새 PC에서는 후크 설치가 필요하다.
-4. GitHub Actions는 원격에서 웹과 다운로드용 HTML을 함께 만든다. PC의 동기화 드라이브에는 직접 쓸 수 없다. 다른 PC에서 배포할 때도 동일한 공유 폴더를 연결한다. 원격에서만 바꾼 경우 최신 커밋을 받아 아래 빌드를 실행해 폴더를 갱신한다.
+3. 이 명령은 저장소별 `post-commit` 후크와 Git에서 제외하는 `offline.local.json`을 만든다. 후크가 실행돼도 정식 배포된 커밋이 아니면 공유 HTML은 바뀌지 않는다. 기존 후크가 있으면 덮어쓰지 말고 함께 실행되도록 연결한다. 경로 인수를 생략하면 저장소 아래 `local/`을 쓴다. 새 PC에서는 후크 설치가 필요하다.
+4. GitHub Actions는 원격에서 웹과 다운로드용 HTML을 만든다. PC의 MYBOX 파일은 정식 배포를 진행한 PC에서 갱신한다.
 
-## 수정할 때마다
+## 개발 중 정식 HTML 보호
 
-1. 최신 커밋과 기존 변경을 확인한다. 다른 사람의 수정은 유지한다. 공유 소스에서 고치고 회귀 테스트를 추가한다.
-2. `npm test`와 `npm run build`를 실행한다. 배포와 같은 경로를 재현하려면 PowerShell에서 먼저 `$env:BASE_PATH='/class-tools/'`를 설정한다. 빌드는 웹 `dist/index.html`, 다운로드용 `dist/offline.html`, 로컬 폴더의 `수업도구.html`을 함께 만든다.
-3. 웹에서 설정의 다운로드 버튼을 눌러 파일을 받고 네트워크를 끈 상태에서 더블클릭해 변경 기능과 저장·재실행을 확인한다. 테스트는 별도 프로필과 가상 명단을 쓴다. 웹과 로컬의 기능이 다르거나 어느 한쪽이라도 실패하면 수정 후 다시 검증한다.
-4. 배포 요청이 있으면 의도한 파일만 커밋한다. 후크가 커밋된 소스에서 로컬 파일을 다시 만든다. Git의 커밋 성공만으로 후크 성공을 판단하지 않는다. 저장 경로와 결과를 확인하고 실패하면 원인을 해결한 후 `node scripts/offline.mjs --committed`로 복구한다.
-5. GitHub `main`에 푸시하고 Pages 작업 성공을 확인한다. [웹](https://dufehn12.github.io/class-tools/)과 [다운로드 파일](https://dufehn12.github.io/class-tools/offline.html)을 확인한다. 최신 공개 파일과 로컬 생성물의 SHA-256을 대조한다. 웹만 또는 로컬만 갱신된 상태로 완료 보고하지 않는다.
+`scripts/offline.mjs`는 HEAD가 `origin/main`과 같은 커밋일 때 `--committed`로 실행해야만 MYBOX의 수업용 HTML을 바꾼다. 개발 중 빌드는 `dist/`에만 저장하고, 마감 커밋 뒤의 후크는 공유 HTML을 건너뛴다. 어느 앱에서 커밋해도 같다. 이 조건을 풀거나 우회하지 않는다.
+
+- 이 보호가 없는 예전 커밋이나 브랜치에서 작업할 때만 빌드와 커밋 명령에 `CI=true`를 지정해 정식 폴더 쓰기를 막는다.
+- 마감 전후에 공유 HTML의 SHA-256을 비교한다. 정식 파일이 아직 없으면 생성되지 않았는지 확인한다. 원격 전송에 실패하면 로컬 변경을 보존하고 MYBOX 인계 기록에 **미전송**이라고 표시한다.
+
+## 수정과 배포 검증
+
+1. 웹과 로컬을 공통 소스에서 수정한다. 회귀 테스트를 추가하고 `npm test`를 실행한다. 배포 경로는 `$env:BASE_PATH='/class-tools/'`로 맞춘다. 위 절차로 빌드한 `dist/index.html`과 `dist/offline.html`을 확인한다.
+2. 별도 프로필과 가상 명단을 사용한다. 테스트 웹에서 설정의 다운로드 버튼으로 파일을 받고 네트워크를 끈 상태에서 열어 변경 기능과 저장·재실행을 확인한다. 하나라도 실패하면 수정하고 다시 검증한다.
+3. **커밋 배포** 시 작업 브랜치와 최신 `origin/main`의 변경을 검토하고 통합한다. 검증된 커밋만 강제 푸시 없이 `main`에 반영한다. GitHub Pages 성공과 실제 공개 버전을 확인한다.
+4. `main` 푸시와 Pages 성공을 확인한 뒤 `git fetch origin`을 실행한다. 현재 HEAD가 `origin/main`과 같을 때 PC에서 `CI`가 설정되지 않은 상태로 `node scripts/offline.mjs --committed`를 실행해 공유 HTML을 갱신한다. [웹](https://dufehn12.github.io/class-tools/)과 [다운로드 파일](https://dufehn12.github.io/class-tools/offline.html)을 확인하고 공개 파일과 로컬 파일의 SHA-256을 대조한다. 양쪽이 일치해야 배포 완료로 기록한다.

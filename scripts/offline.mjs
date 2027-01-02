@@ -63,7 +63,8 @@ async function committedHtml() {
   const snapshot = mkdtempSync(resolve('.offline-'));
   try {
     const archive = execFileSync('git', ['archive', 'HEAD', 'index.html', 'package.json', 'public', 'src'], { maxBuffer: 128 * 1024 * 1024 });
-    execFileSync('tar', ['-xf', '-', '-C', snapshot], { input: archive });
+    // 경로를 인수로 넘기면 Git Bash의 tar가 C:를 원격 주소로 읽어 실패한다.
+    execFileSync('tar', ['-xf', '-'], { input: archive, cwd: snapshot });
     return await offlineHtml(snapshot);
   } finally {
     rmSync(snapshot, { recursive: true, force: true });
@@ -80,11 +81,24 @@ function save(dir, name, html) {
   console.log('Offline HTML (' + (Buffer.byteLength(html) / 1048576).toFixed(1) + ' MiB) → ' + target);
 }
 
+// 공유 폴더의 수업용 HTML은 GitHub main에 올라간 커밋으로만 바꾼다. 개발 중인 화면이 교실에 나가지 않게 한다.
+function isDeployed() {
+  const sha = ref => execFileSync('git', ['rev-parse', '--verify', '--quiet', ref], { encoding: 'utf8' }).trim();
+  try { return sha('HEAD') === sha('refs/remotes/origin/main'); }
+  catch { return false; }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const committed = process.argv.includes('--committed');
-  const html = await (committed ? committedHtml() : offlineHtml());
-  if (!committed) save('dist', 'offline.html', html);
-  const dir = !process.env.CI && existsSync('offline.local.json')
+  const shared = !process.env.CI && existsSync('offline.local.json')
     ? JSON.parse(readFileSync('offline.local.json', 'utf8')).directory : null;
-  if (!process.env.CI) save(dir || 'local', '수업도구.html', html);
+  const publish = shared && committed && isDeployed();
+  if (shared && committed && !publish) {
+    console.log('정식 배포된 커밋(origin/main)이 아니어서 공유 HTML을 그대로 둡니다.');
+  } else {
+    const html = await (committed ? committedHtml() : offlineHtml());
+    if (!committed) save('dist', 'offline.html', html);
+    if (publish) save(shared, '수업도구.html', html);
+    else if (!shared && !process.env.CI) save('local', '수업도구.html', html);
+  }
 }

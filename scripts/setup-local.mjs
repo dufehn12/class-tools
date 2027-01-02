@@ -17,4 +17,4 @@ mkdirSync(directory, { recursive: true });
 mkdirSync(dirname(hook), { recursive: true });
 if (!existsSync(hook)) writeFileSync(hook, script, { flag: 'wx', mode: 0o755 });
 writeFileSync('offline.local.json', JSON.stringify({ directory }, null, 2) + '\n');
-console.log('커밋 후 자동 저장 →', directory);
+console.log('정식 배포 커밋의 HTML 저장 위치 →', directory);

@@ -51,7 +51,7 @@
 
 ## 개발
 
-먼저 [웹·로컬 공통 작업 지침](AGENTS.md)을 읽고 새 복제본에서 한 번 `npm run setup:local`로 자동 저장을 설정합니다. `npm run build`는 웹과 단일 HTML을 함께 만듭니다.
+먼저 [웹·로컬 공통 작업 지침](AGENTS.md)을 읽고 새 복제본에서 한 번 `npm run setup:local`로 수업용 HTML 저장 위치를 설정합니다. 이 파일은 정식 배포한 커밋에서만 바뀝니다. `npm run build`는 웹과 단일 HTML을 함께 만듭니다.
 
 ```
 npm install
